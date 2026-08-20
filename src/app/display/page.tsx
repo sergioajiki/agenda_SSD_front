@@ -224,7 +224,7 @@ export default function DisplayPage() {
           <p className="display-carousel-label">Próximos dias</p>
 
           {carouselPages.length === 0 ? (
-            <p className="display-carousel-empty">Nada mais essa semana</p>
+            <p className="display-carousel-empty">Nada agendado nos próximos dias</p>
           ) : (
             <>
               <div className="display-carousel-track" key={activePageIndex}>
