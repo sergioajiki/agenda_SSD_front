@@ -173,20 +173,29 @@
   margin: 0 0 6px;
 }
 
+/* Letreiro contínuo: a faixa carrega a lista duplicada lado a lado (ver
+   comentário em page.tsx) e desliza da direita pra esquerda sem parar —
+   metade do percurso (-50%) é uma cópia inteira, então o loop não se nota. */
+.display-carousel-viewport {
+  overflow: hidden;
+  width: 100%;
+}
+
 .display-carousel-track {
   display: flex;
   gap: 8px;
-  animation: display-carousel-fade 400ms ease;
+  width: max-content;
+  animation-name: display-carousel-scroll;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
 }
 
-@keyframes display-carousel-fade {
+@keyframes display-carousel-scroll {
   from {
-    opacity: 0;
-    transform: translateY(4px);
+    transform: translateX(0);
   }
   to {
-    opacity: 1;
-    transform: translateY(0);
+    transform: translateX(-50%);
   }
 }
 
@@ -197,51 +206,26 @@
 }
 
 .display-carousel-card {
-  flex: 1 1 0;
-  min-width: 0;
+  flex: 0 0 auto;
   display: flex;
   align-items: baseline;
   gap: 6px;
   background: #f4f7f7;
   border-radius: 5px;
   border-left: 4px solid #999;
-  padding: 6px 9px;
+  padding: 6px 12px;
+  white-space: nowrap;
 }
 
 .display-carousel-card .dc-when {
   font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 10px;
   color: #6b7780;
-  white-space: nowrap;
-  flex: none;
 }
 
 .display-carousel-card .dc-ttl {
   font-size: 12.5px;
   font-weight: 700;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.display-carousel-dots {
-  display: flex;
-  justify-content: center;
-  gap: 6px;
-  margin-top: 7px;
-}
-
-.display-carousel-dots span {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #d5dfe1;
-}
-
-.display-carousel-dots span.active {
-  background: #0a7686;
-  width: 18px;
-  border-radius: 3px;
 }
 
 .display-carousel-empty {

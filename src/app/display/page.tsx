@@ -23,12 +23,15 @@ const CLOCK_INTERVAL_MS = 1000;
 // ver artifact de discussão.
 const MAX_VISIBLE_MEETINGS = 5;
 
-// Carrossel: quantos dias adiante (com reunião marcada) resumir, 3 reuniões
-// por página, girando sozinho. Não fica preso à semana atual — se faltarem
-// dias com reunião nesta semana, busca nos primeiros dias da seguinte.
+// Carrossel: quantos dias adiante (com reunião marcada) resumir. Não fica
+// preso à semana atual — se faltarem dias com reunião nesta semana, busca
+// nos primeiros dias da seguinte. Corre em letreiro contínuo (mesma técnica
+// de MarqueeTitle.tsx), sem parar — velocidade proporcional à quantidade de
+// itens, pra manter o ritmo de leitura parecido tenha o dia poucos ou muitos
+// compromissos.
 const CAROUSEL_DAYS_AHEAD = 5;
-const CAROUSEL_PAGE_SIZE = 3;
-const CAROUSEL_INTERVAL_MS = 7000;
+const CAROUSEL_SECONDS_PER_CARD = 6;
+const CAROUSEL_MIN_SECONDS = 18;
 
 const WEEKDAY_LONG = [
   "domingo",
@@ -45,7 +48,6 @@ const WEEKDAY_SHORT = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 export default function DisplayPage() {
   const [meetings, setMeetings] = useState<MeetingResponse[]>([]);
   const [now, setNow] = useState<Date>(() => new Date());
-  const [carouselPage, setCarouselPage] = useState(0);
 
   // Busca inicial + polling — sem toast de erro (tela sem ninguém pra ler),
   // só tenta de novo no próximo ciclo e mantém os últimos dados na tela.
@@ -131,29 +133,16 @@ export default function DisplayPage() {
     (date) => upcomingByDate.get(date)!
   );
 
-  const carouselPages: MeetingResponse[][] = [];
-  for (let i = 0; i < upcomingDays.length; i += CAROUSEL_PAGE_SIZE) {
-    carouselPages.push(upcomingDays.slice(i, i + CAROUSEL_PAGE_SIZE));
-  }
-
-  // Gira o carrossel sozinho — pausa se o visitante tiver pedido menos
-  // animação no sistema (prefers-reduced-motion).
-  useEffect(() => {
-    if (carouselPages.length <= 1) return;
-    const reduceMotion =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduceMotion) return;
-
-    const interval = setInterval(() => {
-      setCarouselPage((p) => p + 1);
-    }, CAROUSEL_INTERVAL_MS);
-    return () => clearInterval(interval);
-  }, [carouselPages.length]);
-
-  const activePageIndex =
-    carouselPages.length > 0 ? carouselPage % carouselPages.length : 0;
-  const activeCarouselItems = carouselPages[activePageIndex] ?? [];
+  // Letreiro contínuo: a faixa é a lista duplicada lado a lado, e a
+  // animação desliza exatamente metade da largura (uma cópia inteira) —
+  // no instante em que ela "reseta" pra 0%, a segunda cópia já ocupa
+  // visualmente o lugar da primeira, então o corte não aparece.
+  const marqueeItems =
+    upcomingDays.length > 0 ? [...upcomingDays, ...upcomingDays] : [];
+  const marqueeDurationS = Math.max(
+    upcomingDays.length * CAROUSEL_SECONDS_PER_CARD,
+    CAROUSEL_MIN_SECONDS
+  );
 
   const dayLabel = WEEKDAY_LONG[now.getDay()];
   const dateLabel = now.toLocaleDateString("pt-BR", {
@@ -223,18 +212,22 @@ export default function DisplayPage() {
         <div className="display-carousel">
           <p className="display-carousel-label">Próximos dias</p>
 
-          {carouselPages.length === 0 ? (
+          {upcomingDays.length === 0 ? (
             <p className="display-carousel-empty">Nada agendado nos próximos dias</p>
           ) : (
-            <>
-              <div className="display-carousel-track" key={activePageIndex}>
-                {activeCarouselItems.map((m) => {
+            <div className="display-carousel-viewport">
+              <div
+                className="display-carousel-track"
+                style={{ animationDuration: `${marqueeDurationS}s` }}
+              >
+                {marqueeItems.map((m, i) => {
                   const meetingDate = parseDateString(m.meetingDate);
                   const whenLabel = `${WEEKDAY_SHORT[meetingDate.getDay()]} ${meetingDate.getDate()} · ${m.timeStart}`;
+                  const isSecondCopy = i >= upcomingDays.length;
 
                   return (
                     <div
-                      key={m.id}
+                      key={`${isSecondCopy ? "b" : "a"}-${m.id}`}
                       className="display-carousel-card"
                       style={{ borderLeftColor: getRoomColor(m.meetingRoom) }}
                     >
@@ -244,18 +237,7 @@ export default function DisplayPage() {
                   );
                 })}
               </div>
-
-              {carouselPages.length > 1 && (
-                <div className="display-carousel-dots">
-                  {carouselPages.map((_, i) => (
-                    <span
-                      key={i}
-                      className={i === activePageIndex ? "active" : ""}
-                    />
-                  ))}
-                </div>
-              )}
-            </>
+            </div>
           )}
         </div>
       </div>
