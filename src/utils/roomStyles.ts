@@ -31,6 +31,17 @@ export function getRoomColor(room: string): string {
   return ROOM_COLOR[room] ?? "#6f42c1";
 }
 
+/** Letra inicial da sala — reforça a cor pra quem não distingue bem vermelho/verde. */
+const ROOM_INITIAL: Record<string, string> = {
+  APOIO: "A",
+  CIEGES: "C",
+  "SALA WEB": "W",
+};
+
+export function getRoomInitial(room: string): string {
+  return ROOM_INITIAL[room] ?? room.trim().charAt(0).toUpperCase() ?? "?";
+}
+
 /**
  * Combinações conhecidas de salas -> classe de mistura específica.
  * A chave é a lista de salas (reconhecidas) ordenada e unida por "+".
