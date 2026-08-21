@@ -54,6 +54,14 @@ const DEFAULT_DISPLAY_SETTINGS: DisplaySettingsResponse = {
 // a vez troca antes do título terminar de revelar o final.
 const TITLE_ROTATE_INTERVAL_MS = 12000;
 
+// Selo discreto avisando que a tela ainda está em homologação — apagar essa
+// constante (e o <span> que a usa, mais abaixo) quando a tela for validada
+// numa TV de verdade e "formar" pra produção. De propósito uma constante no
+// código, não uma variável de ambiente: já teve .env esquecido ativo sem
+// querer nesse projeto (ver runbook de hospedagem), então uma linha que se
+// apaga na hora certa é mais segura que mais uma configuração pra lembrar.
+const SHOW_HOMOLOGACAO_BADGE = true;
+
 const WEEKDAY_LONG = [
   "domingo",
   "segunda-feira",
@@ -273,6 +281,10 @@ export default function DisplayPage() {
             />
           )}
         </div>
+
+        {SHOW_HOMOLOGACAO_BADGE && (
+          <span className="display-homologacao-badge">Em homologação</span>
+        )}
       </div>
     </div>
   );

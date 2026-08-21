@@ -13,6 +13,7 @@
 }
 
 .display-card {
+  position: relative;
   width: 900px;
   height: 575px;
   background: #fbfcfb;
@@ -22,6 +23,22 @@
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
+}
+
+/* Selo de homologação — some sozinho quando SHOW_HOMOLOGACAO_BADGE virar
+   false em page.tsx. Discreto de propósito: não pode competir com a
+   legibilidade a distância, que é o motivo de toda essa tela existir. */
+.display-homologacao-badge {
+  position: absolute;
+  bottom: 53px;
+  right: 12px;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #6b7780;
+  opacity: 0.55;
+  pointer-events: none;
 }
 
 .display-head {
