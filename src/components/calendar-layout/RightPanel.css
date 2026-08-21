@@ -3,18 +3,26 @@
    ======================================================= */
 .calendar-right-column {
   min-height: 0;
-  background: #f8f9fa;
+  background: #ffffff;
   border-radius: 8px;
   padding: 10px;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+  /* Fundo branco (em vez do cinza quase igual ao da lista ao lado/acima) +
+     borda de destaque + sombra voltada pra cima: separa visualmente este
+     painel — que age sobre o dia selecionado — da lista de navegação do
+     mês, que só mostra. Azul é a mesma cor já usada em "hoje"/"selecionado"
+     no resto do app, não é uma cor nova a aprender. */
+  border-top: 3px solid #007bff;
+  box-shadow: 0 -3px 8px rgba(0, 0, 0, 0.1);
   overflow-y: auto;
 }
 
-/* Título da data */
+/* Título da data — mesma cor de destaque da borda, reforçando que este
+   título é sobre o dia escolhido, não sobre o mês inteiro. */
 .calendar-right-column h3 {
   text-align: center;
   font-size: 16px;
   margin-bottom: 10px;
+  color: #007bff;
 }
 
 /* Container dos cards */

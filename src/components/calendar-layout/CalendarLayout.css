@@ -35,6 +35,10 @@
     .calendar-layout {
         grid-template-columns: 1fr;
         grid-template-rows: 1fr auto;
+        /* 20px vinha da regra base, pensada pra separar 2 colunas lado a
+           lado — empilhado, isso virava um vão vertical grande entre a
+           lista de reuniões e o painel do dia selecionado embaixo dela. */
+        gap: 8px;
     }
 
     .calendar-right-column {

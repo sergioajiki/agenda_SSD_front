@@ -6,7 +6,7 @@
     flex-direction: column;
     min-height: 0;
     gap: 8px;
-    background: #f7f7f7;
+    background: #ffffff;
     border-radius: 8px;
     box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
     overflow-y: auto;
@@ -35,5 +35,10 @@
         flex: 1;
         min-height: 0;
         overflow-y: auto;
+        /* A separação de verdade pedida: entre a legenda/navegação (acima)
+           e a lista de reuniões (aqui) — não entre a coluna inteira e o
+           cabeçalho, que já era visível antes. */
+        border-top: 3px solid #007bff;
+        border-radius: 6px;
     }
 }
