@@ -12,6 +12,7 @@ Aplicação de agendamento de reuniões da **Superintendência de Saúde Digital
 - **Densidade adaptativa nas células do mês**: com 1–2 reuniões no dia o título quebra em várias linhas; com 3 ou mais, cada uma fica numa linha só com efeito de letreiro (desliza ao passar o mouse quando o texto não cabe).
 - **Atualização automática** das reuniões a cada 30s, com aviso discreto na tela.
 - **Painel de monitoramento** (`/monitoring`, uso administrativo) com o histórico de alterações (criação/edição/exclusão), ordenado por data.
+- **Responsivo em três faixas de largura**: ≥1024px mantém o layout de duas colunas lado a lado (com a grade e a coluna de detalhes crescendo em telas grandes, acima de 1800px); entre 768–1024px a coluna de detalhes empilha abaixo do calendário; abaixo de 768px a grade do mês vira uma lista de agenda por dia, o cabeçalho vira um menu compacto (alternância Mensal/Semanal some, "Agendar" fica visível, conta/login viram menu hambúrguer) e a legenda de sala vira bolinha + inicial.
 
 ## Stack
 
@@ -74,3 +75,7 @@ src/
 ## Salas e cores
 
 O mapeamento entre sala e cor fica centralizado em `src/utils/roomStyles.ts` — para adicionar uma nova sala, basta uma entrada ali (mais a cor correspondente nos arquivos CSS que ainda usam valores fixos: `WeeklyView.css` e `MeetingCard.css`).
+
+---
+
+Developed by S. Ajiki.

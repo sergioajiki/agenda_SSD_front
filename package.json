@@ -2,6 +2,7 @@
   "name": "agenda_ssd_front",
   "version": "0.1.0",
   "private": true,
+  "author": "S. Ajiki",
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "next build",
