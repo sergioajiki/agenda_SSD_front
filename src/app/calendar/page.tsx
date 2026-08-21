@@ -102,6 +102,7 @@ export default function CalendarPage() {
           onDayClick={handleDayClick}
           selectedRoom={selectedRoom}
           onRoomToggle={toggleRoomFilter}
+          selectedDate={selectedDate}
         />
       }
       right={

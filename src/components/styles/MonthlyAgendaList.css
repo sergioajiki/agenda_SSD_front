@@ -1,0 +1,84 @@
+/* ===== Lista de agenda (substitui a grade de 7 colunas abaixo de 768px) ===== */
+.agenda-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.agenda-empty {
+  color: #666;
+  font-size: 14px;
+  text-align: center;
+  padding: 24px 8px;
+}
+
+.agenda-day-group {
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+
+.agenda-day-group.today {
+  outline: 2px solid #007bff;
+  outline-offset: 1px;
+}
+
+.agenda-day-group.selected {
+  background: #e7f1ff;
+  border-color: #007bff;
+}
+
+.agenda-day-header {
+  font-weight: bold;
+  font-size: 13px;
+  margin: 0 0 6px;
+  color: #333;
+}
+
+.agenda-row-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.agenda-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.agenda-row-time {
+  font-family: "Courier New", Courier, monospace;
+  font-variant-numeric: tabular-nums;
+  color: #555;
+  flex-shrink: 0;
+  padding-top: 1px;
+}
+
+.agenda-row-room {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.agenda-row-title {
+  color: #222;
+  line-height: 1.35;
+  overflow-wrap: break-word;
+}

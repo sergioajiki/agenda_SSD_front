@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import MonthlyCalendar from "@/components/MonthlyView";
+import MonthlyAgendaList from "@/components/MonthlyAgendaList";
 import WeeklyCalendar from "@/components/WeeklyView";
 import RoomLegend from "@/components/RoomLegend";
 import { MeetingResponse } from "@/models/Meetings";
@@ -17,6 +18,9 @@ import "./CenterPanel.css";
  *   os indicadores de "tem outra reunião aqui" mesmo com o filtro ativo.
  * - onDayClick: função disparada quando um dia é clicado no calendário.
  * - selectedRoom / onRoomToggle: filtro por sala, controlado via clique na legenda.
+ * - selectedDate: dia atualmente selecionado — usado só pela agenda de celular,
+ *   pra destacar o grupo correspondente (a grade de mês já cuida disso sozinha
+ *   com estado local).
  */
 type Props = {
   view: "monthly" | "weekly";   // Qual visualização deve ser exibida
@@ -24,6 +28,7 @@ type Props = {
   onDayClick: (date: string) => void; // Callback acionado ao clicar em um dia
   selectedRoom: string | null;
   onRoomToggle: (room: string) => void;
+  selectedDate?: string;
 };
 
 /**
@@ -39,6 +44,7 @@ export default function CenterPanel({
   onDayClick,
   selectedRoom,
   onRoomToggle,
+  selectedDate,
 }: Props) {
   // 🔹 Mês exibido no calendário mensal — mora aqui pra poder ser controlado
   // pela navegação que agora vive na barra da legenda.
@@ -83,15 +89,32 @@ export default function CenterPanel({
         }
       />
 
-      {/* 🔹 Se a view for "monthly", renderiza o calendário mensal */}
+      {/* 🔹 Se a view for "monthly", renderiza o calendário mensal.
+          Os dois formatos abaixo (grade e agenda) ficam sempre montados —
+          o CSS decide qual aparece por largura de tela (ver CenterPanel.css).
+          Renderizar via CSS, não via JS, evita divergência de hidratação no
+          Next.js (o servidor não sabe a largura real do dispositivo). */}
       {/* 🔹 Caso contrário, renderiza o semanal */}
       {view === "monthly" ? (
-        <MonthlyCalendar
-          meetings={meetings}     // Passa as reuniões para o calendário mensal
-          onDayClick={onDayClick} // Passa a função ao clicar no dia
-          selectedRoom={selectedRoom}
-          currentDate={currentDate}
-        />
+        <>
+          <div className="month-view-grid">
+            <MonthlyCalendar
+              meetings={meetings}     // Passa as reuniões para o calendário mensal
+              onDayClick={onDayClick} // Passa a função ao clicar no dia
+              selectedRoom={selectedRoom}
+              currentDate={currentDate}
+            />
+          </div>
+          <div className="month-view-agenda">
+            <MonthlyAgendaList
+              meetings={meetings}
+              onDayClick={onDayClick}
+              selectedRoom={selectedRoom}
+              selectedDate={selectedDate}
+              currentDate={currentDate}
+            />
+          </div>
+        </>
       ) : (
         <WeeklyCalendar
           meetings={meetings}     // Mesmo props, mas agora para o calendário semanal

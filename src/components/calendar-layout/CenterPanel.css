@@ -11,3 +11,20 @@
     overflow-y: auto;
     overflow-x: hidden;
 }
+
+/* Grade (mês) vs. agenda por dia (celular) — troca só de CSS, os dois ficam
+   montados o tempo todo (ver comentário em CenterPanel.tsx). */
+.month-view-agenda {
+    display: none;
+}
+
+@media (max-width: 768px) {
+    .month-view-grid {
+        display: none;
+    }
+
+    .month-view-agenda {
+        display: block;
+        padding: 8px;
+    }
+}

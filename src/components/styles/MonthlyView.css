@@ -13,7 +13,20 @@
   overflow-x: auto;
   overflow-y: auto;
   padding: 6px 8px 8px;
+  /* Altura da célula do mês como variável — permite encolher em telas
+     estreitas sem perder as linhas uniformes do grid (min-height "solto"
+     deixaria uma linha crescer mais que as outras quando um dia tem mais
+     reuniões que os vizinhos). */
+  --month-cell-height: 147px;
 }
+
+@media (max-width: 1024px) {
+  .calendar-container { --month-cell-height: 112px; }
+}
+
+/* Abaixo de 768px a grade nem aparece mais — vira a agenda por dia
+   (MonthlyAgendaList, ver CenterPanel.css) — por isso não há um terceiro
+   patamar de altura aqui. */
 
 /* ===== Grade de 7 colunas (dias da semana) ===== */
 .calendar-grid {
@@ -34,8 +47,8 @@
 /* ===== Células ===== */
 .calendar-cell {
   border: 1px solid #ddd;
-  min-height: 147px;
-  height: 147px;
+  min-height: var(--month-cell-height, 147px);
+  height: var(--month-cell-height, 147px);
   padding: 4px;
   display: flex;
   flex-direction: column;

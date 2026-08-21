@@ -38,3 +38,17 @@
     animation: none;
   }
 }
+
+/* Toque não tem hover — em vez de deixar o título cortado sem nenhuma forma
+   de revelar o resto, ele quebra em mais linhas dentro da célula (que já
+   tem rolagem interna própria para esse caso). */
+@media (hover: none) {
+  .marquee-viewport {
+    overflow: visible;
+  }
+
+  .marquee-text {
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+}
