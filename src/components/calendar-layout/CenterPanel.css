@@ -19,6 +19,22 @@
     display: none;
 }
 
+/* .month-view-grid é só um wrapper pra poder ligar/desligar via CSS — mas
+   um <div> normal nesse lugar quebra o flex:1/min-height:0 que
+   .calendar-container (o filho dele) precisa pra herdar a altura
+   disponível de .calendar-center-column (flex column). Sem isto, a grade
+   passa a ter altura pelo próprio conteúdo (6 semanas × altura da célula),
+   e sobra espaço morto embaixo dela em tela grande — ou, em tela baixa
+   (notebook com pouca altura, zoom do navegador), quem rola vira a coluna
+   inteira (arrastando a legenda junto), o mesmo bug já corrigido na
+   agenda do celular. display:contents remove só a caixa do wrapper,
+   deixando .calendar-container participar do flex como se estivesse
+   diretamente dentro de .calendar-center-column, do jeito que era antes
+   deste wrapper existir. */
+.month-view-grid {
+    display: contents;
+}
+
 @media (max-width: 768px) {
     .month-view-grid {
         display: none;

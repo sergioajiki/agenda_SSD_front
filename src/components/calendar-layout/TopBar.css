@@ -14,6 +14,15 @@
   flex-wrap: wrap;
 }
 
+/* Mesmo teto de .calendar-layout (CalendarLayout.css) — os dois precisam
+   crescer juntos, senão o cabeçalho fica mais estreito que a soma das
+   colunas abaixo dele e as bordas param de alinhar. */
+@media (min-width: 1800px) {
+  .calendar-topbar {
+    max-width: 1920px;
+  }
+}
+
 .topbar-logo {
   height: 48px;
   width: auto;

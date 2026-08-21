@@ -2,6 +2,7 @@
 .calendar-container {
   width: 100%;
   max-width: 1400px;
+  /* ver @media (min-width: 1800px) mais abaixo */
   flex: 1;
   min-height: 0;
   margin: 0 auto;
@@ -17,12 +18,27 @@
   /* Altura da célula do mês como variável — permite encolher em telas
      estreitas sem perder as linhas uniformes do grid (min-height "solto"
      deixaria uma linha crescer mais que as outras quando um dia tem mais
-     reuniões que os vizinhos). */
-  --month-cell-height: 147px;
+     reuniões que os vizinhos).
+     clamp() em vez de valor fixo: acompanha a altura da janela entre um
+     piso e um teto, em vez de ficar sempre em 147px mesmo sobrando muito
+     espaço vertical num monitor grande. 16vh é ponto de partida — ajustar
+     depois de ver numa tela real. */
+  --month-cell-height: clamp(112px, 16vh, 190px);
 }
 
 @media (max-width: 1024px) {
+  /* Nesta faixa a coluna de detalhes já empilha embaixo do calendário
+     (CalendarLayout.css) — a prioridade aqui é compactar pela largura, não
+     aproveitar altura, então mantém um valor fixo em vez do clamp(). */
   .calendar-container { --month-cell-height: 112px; }
+}
+
+/* Monitor grande: a grade é o conteúdo principal (7 colunas, é o que se
+   olha primeiro) — merece a maior parte do espaço lateral que sobra, não
+   só a coluna de detalhes (CalendarLayout.css). Precisa crescer junto com
+   .calendar-layout e .calendar-topbar, senão as larguras destoam entre si. */
+@media (min-width: 1800px) {
+  .calendar-container { max-width: 1600px; }
 }
 
 /* Abaixo de 768px a grade nem aparece mais — vira a agenda por dia

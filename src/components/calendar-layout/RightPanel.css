@@ -3,26 +3,36 @@
    ======================================================= */
 .calendar-right-column {
   min-height: 0;
-  background: #ffffff;
+  background: #f8f9fa;
   border-radius: 8px;
   padding: 10px;
-  /* Fundo branco (em vez do cinza quase igual ao da lista ao lado/acima) +
-     borda de destaque + sombra voltada pra cima: separa visualmente este
-     painel — que age sobre o dia selecionado — da lista de navegação do
-     mês, que só mostra. Azul é a mesma cor já usada em "hoje"/"selecionado"
-     no resto do app, não é uma cor nova a aprender. */
-  border-top: 3px solid #007bff;
-  box-shadow: 0 -3px 8px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
   overflow-y: auto;
 }
 
-/* Título da data — mesma cor de destaque da borda, reforçando que este
-   título é sobre o dia escolhido, não sobre o mês inteiro. */
+/* Título da data */
 .calendar-right-column h3 {
   text-align: center;
   font-size: 16px;
   margin-bottom: 10px;
-  color: #007bff;
+}
+
+/* Abaixo de 1024px as colunas empilham (CalendarLayout.css) — aí sim faz
+   sentido separar visualmente: fundo branco (em vez do cinza quase igual
+   ao da lista acima) + borda de destaque + sombra voltada pra cima. Lado a
+   lado no desktop, a posição já deixa claro que são coisas diferentes —
+   a cor extra não teria função, só decoração. Azul é a mesma cor já usada
+   em "hoje"/"selecionado" no resto do app, não é uma cor nova a aprender. */
+@media (max-width: 1024px) {
+  .calendar-right-column {
+    background: #ffffff;
+    border-top: 3px solid #007bff;
+    box-shadow: 0 -3px 8px rgba(0, 0, 0, 0.1);
+  }
+
+  .calendar-right-column h3 {
+    color: #007bff;
+  }
 }
 
 /* Container dos cards */

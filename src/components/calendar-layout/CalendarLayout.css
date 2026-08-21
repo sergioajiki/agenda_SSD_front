@@ -28,6 +28,21 @@
     min-height: 0;
 }
 
+/* Monitor grande: sobra largura mesmo depois do teto de 1650px do layout.
+   A grade (1fr) é o conteúdo principal — ganha a maior parte do aumento
+   (1400px → 1600px, em MonthlyView.css); a coluna de detalhes ganha um
+   pouco também (250px → 300px), o suficiente pro MeetingCard respirar sem
+   competir de verdade com a largura da grade. Teto do layout cresce pra
+   caber os dois (1600 + 20 de gap + 300 = 1920) — precisa ficar igual ao
+   de .calendar-topbar (TopBar.css), senão as bordas do cabeçalho e do
+   conteúdo abaixo dele deixam de alinhar. */
+@media (min-width: 1800px) {
+    .calendar-layout {
+        grid-template-columns: 1fr 300px;
+        max-width: 1920px;
+    }
+}
+
 /* Notebook estreito / tablet paisagem: a coluna de detalhes não cabe mais ao
    lado sem espremer o calendário — desce para uma faixa curta embaixo, com a
    própria rolagem que já tinha, em vez de disputar largura. */
