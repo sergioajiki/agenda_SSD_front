@@ -34,6 +34,11 @@
   flex: none;
 }
 
+/* Só quando a lista está com as 6 linhas (teto) — ver isCompact em page.tsx. */
+.display-head--compact {
+  margin-bottom: 12px;
+}
+
 .display-logo {
   width: 116px;
   height: 50px;
@@ -80,6 +85,12 @@
   min-height: 0;
 }
 
+/* Só quando a lista está com as 6 linhas (teto) — com 5 ou menos, o
+   espaçamento normal acima sobra folgado. */
+.display-list--compact {
+  gap: 6px;
+}
+
 .display-row {
   display: grid;
   grid-template-columns: 92px 34px 1fr 96px;
@@ -92,6 +103,10 @@
   min-height: 64px;
 }
 
+.display-list--compact .display-row {
+  min-height: 56px;
+}
+
 .display-row--past {
   opacity: 0.5;
 }
@@ -99,7 +114,7 @@
 .display-row-time {
   font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-weight: 600;
-  font-size: 22px;
+  font-size: 24px;
   font-variant-numeric: tabular-nums;
   padding-left: 12px;
   line-height: 1.15;
@@ -120,7 +135,7 @@
 
 .display-row-title {
   font-weight: 600;
-  font-size: 19px;
+  font-size: 23px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

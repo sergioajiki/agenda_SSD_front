@@ -23,9 +23,14 @@ import "./styles/Display.css";
 const POLL_INTERVAL_MS = 30000;
 const CLOCK_INTERVAL_MS = 1000;
 
-// Cabe ~5 linhas legíveis na altura disponível, com o carrossel embaixo —
-// ver artifact de discussão.
-const MAX_VISIBLE_MEETINGS = 5;
+// Teto de linhas na lista de hoje — nunca mais que isso, mas também nunca
+// menos que o necessário: com 5 ou menos reuniões relevantes, a lista usa o
+// espaçamento normal; só ao bater 6 (o teto) é que as linhas encolhem pra
+// caber (ver isCompact/.display-list--compact). Com 7+, o "+N mais tarde"
+// aparece e encolhe sozinho conforme as reuniões mais antigas encerram e
+// saem da conta — não precisa de lógica extra pra isso, é consequência do
+// próprio critério de prioridade (mais cedo primeiro) já usado abaixo.
+const MAX_VISIBLE_MEETINGS = 6;
 
 // Carrossel: quantos dias adiante (com reunião marcada) resumir. Não fica
 // preso à semana atual — se faltarem dias com reunião nesta semana, busca
@@ -134,6 +139,10 @@ export default function DisplayPage() {
     visibleMeetings = [...recentPast, ...upcomingToday];
   }
 
+  // Só ao bater o teto (6) é que a lista precisa das linhas compactas —
+  // com 5 ou menos, o espaçamento normal sobra folgado.
+  const isCompact = visibleMeetings.length === MAX_VISIBLE_MEETINGS;
+
   // Carrossel: junta as reuniões dos próximos CAROUSEL_DAYS_AHEAD dias que
   // realmente têm alguma marcada (dias vazios não contam pro limite, e a
   // busca pode passar pra semana seguinte se faltar dia com reunião nesta).
@@ -175,7 +184,7 @@ export default function DisplayPage() {
   return (
     <div className="display-page">
       <div className="display-card">
-        <header className="display-head">
+        <header className={`display-head${isCompact ? " display-head--compact" : ""}`}>
           <Image
             src="/SSD_Logo-removebg.png"
             alt="Logo SSD"
@@ -191,7 +200,7 @@ export default function DisplayPage() {
           <p className="display-clock">{clockLabel}</p>
         </header>
 
-        <ul className="display-list">
+        <ul className={`display-list${isCompact ? " display-list--compact" : ""}`}>
           {visibleMeetings.length === 0 && (
             <li className="display-empty">📅 Nenhuma reunião hoje</li>
           )}
