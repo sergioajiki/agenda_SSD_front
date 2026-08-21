@@ -10,6 +10,7 @@ import { getRoomColor, getRoomInitial } from "@/utils/roomStyles";
 import { ymd, combineYmdAndHHmm } from "@/utils/dateUtils";
 import CarouselMarquee from "./CarouselMarquee";
 import CarouselPaged from "./CarouselPaged";
+import DisplayRowTitle from "./DisplayRowTitle";
 import "./styles/Display.css";
 
 /**
@@ -45,6 +46,14 @@ const DEFAULT_DISPLAY_SETTINGS: DisplaySettingsResponse = {
   mode: "MARQUEE",
 };
 
+// Rodízio dos títulos que não cabem numa linha só: nunca duas ao mesmo
+// tempo, revezando pela posição na lista a cada N segundos. Se a linha da
+// vez tiver título curto, simplesmente não acontece nada até a próxima —
+// ver DisplayRowTitle.tsx. Precisa ser maior que o deslize (0.5s de atraso +
+// 8s de animação = 8.5s, ver display-row-title-scroll em Display.css), senão
+// a vez troca antes do título terminar de revelar o final.
+const TITLE_ROTATE_INTERVAL_MS = 12000;
+
 const WEEKDAY_LONG = [
   "domingo",
   "segunda-feira",
@@ -59,6 +68,7 @@ export default function DisplayPage() {
   const [meetings, setMeetings] = useState<MeetingResponse[]>([]);
   const [now, setNow] = useState<Date>(() => new Date());
   const [settings, setSettings] = useState<DisplaySettingsResponse>(DEFAULT_DISPLAY_SETTINGS);
+  const [activeTitleIndex, setActiveTitleIndex] = useState(0);
 
   // Busca inicial + polling — sem toast de erro (tela sem ninguém pra ler),
   // só tenta de novo no próximo ciclo e mantém os últimos dados na tela.
@@ -143,6 +153,18 @@ export default function DisplayPage() {
   // com 5 ou menos, o espaçamento normal sobra folgado.
   const isCompact = visibleMeetings.length === MAX_VISIBLE_MEETINGS;
 
+  // Revezamento dos títulos: avança pra próxima posição da lista a cada
+  // TITLE_ROTATE_INTERVAL_MS. Não precisa saber quais títulos realmente
+  // transbordam — cada DisplayRowTitle decide sozinho se tem algo pra
+  // deslizar quando chega a vez dele.
+  useEffect(() => {
+    if (visibleMeetings.length === 0) return;
+    const interval = setInterval(() => {
+      setActiveTitleIndex((i) => (i + 1) % visibleMeetings.length);
+    }, TITLE_ROTATE_INTERVAL_MS);
+    return () => clearInterval(interval);
+  }, [visibleMeetings.length]);
+
   // Carrossel: junta as reuniões dos próximos CAROUSEL_DAYS_AHEAD dias que
   // realmente têm alguma marcada (dias vazios não contam pro limite, e a
   // busca pode passar pra semana seguinte se faltar dia com reunião nesta).
@@ -205,7 +227,7 @@ export default function DisplayPage() {
             <li className="display-empty">📅 Nenhuma reunião hoje</li>
           )}
 
-          {visibleMeetings.map((m) => {
+          {visibleMeetings.map((m, i) => {
             const isPast = combineYmdAndHHmm(m.meetingDate, m.timeEnd) <= now;
             const roomColor = getRoomColor(m.meetingRoom);
 
@@ -222,7 +244,7 @@ export default function DisplayPage() {
                 >
                   {getRoomInitial(m.meetingRoom)}
                 </span>
-                <span className="display-row-title">{m.title}</span>
+                <DisplayRowTitle text={m.title} active={i === activeTitleIndex} />
                 <span className="display-row-room">{m.meetingRoom}</span>
               </li>
             );

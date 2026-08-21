@@ -133,12 +133,41 @@
   flex-shrink: 0;
 }
 
+/* Título com letreiro por rodízio (ver DisplayRowTitle.tsx) — mesma técnica
+   de MarqueeTitle.css (viewport recortado + texto medido de verdade), só
+   que disparado pela vez da linha em vez de hover. */
+.display-row-title-viewport {
+  display: inline-block;
+  min-width: 0;
+  overflow: hidden;
+  position: relative;
+  vertical-align: middle;
+}
+
 .display-row-title {
+  display: inline-block;
   font-weight: 600;
   font-size: 23px;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+}
+
+.display-row-title--scrolling {
+  animation: display-row-title-scroll 8s linear 0.5s 1 both;
+}
+
+@keyframes display-row-title-scroll {
+  0%, 10% {
+    transform: translateX(0);
+  }
+  90%, 100% {
+    transform: translateX(var(--title-dist, 0px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .display-row-title--scrolling {
+    animation: none;
+  }
 }
 
 .display-row-room {
