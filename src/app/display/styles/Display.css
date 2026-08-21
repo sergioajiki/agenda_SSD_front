@@ -173,17 +173,23 @@
   margin: 0 0 6px;
 }
 
-/* Letreiro contínuo: a faixa carrega a lista duplicada lado a lado (ver
-   comentário em page.tsx) e desliza da direita pra esquerda sem parar —
-   metade do percurso (-50%) é uma cópia inteira, então o loop não se nota. */
+.display-carousel-track {
+  display: flex;
+  gap: 8px;
+}
+
+/* Modo letreiro (CarouselMarquee): só ele renderiza o viewport. A faixa
+   carrega a lista duplicada lado a lado (ver comentário no componente) e
+   desliza da direita pra esquerda sem parar — metade do percurso (-50%) é
+   uma cópia inteira, então o loop não se nota. Escopado ao viewport pra não
+   vazar essa animação pro modo paginado, que reaproveita a mesma classe
+   base .display-carousel-track sem o wrapper. */
 .display-carousel-viewport {
   overflow: hidden;
   width: 100%;
 }
 
-.display-carousel-track {
-  display: flex;
-  gap: 8px;
+.display-carousel-viewport .display-carousel-track {
   width: max-content;
   animation-name: display-carousel-scroll;
   animation-timing-function: linear;
@@ -200,9 +206,52 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .display-carousel-track {
+  .display-carousel-viewport .display-carousel-track {
     animation: none;
   }
+}
+
+/* Modo paginado (CarouselPaged): troca de página com um fade curto, em vez
+   do deslize contínuo do letreiro. */
+.display-carousel-track--fade {
+  animation: display-carousel-fade 400ms ease;
+}
+
+@keyframes display-carousel-fade {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .display-carousel-track--fade {
+    animation: none;
+  }
+}
+
+.display-carousel-dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 7px;
+}
+
+.display-carousel-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #d5dfe1;
+}
+
+.display-carousel-dots span.active {
+  background: #0a7686;
+  width: 18px;
+  border-radius: 3px;
 }
 
 .display-carousel-card {

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import api from "@/services/api"; // ⬅️ Usa a API configurada no axios
 import UserManagement from "@/components/UserManagement";
+import DisplaySettingsPanel from "@/components/DisplaySettingsPanel";
 import { getStoredAuth } from "@/utils/authStorage";
 import "./styles/Monitoring.css";
 
@@ -44,8 +45,8 @@ export default function Monitoring() {
     setIsAuthorized(true);
   }, [router]);
 
-  // 🔹 Aba ativa: logs de auditoria ou gestão de acessos
-  const [activeTab, setActiveTab] = useState<"logs" | "users">("logs");
+  // 🔹 Aba ativa: logs de auditoria, gestão de acessos ou config. da tela de recepção
+  const [activeTab, setActiveTab] = useState<"logs" | "users" | "display">("logs");
 
   // Lista de logs retornada pela API
   const [logs, setLogs] = useState<LogUpdateDto[]>([]);
@@ -126,7 +127,7 @@ export default function Monitoring() {
     <div className="monitoring-page">
       <h1>📋 Monitoramento de Atualizações</h1>
 
-      {/* 🔹 Abas: logs de auditoria x gestão de acessos */}
+      {/* 🔹 Abas: logs de auditoria, gestão de acessos ou config. da tela de recepção */}
       <div className="monitoring-tabs">
         <button
           className={activeTab === "logs" ? "active" : ""}
@@ -140,10 +141,18 @@ export default function Monitoring() {
         >
           Usuários
         </button>
+        <button
+          className={activeTab === "display" ? "active" : ""}
+          onClick={() => setActiveTab("display")}
+        >
+          Exibição
+        </button>
       </div>
 
       {activeTab === "users" ? (
         <UserManagement />
+      ) : activeTab === "display" ? (
+        <DisplaySettingsPanel />
       ) : (
         <>
           {/* 🔹 Filtros de busca */}

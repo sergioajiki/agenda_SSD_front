@@ -3,9 +3,13 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { getMeetings } from "@/services/meetingService";
+import { getDisplaySettings } from "@/services/displaySettingsService";
 import { MeetingResponse } from "@/models/Meetings";
+import { DisplaySettingsResponse } from "@/models/DisplaySettings";
 import { getRoomColor, getRoomInitial } from "@/utils/roomStyles";
-import { ymd, combineYmdAndHHmm, parseDateString } from "@/utils/dateUtils";
+import { ymd, combineYmdAndHHmm } from "@/utils/dateUtils";
+import CarouselMarquee from "./CarouselMarquee";
+import CarouselPaged from "./CarouselPaged";
 import "./styles/Display.css";
 
 /**
@@ -25,13 +29,16 @@ const MAX_VISIBLE_MEETINGS = 5;
 
 // Carrossel: quantos dias adiante (com reunião marcada) resumir. Não fica
 // preso à semana atual — se faltarem dias com reunião nesta semana, busca
-// nos primeiros dias da seguinte. Corre em letreiro contínuo (mesma técnica
-// de MarqueeTitle.tsx), sem parar — velocidade proporcional à quantidade de
-// itens, pra manter o ritmo de leitura parecido tenha o dia poucos ou muitos
-// compromissos.
+// nos primeiros dias da seguinte.
 const CAROUSEL_DAYS_AHEAD = 5;
-const CAROUSEL_SECONDS_PER_CARD = 6;
-const CAROUSEL_MIN_SECONDS = 18;
+
+// Enquanto a configuração ainda não chegou do backend (ou se a chamada
+// falhar), a tela usa o que já estava valendo antes dessa configuração
+// existir — nunca fica travada esperando.
+const DEFAULT_DISPLAY_SETTINGS: DisplaySettingsResponse = {
+  secondsPerCard: 6,
+  mode: "MARQUEE",
+};
 
 const WEEKDAY_LONG = [
   "domingo",
@@ -43,11 +50,10 @@ const WEEKDAY_LONG = [
   "sábado",
 ];
 
-const WEEKDAY_SHORT = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
-
 export default function DisplayPage() {
   const [meetings, setMeetings] = useState<MeetingResponse[]>([]);
   const [now, setNow] = useState<Date>(() => new Date());
+  const [settings, setSettings] = useState<DisplaySettingsResponse>(DEFAULT_DISPLAY_SETTINGS);
 
   // Busca inicial + polling — sem toast de erro (tela sem ninguém pra ler),
   // só tenta de novo no próximo ciclo e mantém os últimos dados na tela.
@@ -65,6 +71,29 @@ export default function DisplayPage() {
 
     fetchMeetings();
     const interval = setInterval(fetchMeetings, POLL_INTERVAL_MS);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, []);
+
+  // Configuração de modo/velocidade do carrossel — mesmo cadenciamento do
+  // poll de reuniões. Silenciosa em erro: mantém o último valor conhecido
+  // (ou o padrão, se ainda não carregou nenhum).
+  useEffect(() => {
+    let cancelled = false;
+
+    const fetchSettings = async () => {
+      try {
+        const data = await getDisplaySettings();
+        if (!cancelled) setSettings(data);
+      } catch {
+        // silencioso de propósito — próximo poll tenta de novo
+      }
+    };
+
+    fetchSettings();
+    const interval = setInterval(fetchSettings, POLL_INTERVAL_MS);
     return () => {
       cancelled = true;
       clearInterval(interval);
@@ -131,17 +160,6 @@ export default function DisplayPage() {
   );
   const upcomingDays = nextDaysWithMeetings.flatMap(
     (date) => upcomingByDate.get(date)!
-  );
-
-  // Letreiro contínuo: a faixa é a lista duplicada lado a lado, e a
-  // animação desliza exatamente metade da largura (uma cópia inteira) —
-  // no instante em que ela "reseta" pra 0%, a segunda cópia já ocupa
-  // visualmente o lugar da primeira, então o corte não aparece.
-  const marqueeItems =
-    upcomingDays.length > 0 ? [...upcomingDays, ...upcomingDays] : [];
-  const marqueeDurationS = Math.max(
-    upcomingDays.length * CAROUSEL_SECONDS_PER_CARD,
-    CAROUSEL_MIN_SECONDS
   );
 
   const dayLabel = WEEKDAY_LONG[now.getDay()];
@@ -212,32 +230,16 @@ export default function DisplayPage() {
         <div className="display-carousel">
           <p className="display-carousel-label">Próximos dias</p>
 
-          {upcomingDays.length === 0 ? (
-            <p className="display-carousel-empty">Nada agendado nos próximos dias</p>
+          {settings.mode === "PAGED" ? (
+            <CarouselPaged
+              upcomingDays={upcomingDays}
+              secondsPerCard={settings.secondsPerCard}
+            />
           ) : (
-            <div className="display-carousel-viewport">
-              <div
-                className="display-carousel-track"
-                style={{ animationDuration: `${marqueeDurationS}s` }}
-              >
-                {marqueeItems.map((m, i) => {
-                  const meetingDate = parseDateString(m.meetingDate);
-                  const whenLabel = `${WEEKDAY_SHORT[meetingDate.getDay()]} ${meetingDate.getDate()} · ${m.timeStart}`;
-                  const isSecondCopy = i >= upcomingDays.length;
-
-                  return (
-                    <div
-                      key={`${isSecondCopy ? "b" : "a"}-${m.id}`}
-                      className="display-carousel-card"
-                      style={{ borderLeftColor: getRoomColor(m.meetingRoom) }}
-                    >
-                      <span className="dc-when">{whenLabel}</span>
-                      <span className="dc-ttl">{m.title}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+            <CarouselMarquee
+              upcomingDays={upcomingDays}
+              secondsPerCard={settings.secondsPerCard}
+            />
           )}
         </div>
       </div>

@@ -1,0 +1,93 @@
+/* =======================================================
+   🔹 Configuração da tela de recepção (/display)
+   ======================================================= */
+.display-settings-panel {
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.display-settings-intro {
+  font-size: 13px;
+  color: #555;
+  margin: 0 0 20px;
+  line-height: 1.5;
+}
+
+.display-settings-intro code {
+  background: #f1f1f1;
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 12px;
+}
+
+.display-settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: #ffffff;
+  border-radius: 8px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.15);
+  padding: 20px;
+}
+
+.display-settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.display-settings-field label {
+  font-size: 13px;
+  font-weight: bold;
+  color: #003366;
+}
+
+.display-settings-field select,
+.display-settings-field input {
+  padding: 8px 10px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.display-settings-save {
+  align-self: flex-start;
+  background: #28a745;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  padding: 8px 18px;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.display-settings-save:hover:not(:disabled) {
+  background: #1e7e34;
+}
+
+.display-settings-save:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.display-settings-status {
+  text-align: center;
+  font-weight: bold;
+  margin-top: 12px;
+}
+
+.display-settings-status.success {
+  color: #155724;
+}
+
+.display-settings-status.error {
+  color: #c00;
+}
+
+.display-settings-error {
+  color: #c00;
+  font-weight: bold;
+  text-align: center;
+}
