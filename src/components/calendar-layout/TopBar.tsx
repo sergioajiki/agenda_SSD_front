@@ -1,5 +1,6 @@
 "use client";
 import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
 import LoginForm from "@/components/LoginForm";
 import { LoginResponse } from "@/models/Auth";
 import { MessageType } from "@/hooks/useFloatingMessage";
@@ -28,8 +29,34 @@ export default function TopBar({
   onNewMeeting,
   showMessage,
 }: TopBarProps) {
+  // 🔹 Painel de conta/login no celular — abaixo de 768px a alternância
+  // Mensal/Semanal some (ver seção 22 do doc de sugestões: "Semana" não se
+  // sustenta nessa largura) e o login vira um menu que abre sob demanda,
+  // em vez de ficar sempre visível espremido na barra.
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const accountMenuRef = useRef<HTMLElement>(null);
+
+  // Fecha ao trocar o estado de login (entrou ou saiu)
+  useEffect(() => {
+    setAccountMenuOpen(false);
+  }, [user]);
+
+  // Fecha ao tocar/clicar fora do menu
+  useEffect(() => {
+    if (!accountMenuOpen) return;
+
+    const handleOutsideClick = (e: MouseEvent) => {
+      if (!accountMenuRef.current?.contains(e.target as Node)) {
+        setAccountMenuOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, [accountMenuOpen]);
+
   return (
-    <header className="calendar-topbar">
+    <header className="calendar-topbar" ref={accountMenuRef}>
       <Image
         src="/logotipo_ssd_no_background.png"
         alt="Logo SSD"
@@ -64,7 +91,17 @@ export default function TopBar({
 
       <div className="topbar-spacer" />
 
-      <div className="topbar-auth">
+      <button
+        type="button"
+        className="topbar-hamburger"
+        onClick={() => setAccountMenuOpen((open) => !open)}
+        aria-label={accountMenuOpen ? "Fechar menu da conta" : "Abrir menu da conta"}
+        aria-expanded={accountMenuOpen}
+      >
+        ☰
+      </button>
+
+      <div className={`topbar-auth${accountMenuOpen ? " mobile-open" : ""}`}>
         <LoginForm
           onLogin={login}
           onLogout={logout}

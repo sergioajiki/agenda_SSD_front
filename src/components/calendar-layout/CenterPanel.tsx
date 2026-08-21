@@ -62,14 +62,21 @@ export default function CenterPanel({
     setCurrentDate(new Date());
   };
 
-  const formattedMonth =
+  const monthCapitalized =
     currentDate
       .toLocaleString("pt-BR", { month: "long" }) // "novembro"
       .charAt(0)
       .toUpperCase() +
-    currentDate
-      .toLocaleString("pt-BR", { month: "long", year: "numeric" })
-      .slice(1); // "Novembro de 2025"
+    currentDate.toLocaleString("pt-BR", { month: "long" }).slice(1); // "Novembro"
+
+  const formattedMonth = `${monthCapitalized} de ${currentDate.getFullYear()}`; // "Novembro de 2025"
+
+  // 🔹 Versão compacta pro celular — "Nov/25" em vez de "Novembro de 2025",
+  // que não cabe ao lado da legenda de salas nessa largura (ver seção 22 do
+  // doc de sugestões).
+  const formattedMonthShort = `${monthCapitalized.slice(0, 3)}/${String(
+    currentDate.getFullYear()
+  ).slice(-2)}`; // "Nov/25"
 
   // 🔹 A legenda de salas fica fixa acima do calendário, nas duas visões
   return (
@@ -81,6 +88,7 @@ export default function CenterPanel({
           view === "monthly"
             ? {
                 label: formattedMonth,
+                shortLabel: formattedMonthShort,
                 onPrev: handlePrevMonth,
                 onNext: handleNextMonth,
                 onToday: handleGoToToday,

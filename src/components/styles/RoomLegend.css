@@ -50,6 +50,25 @@
   min-width: 150px;
   text-align: center;
   font-size: 17px;
+  /* Agora é um <button> (também leva pro mês atual, ver RoomLegend.tsx) —
+     reseta a aparência genérica herdada de .room-legend-month-nav button.
+     No desktop deve continuar parecendo texto simples; o botão "Hoje"
+     dedicado ao lado é o caminho principal aqui. */
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+  font-family: inherit;
+  font-weight: inherit;
+  cursor: default;
+}
+
+.room-legend-month-label:hover {
+  background: none;
+}
+
+.room-legend-month-label-short {
+  display: none;
 }
 
 /* Botão "Hoje" — separado um pouco mais das setas, já que é uma ação
@@ -72,6 +91,29 @@
   padding: 3px 8px;
   cursor: pointer;
   transition: background-color 0.15s, opacity 0.15s, border-color 0.15s;
+}
+
+.room-legend-full {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Chip compacto (bolinha colorida + inicial) — só aparece no celular,
+   ver @media no final do arquivo. A cor já é a própria bolinha, então
+   não precisa de .room-legend-dot separado aqui. */
+.room-legend-compact {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
 }
 
 .room-legend-item:hover {
@@ -97,8 +139,11 @@
   flex-shrink: 0;
 }
 
-/* Anel pulsando ao redor da bolinha da sala com filtro ativo */
-.room-legend-item.selected .room-legend-dot::after {
+/* Anel pulsando ao redor da bolinha da sala com filtro ativo — mesma
+   animação no chip compacto do celular, já que ele também é uma bolinha
+   colorida (só que com a inicial dentro em vez de vazia). */
+.room-legend-item.selected .room-legend-dot::after,
+.room-legend-item.selected .room-legend-compact::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -119,7 +164,67 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .room-legend-item.selected .room-legend-dot::after {
+  .room-legend-item.selected .room-legend-dot::after,
+  .room-legend-item.selected .room-legend-compact::after {
     animation: none;
+  }
+}
+
+/* =======================================================
+   🔹 Celular (≤768px) — testado num Galaxy Note 8 (360px de CSS, bem
+   estreito): centralizar a navegação criava um vão morto entre ela e as
+   bolinhas de sala, que ficavam espremidas na borda esquerda por serem um
+   grupo bem menor. Voltou pro comportamento padrão de duas pontas
+   (justify-content: space-between, já definido na regra base do arquivo,
+   não precisa repetir aqui) — sem vão morto, cada grupo numa ponta.
+   ======================================================= */
+@media (max-width: 768px) {
+  .room-legend {
+    row-gap: 2px;
+  }
+
+  /* O botão "Hoje" dedicado some — o próprio rótulo do mês assume a
+     função de voltar pro mês atual, já que espaço é curto aqui. */
+  .room-legend-today {
+    display: none;
+  }
+
+  /* "Novembro de 2025" não cabe ao lado da legenda de salas nessa largura —
+     vira "Nov/25", menor e sem o min-width pensado pra caber o texto
+     inteiro por extenso. Ganha também a aparência de alvo tocável, já que
+     virou a única forma de voltar pro mês atual nessa largura. */
+  .room-legend-month-label {
+    min-width: 0;
+    font-size: 13px;
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+
+  .room-legend-month-label:hover,
+  .room-legend-month-label:active {
+    background-color: #f2f2f2;
+  }
+
+  .room-legend-month-label-full {
+    display: none;
+  }
+
+  .room-legend-month-label-short {
+    display: inline;
+  }
+
+  /* Bolinha + inicial (A/C/W) no lugar do texto por extenso — o texto era
+     o que forçava a quebra pra uma segunda linha, não os botões em si. */
+  .room-legend-full {
+    display: none;
+  }
+
+  .room-legend-compact {
+    display: flex;
+  }
+
+  .room-legend-item {
+    padding: 2px;
   }
 }

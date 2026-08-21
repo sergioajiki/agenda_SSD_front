@@ -13,7 +13,7 @@ import { loginUser } from "@/services/authService";
 import { useFloatingMessage } from "@/hooks/useFloatingMessage";
 import { useAuth } from "@/hooks/useAuth";
 import { useMeetings } from "@/hooks/useMeetings";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export default function CalendarPage() {
   /* 🔹 Hook de mensagens flutuantes (global) */
@@ -38,6 +38,20 @@ export default function CalendarPage() {
 
   /* 🔹 Alternância entre mensal/semanal */
   const [view, setView] = useState<"monthly" | "weekly">("monthly");
+
+  /* 🔹 Abaixo de 768px o alternador some da barra (ver TopBar) — "Semana"
+   * não tem tratamento próprio nessa largura ainda. Sem isto, alguém que
+   * escolheu Semanal num tablet largo e girou pra retrato ficaria preso
+   * na grade quebrada, sem nenhuma forma de voltar pro Mensal. */
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 768px)");
+    const syncViewToWidth = () => {
+      if (mq.matches) setView((v) => (v === "weekly" ? "monthly" : v));
+    };
+    syncViewToWidth();
+    mq.addEventListener("change", syncViewToWidth);
+    return () => mq.removeEventListener("change", syncViewToWidth);
+  }, []);
 
   /* 🔹 Filtro por sala — ativado clicando numa sala da legenda */
   const [selectedRoom, setSelectedRoom] = useState<string | null>(null);

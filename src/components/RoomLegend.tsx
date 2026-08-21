@@ -1,4 +1,4 @@
-import { getRoomColor } from "@/utils/roomStyles";
+import { getRoomColor, getRoomInitial } from "@/utils/roomStyles";
 import "./styles/RoomLegend.css";
 
 const ROOMS = ["APOIO", "CIEGES", "SALA WEB"];
@@ -11,6 +11,7 @@ const ROOM_LABEL: Record<string, string> = {
 
 type MonthNav = {
   label: string;
+  shortLabel: string; // versão compacta ("Nov/25") — usada no celular, ver CSS
   onPrev: () => void;
   onNext: () => void;
   onToday: () => void;
@@ -43,11 +44,19 @@ export default function RoomLegend({ selectedRoom, onToggle, monthNav }: RoomLeg
                   : `Mostrar só reuniões da ${ROOM_LABEL[room]}`
               }
             >
+              <span className="room-legend-full">
+                <span
+                  className="room-legend-dot"
+                  style={{ backgroundColor: getRoomColor(room) }}
+                />
+                {ROOM_LABEL[room]}
+              </span>
               <span
-                className="room-legend-dot"
+                className="room-legend-compact"
                 style={{ backgroundColor: getRoomColor(room) }}
-              />
-              {ROOM_LABEL[room]}
+              >
+                {getRoomInitial(room)}
+              </span>
             </button>
           );
         })}
@@ -62,7 +71,21 @@ export default function RoomLegend({ selectedRoom, onToggle, monthNav }: RoomLeg
           >
             ◀
           </button>
-          <span className="room-legend-month-label">{monthNav.label}</span>
+          {/* No celular o rótulo do mês também leva pro mês atual — some o
+              botão "Hoje" separado (ver CSS) e o rótulo assume a função,
+              já que espaço é curto ali. No desktop o botão dedicado abaixo
+              continua a forma principal de fazer isso; clicar no rótulo
+              funciona nos dois tamanhos, só não é destacado visualmente
+              como clicável fora do celular. */}
+          <button
+            type="button"
+            className="room-legend-month-label"
+            onClick={monthNav.onToday}
+            aria-label="Ir para o mês atual"
+          >
+            <span className="room-legend-month-label-full">{monthNav.label}</span>
+            <span className="room-legend-month-label-short">{monthNav.shortLabel}</span>
+          </button>
           <button
             type="button"
             onClick={monthNav.onNext}

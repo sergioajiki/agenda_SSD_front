@@ -89,6 +89,22 @@
   flex: 1;
 }
 
+/* Ícone de menu — só aparece abaixo de 768px (ver regra no final do arquivo) */
+.topbar-hamburger {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+
 /* =======================================================
    🔹 Login compacto (uma linha, sem rótulos)
    ======================================================= */
@@ -143,5 +159,88 @@
 
   .topbar-auth .login-form-vertical {
     flex-wrap: wrap;
+  }
+}
+
+/* =======================================================
+   🔹 Celular (≤768px) — sem alternância Mensal/Semanal (não sobra "Semana"
+   pra alternar nessa largura, ver seção 22 do doc de sugestões), Agendar
+   fica visível, e conta/login viram um menu que abre sob demanda.
+   ======================================================= */
+@media (max-width: 768px) {
+  .seg-toggle {
+    display: none;
+  }
+
+  /* Sem a alternância nem o spacer visíveis, o botão de agendar ficaria
+     colado na logo — empurra ele (e o ☰ logo depois dele no DOM) pro
+     lado direito da barra. */
+  .btn-new-meeting {
+    margin-left: auto;
+  }
+
+  .calendar-topbar {
+    position: relative;
+  }
+
+  .topbar-hamburger {
+    display: flex;
+  }
+
+  /* Escondido por padrão nessa largura; some visível só com .mobile-open */
+  .topbar-auth {
+    display: none;
+  }
+
+  .topbar-auth.mobile-open {
+    display: block;
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    margin-top: 6px;
+    padding: 0 4px;
+    z-index: 20;
+  }
+
+  /* Dentro do menu aberto sobra espaço de sobra — volta pro formulário
+     empilhado normal do LoginForm em vez do formato compacto de uma
+     linha só, pensado pra caber ao lado da logo na barra. */
+  .topbar-auth.mobile-open .login-form-container-vertical {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    /* A versão compacta de desktop (regra no topo do arquivo) zera fundo,
+       borda e padding pra caber numa linha só ao lado da logo — sem
+       repor isso aqui o cartão fica transparente, sem borda, colado no
+       conteúdo do calendário atrás dele. */
+    background-color: #f8f9fa;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 14px;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+  }
+
+  .topbar-auth.mobile-open .form-title {
+    display: block;
+  }
+
+  .topbar-auth.mobile-open .login-form-vertical {
+    flex-direction: column;
+    align-items: stretch;
+    width: auto;
+  }
+
+  .topbar-auth.mobile-open .login-form-vertical label {
+    display: block;
+  }
+
+  .topbar-auth.mobile-open .login-form-vertical input {
+    width: 100%;
+  }
+
+  .topbar-auth.mobile-open .logged-user-info {
+    flex-direction: column;
+    width: auto;
   }
 }
