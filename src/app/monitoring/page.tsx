@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import api from "@/services/api"; // ⬅️ Usa a API configurada no axios
 import UserManagement from "@/components/UserManagement";
 import DisplaySettingsPanel from "@/components/DisplaySettingsPanel";
+import BackupPanel from "@/components/BackupPanel";
 import { getStoredAuth } from "@/utils/authStorage";
 import "./styles/Monitoring.css";
 
@@ -45,8 +46,9 @@ export default function Monitoring() {
     setIsAuthorized(true);
   }, [router]);
 
-  // 🔹 Aba ativa: logs de auditoria, gestão de acessos ou config. da tela de recepção
-  const [activeTab, setActiveTab] = useState<"logs" | "users" | "display">("logs");
+  // 🔹 Aba ativa: logs de auditoria, gestão de acessos, config. da tela de
+  // recepção, ou backup avulso do banco
+  const [activeTab, setActiveTab] = useState<"logs" | "users" | "display" | "backup">("logs");
 
   // Lista de logs retornada pela API
   const [logs, setLogs] = useState<LogUpdateDto[]>([]);
@@ -147,12 +149,20 @@ export default function Monitoring() {
         >
           Exibição
         </button>
+        <button
+          className={activeTab === "backup" ? "active" : ""}
+          onClick={() => setActiveTab("backup")}
+        >
+          Backup
+        </button>
       </div>
 
       {activeTab === "users" ? (
         <UserManagement />
       ) : activeTab === "display" ? (
         <DisplaySettingsPanel />
+      ) : activeTab === "backup" ? (
+        <BackupPanel />
       ) : (
         <>
           {/* 🔹 Filtros de busca */}
