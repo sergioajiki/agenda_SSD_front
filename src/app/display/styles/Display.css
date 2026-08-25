@@ -23,6 +23,32 @@
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
+  /* Evita marca de imagem estática na TV — fica ligada ~10h por dia sempre
+     com a mesma estrutura (cabeçalho, bordas, cartões). Desloca a tela
+     inteira por 1-3px num ciclo de 10 minutos, imperceptível à distância da
+     recepção — mesma técnica ("pixel shift"/"orbiter") que TVs OLED usam
+     internamente. .display-page (o fundo por trás, mesma cor) é bem maior
+     que os 900x575px na maioria das resoluções reais de TV, então esse
+     deslocamento pequeno nunca chega a revelar uma borda. */
+  animation: display-pixel-shift 600s ease-in-out infinite;
+}
+
+@keyframes display-pixel-shift {
+  0%   { transform: translate(0, 0); }
+  12%  { transform: translate(2px, 0); }
+  25%  { transform: translate(2px, 2px); }
+  37%  { transform: translate(0, 2px); }
+  50%  { transform: translate(-2px, 2px); }
+  62%  { transform: translate(-2px, 0); }
+  75%  { transform: translate(-2px, -2px); }
+  87%  { transform: translate(0, -2px); }
+  100% { transform: translate(0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .display-card {
+    animation: none;
+  }
 }
 
 .display-head {
