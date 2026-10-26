@@ -6,8 +6,19 @@ import api from "@/services/api"; // ⬅️ Usa a API configurada no axios
 import UserManagement from "@/components/UserManagement";
 import DisplaySettingsPanel from "@/components/DisplaySettingsPanel";
 import BackupPanel from "@/components/BackupPanel";
+import FloatingMessage from "@/components/FloatingMessage";
 import { getStoredAuth } from "@/utils/authStorage";
+import { useFloatingMessage } from "@/hooks/useFloatingMessage";
+import {
+  SESSION_EXPIRED_MESSAGE,
+  SESSION_WARNING_DURATION_MS,
+  SESSION_WARNING_MESSAGE,
+  useSessionExpiry,
+} from "@/hooks/useSessionExpiry";
 import "./styles/Monitoring.css";
+
+// Tempo pra ler o aviso de sessão expirada antes de voltar pra agenda.
+const SESSION_REDIRECT_DELAY_MS = 4000;
 
 /**
  * 🔹 Estrutura dos dados retornados pelo backend (LogUpdateDto)
@@ -35,6 +46,9 @@ export default function Monitoring() {
   // 🔹 Rota antes era 100% pública por URL — agora só ADMIN logado entra.
   // "null" = ainda checando, "true"/"false" = resultado da checagem.
   const [isAuthorized, setIsAuthorized] = useState<boolean | null>(null);
+  const [token, setToken] = useState<string | null>(null);
+
+  const { floatingMessage, showMessage } = useFloatingMessage();
 
   useEffect(() => {
     const auth = getStoredAuth();
@@ -43,7 +57,31 @@ export default function Monitoring() {
       setIsAuthorized(false);
       return;
     }
+    setToken(auth.token);
     setIsAuthorized(true);
+  }, [router]);
+
+  // Mesmo controle de sessão da agenda: avisa 2 min antes e, ao expirar
+  // (ou ao receber 401 de qualquer chamada), avisa e volta pra agenda —
+  // esta página não tem tela de login própria.
+  useSessionExpiry(token, () =>
+    showMessage(SESSION_WARNING_MESSAGE, "warning", SESSION_WARNING_DURATION_MS)
+  );
+
+  useEffect(() => {
+    let redirectTimer: ReturnType<typeof setTimeout> | undefined;
+    const handleUnauthorized = () => {
+      setToken(null);
+      showMessage(SESSION_EXPIRED_MESSAGE, "warning", SESSION_REDIRECT_DELAY_MS);
+      redirectTimer = setTimeout(() => router.replace("/calendar"), SESSION_REDIRECT_DELAY_MS);
+    };
+    window.addEventListener("auth:unauthorized", handleUnauthorized);
+    return () => {
+      window.removeEventListener("auth:unauthorized", handleUnauthorized);
+      if (redirectTimer) clearTimeout(redirectTimer);
+    };
+    // showMessage muda a cada render; o listener só precisa do router.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router]);
 
   // 🔹 Aba ativa: logs de auditoria, gestão de acessos, config. da tela de
@@ -127,6 +165,15 @@ export default function Monitoring() {
 
   return (
     <div className="monitoring-page">
+      {floatingMessage && (
+        <FloatingMessage
+          key={floatingMessage.text}
+          text={floatingMessage.text}
+          type={floatingMessage.type}
+          duration={floatingMessage.duration}
+        />
+      )}
+
       <h1>📋 Monitoramento de Atualizações</h1>
 
       {/* 🔹 Abas: logs de auditoria, gestão de acessos ou config. da tela de recepção */}

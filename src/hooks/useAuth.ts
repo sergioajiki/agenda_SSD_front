@@ -4,6 +4,12 @@ import { useEffect, useState } from "react";
 import { LoginResponse } from "@/models/Auth";
 import { MessageType } from "@/hooks/useFloatingMessage";
 import { clearStoredAuth, getStoredAuth, setStoredAuth } from "@/utils/authStorage";
+import {
+  SESSION_EXPIRED_MESSAGE,
+  SESSION_WARNING_DURATION_MS,
+  SESSION_WARNING_MESSAGE,
+  useSessionExpiry,
+} from "@/hooks/useSessionExpiry";
 
 export function useAuth(
   showMessage: (msg: string, type?: MessageType, duration?: number) => void
@@ -49,11 +55,17 @@ export function useAuth(
   useEffect(() => {
     const handleUnauthorized = () => {
       setUser(null);
-      showMessage("⚠️ Sessão expirada. Faça login novamente.", "warning");
+      showMessage(SESSION_EXPIRED_MESSAGE, "warning", SESSION_WARNING_DURATION_MS);
     };
     window.addEventListener("auth:unauthorized", handleUnauthorized);
     return () => window.removeEventListener("auth:unauthorized", handleUnauthorized);
   }, [showMessage]);
+
+  // Sem isso, token vencido só era percebido ao tentar salvar algo — ver
+  // comentário em useSessionExpiry.
+  useSessionExpiry(user?.token, () =>
+    showMessage(SESSION_WARNING_MESSAGE, "warning", SESSION_WARNING_DURATION_MS)
+  );
 
   /** Controle opcional para modal/tela de cadastro */
   const [showRegister, setShowRegister] = useState(false);

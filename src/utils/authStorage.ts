@@ -21,6 +21,22 @@ export function setStoredAuth(auth: LoginResponse): void {
   localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(auth));
 }
 
+/**
+ * Lê o "exp" do JWT (em ms) sem validar a assinatura — serve só pro front
+ * saber quando a sessão vai cair; quem valida de verdade continua sendo o back.
+ * Retorna null se o token não tiver "exp" ou não puder ser decodificado.
+ */
+export function getTokenExpiryMs(token: string): number | null {
+  try {
+    const payload = token.split(".")[1];
+    const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+    const { exp } = JSON.parse(atob(base64));
+    return typeof exp === "number" ? exp * 1000 : null;
+  } catch {
+    return null;
+  }
+}
+
 export function clearStoredAuth(): void {
   if (typeof window === "undefined") return;
   localStorage.removeItem(AUTH_STORAGE_KEY);

@@ -149,9 +149,10 @@ export default function CalendarPage() {
       floatingMessage={
         floatingMessage && (
           <FloatingMessage
+            key={floatingMessage.text}
             text={floatingMessage.text}
             type={floatingMessage.type}
-            duration={3000}
+            duration={floatingMessage.duration}
           />
         )
       }
