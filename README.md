@@ -1,8 +1,12 @@
 # Agenda SSD
 
-Aplicação de agendamento de reuniões da **Superintendência de Saúde Digital (SSD)** — Governo do Estado de Mato Grosso do Sul. Permite marcar, editar e acompanhar reuniões em três salas (**Apoio**, **CIEGES** e **Sala Web**), com visão mensal e semanal do calendário.
+Aplicação de agendamento de reuniões da **Superintendência de Saúde Digital (SSD)** — Governo do Estado de Mato Grosso do Sul. Permite marcar, editar e acompanhar reuniões em três salas (**Apoio**, **CIEGES** e **Sala Web**), com visão mensal e semanal do calendário, uma tela pública para a recepção e um painel administrativo.
+
+Detalhes de arquitetura, fluxos e decisões de implementação: [`docs/DOCUMENTACAO_TECNICA.md`](docs/DOCUMENTACAO_TECNICA.md).
 
 ## Funcionalidades
+
+### Agenda (`/calendar`)
 
 - **Calendário mensal e semanal**, alternados por um controle segmentado na barra superior.
 - **Três salas com cor própria** (vermelho / azul / teal), com legenda fixa acima do calendário.
@@ -11,8 +15,30 @@ Aplicação de agendamento de reuniões da **Superintendência de Saúde Digital
 - **Edição e exclusão de reunião**, restritas ao dono da reunião ou a administradores, com confirmação antes de excluir.
 - **Densidade adaptativa nas células do mês**: com 1–2 reuniões no dia o título quebra em várias linhas; com 3 ou mais, cada uma fica numa linha só com efeito de letreiro (desliza ao passar o mouse quando o texto não cabe).
 - **Atualização automática** das reuniões a cada 30s, com aviso discreto na tela.
-- **Painel de monitoramento** (`/monitoring`, uso administrativo) com o histórico de alterações (criação/edição/exclusão), ordenado por data.
-- **Responsivo em três faixas de largura**: ≥1024px mantém o layout de duas colunas lado a lado (com a grade e a coluna de detalhes crescendo em telas grandes, acima de 1800px); entre 768–1024px a coluna de detalhes empilha abaixo do calendário; abaixo de 768px a grade do mês vira uma lista de agenda por dia, o cabeçalho vira um menu compacto (alternância Mensal/Semanal some, "Agendar" fica visível, conta/login viram menu hambúrguer) e a legenda de sala vira bolinha + inicial.
+- **Responsivo em três faixas de largura**: ≥1024px mantém o layout de duas colunas lado a lado (com a grade e a coluna de detalhes crescendo em telas grandes, acima de 1800px); entre 768–1024px a coluna de detalhes empilha abaixo do calendário; abaixo de 768px a grade do mês vira uma lista de agenda por dia, o cabeçalho vira um menu compacto e a legenda de sala vira bolinha + inicial.
+
+### Login e sessão
+
+- **Login por e-mail e senha**; senha errada, e-mail não cadastrado ou usuário desativado recebem a mesma mensagem ("E-mail ou senha incorretos.").
+- **Troca de senha obrigatória** no primeiro acesso (senha temporária gerada pelo admin).
+- **Sessão por inatividade**: a sessão só cai depois de **15 minutos sem uso** (mouse, teclado, toque ou rolagem, em qualquer aba). Enquanto há uso, o token é renovado automaticamente — ninguém é derrubado no meio de um cadastro.
+- **Aviso 2 minutos antes** de encerrar por inatividade, e **aviso fixo** depois de encerrada ("Sua sessão foi encerrada por inatividade (15 minutos sem uso). Faça login novamente para continuar."), que fica na tela até ser fechado ou até o próximo login.
+
+### Tela de recepção (`/display`)
+
+- Tela pública, só de leitura, para uma TV/monitor na recepção: agenda de hoje, relógio e uma faixa de **"Próximos dias"** (letreiro contínuo ou carrossel paginado).
+- **Ocupa a tela inteira** em qualquer aparelho: o layout é desenhado em 900×575 e escalado para a janela (smart TV, monitor, notebook).
+- **Proteção contra marca na tela** (pixel shift): a tela inteira se desloca 2px num ciclo de 10 minutos.
+- **Banner da recepção** alternando com a agenda — imagem enviada pelo painel, com tamanho, canto, efeito, duração e intervalo configuráveis (ver abaixo).
+
+### Painel administrativo (`/monitoring`, só ADMIN)
+
+- **Logs** — histórico de alterações em reuniões (criação/edição/exclusão).
+- **Usuários** — cadastro, troca de perfil, desativar/reativar e reset de senha.
+- **Exibição** — configuração da tela de recepção:
+  - modo e velocidade da faixa "Próximos dias";
+  - **banner**: envio da imagem (PNG ou JPG, até 1 MB), prévia antes de confirmar a troca, **Pausar/Retomar exibição** (vale na hora), tamanho (**tela cheia**, **1/4**, **1/9** ou **1/16 para logo**), canto, efeito (**fade** ou **subir de baixo**), duração na tela (5–60 s) e intervalo entre exibições (1–30 min).
+- **Backup** — backup avulso do banco e download.
 
 ## Stack
 
@@ -22,7 +48,7 @@ Aplicação de agendamento de reuniões da **Superintendência de Saúde Digital
 
 ## Como rodar localmente
 
-Pré-requisito: uma instância da API backend acessível (este repositório é só o front-end).
+Pré-requisito: uma instância da API backend acessível (este repositório é só o front-end — ver [`agenda_SSD_back`](../agenda_SSD_back)).
 
 1. Instale as dependências:
 
@@ -30,11 +56,15 @@ Pré-requisito: uma instância da API backend acessível (este repositório é s
    npm install
    ```
 
-2. Configure a URL da API em `.env.local`:
+2. URL da API: **não precisa configurar nada** se o backend roda na mesma máquina que o front, na porta 8080. O front monta a URL a partir do endereço usado no navegador, trocando só a porta (`http://<mesmo-host>:8080`) — o mesmo build funciona por `localhost`, Wi-Fi ou cabo sem rebuildar quando o IP muda.
+
+   Para apontar para outro host, defina em `.env.local`:
 
    ```bash
-   NEXT_PUBLIC_API_URL=http://localhost:8080
+   NEXT_PUBLIC_API_URL=http://outro-host:8080
    ```
+
+   > Cuidado: uma linha `NEXT_PUBLIC_API_URL` esquecida em qualquer `.env*` (`.env.local`, `.env.production`...) sobrepõe a detecção automática sem nenhum erro no build.
 
 3. Suba o servidor de desenvolvimento:
 
@@ -42,7 +72,7 @@ Pré-requisito: uma instância da API backend acessível (este repositório é s
    npm run dev
    ```
 
-4. Acesse [http://localhost:3000](http://localhost:3000) — a rota `/` redireciona automaticamente para `/calendar`, o ponto de entrada real da aplicação.
+4. Acesse [http://localhost:3000](http://localhost:3000) — a rota `/` redireciona para `/calendar`. A tela de recepção fica em [http://localhost:3000/display](http://localhost:3000/display).
 
 ## Scripts
 
@@ -53,23 +83,37 @@ Pré-requisito: uma instância da API backend acessível (este repositório é s
 | `npm run start` | Roda o build de produção já gerado |
 | `npm run lint` | Roda o ESLint |
 
+## Rotas
+
+| Rota | Acesso | O que é |
+|---|---|---|
+| `/calendar` | Público (agendar exige login) | A agenda |
+| `/display` | Público | Tela de recepção (TV/monitor) |
+| `/monitoring` | ADMIN | Logs, usuários, exibição e backup |
+| `/about` | Público | Status/health da API |
+
 ## Estrutura do projeto
 
 ```
 src/
 ├─ app/
 │  ├─ calendar/     # página principal — a agenda em si
-│  ├─ monitoring/   # painel de auditoria (uso administrativo)
+│  ├─ display/      # tela de recepção: página, carrosséis, BannerOverlay, useDisplayScale
+│  ├─ monitoring/   # painel administrativo (logs, usuários, exibição, backup)
 │  └─ about/        # status/health da API
 ├─ components/
-│  ├─ calendar-layout/   # TopBar, RoomLegend + navegação do mês, CenterPanel, RightPanel, modal de reunião
-│  ├─ MonthlyView.tsx / WeeklyView.tsx   # as duas visões do calendário
-│  ├─ MeetingCard.tsx / MeetingForm.tsx  # cartão de reunião e formulário de agendamento
-│  └─ MarqueeTitle.tsx   # efeito de letreiro para títulos longos
-├─ hooks/           # useAuth, useMeetings, useFloatingMessage
-├─ services/         # chamadas à API (meetingService, authService, userService, healthService)
-├─ models/           # tipos TypeScript compartilhados
-└─ utils/            # roomStyles (mapeamento cor/sala) e utilitários de data
+│  ├─ calendar-layout/        # TopBar, CenterPanel, RightPanel, modal de reunião
+│  ├─ MonthlyView / WeeklyView / MonthlyAgendaList   # visões do calendário
+│  ├─ MeetingCard / MeetingForm                       # cartão e formulário de reunião
+│  ├─ LoginForm / AccountModal / ForcedPasswordChangeModal
+│  ├─ SessionEndedNotice.tsx  # aviso fixo de sessão encerrada
+│  ├─ UserManagement.tsx      # aba Usuários do /monitoring
+│  ├─ DisplaySettingsPanel.tsx # aba Exibição (letreiro + banner)
+│  └─ BackupPanel.tsx         # aba Backup
+├─ hooks/           # useAuth, useSessionActivity (sessão por inatividade), useMeetings, useFloatingMessage
+├─ services/        # chamadas à API (api, authService, meetingService, userService, displaySettingsService, backupService, healthService)
+├─ models/          # tipos TypeScript compartilhados
+└─ utils/           # authStorage (sessão no localStorage), roomStyles, utilitários de data/calendário
 ```
 
 ## Salas e cores
