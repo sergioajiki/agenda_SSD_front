@@ -4,11 +4,11 @@
 // separada de quem administra.
 export type DisplayCarouselMode = "MARQUEE" | "PAGED";
 
-// FULL = tela inteira, no lugar da agenda; QUARTER = 1/4 e NINTH = 1/9 da
-// tela, num canto, por cima da agenda.
-export type DisplayBannerSize = "FULL" | "QUARTER" | "NINTH";
+// FULL = tela inteira, no lugar da agenda; QUARTER = 1/4, NINTH = 1/9 e
+// SIXTEENTH = 1/16 da tela (logo), num canto, por cima da agenda.
+export type DisplayBannerSize = "FULL" | "QUARTER" | "NINTH" | "SIXTEENTH";
 
-// Canto do banner em QUARTER/NINTH (em FULL fica guardado, sem efeito).
+// Canto do banner fora da tela cheia (em FULL fica guardado, sem efeito).
 export type DisplayBannerPosition = "TOP_LEFT" | "TOP_RIGHT" | "BOTTOM_LEFT" | "BOTTOM_RIGHT";
 
 // FADE = aparece/some com opacidade; SLIDE_UP = sobe de baixo da tela e desce.

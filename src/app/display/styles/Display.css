@@ -423,6 +423,18 @@
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
 }
 
+/* Variante 1/16 da tela (bannerSize = SIXTEENTH): um quarto da largura e um
+   quarto da altura, para logo ou ícone. O fundo da caixa é o mesmo da agenda,
+   então um PNG com fundo transparente fica sem retângulo em volta. */
+.display-banner--sixteenth {
+  inset: auto;
+  width: 25%;
+  height: 25%;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
+}
+
 .display-banner--top-left { top: 24px; left: 24px; }
 .display-banner--top-right { top: 24px; right: 24px; }
 .display-banner--bottom-left { bottom: 24px; left: 24px; }
@@ -468,4 +480,10 @@
 .display-banner--slide-up.display-banner--ninth.display-banner--top-left,
 .display-banner--slide-up.display-banner--ninth.display-banner--top-right {
   --slide-from: calc(300% + 48px);
+}
+
+/* Em 1/16 a caixa tem um quarto da altura da tela: 400% pra sair por baixo. */
+.display-banner--slide-up.display-banner--sixteenth.display-banner--top-left,
+.display-banner--slide-up.display-banner--sixteenth.display-banner--top-right {
+  --slide-from: calc(400% + 48px);
 }

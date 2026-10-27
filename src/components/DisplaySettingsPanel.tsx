@@ -31,8 +31,8 @@ const ACCEPTED_TYPES = ["image/png", "image/jpeg"];
 
 // O /display é desenhado em 900x575 e escalado pra tela inteira — por isso o
 // recomendado é o dobro do espaço que o banner ocupa, pra imagem não borrar
-// numa tela Full HD. Em 1/4 da tela o espaço é metade em cada lado e em 1/9,
-// um terço — sempre com a mesma proporção.
+// numa tela Full HD. Em 1/4, 1/9 e 1/16 o espaço é 1/2, 1/3 e 1/4 de cada
+// lado — sempre com a mesma proporção.
 const DESIGN_WIDTH = 900;
 const DESIGN_HEIGHT = 575;
 const DESIGN_RATIO = DESIGN_WIDTH / DESIGN_HEIGHT;
@@ -43,6 +43,7 @@ const BANNER_AREA: Record<DisplayBannerSize, { width: number; height: number; re
   FULL: { width: DESIGN_WIDTH, height: DESIGN_HEIGHT, recommended: "1800 × 1150" },
   QUARTER: { width: DESIGN_WIDTH / 2, height: Math.round(DESIGN_HEIGHT / 2), recommended: "900 × 575" },
   NINTH: { width: DESIGN_WIDTH / 3, height: Math.round(DESIGN_HEIGHT / 3), recommended: "600 × 384" },
+  SIXTEENTH: { width: DESIGN_WIDTH / 4, height: Math.round(DESIGN_HEIGHT / 4), recommended: "450 × 288" },
 };
 
 const POSITION_LABELS: Record<DisplayBannerPosition, string> = {
@@ -408,6 +409,7 @@ export default function DisplaySettingsPanel() {
           A imagem será ajustada ao {bannerSize === "FULL" ? "tamanho da tela" : "espaço do banner"},
           sem cortar nem distorcer. Se a proporção for diferente de {DESIGN_WIDTH} × {DESIGN_HEIGHT},
           sobram faixas nas laterais.
+          {bannerSize === "SIXTEENTH" && " Para logo, prefira PNG com fundo transparente."}
         </p>
 
         {hasImage ? (
@@ -550,6 +552,7 @@ export default function DisplaySettingsPanel() {
               <option value="FULL">Tela cheia</option>
               <option value="QUARTER">1/4 da tela, sobre a agenda</option>
               <option value="NINTH">1/9 da tela, sobre a agenda</option>
+              <option value="SIXTEENTH">1/16 da tela, para logo</option>
             </select>
           </div>
           <div className="display-settings-field">

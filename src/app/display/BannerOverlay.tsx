@@ -23,6 +23,7 @@ type BannerOverlayProps = {
 const SIZE_CLASS: Record<Exclude<DisplayBannerSize, "FULL">, string> = {
   QUARTER: "display-banner--quarter",
   NINTH: "display-banner--ninth",
+  SIXTEENTH: "display-banner--sixteenth",
 };
 
 const POSITION_CLASS: Record<DisplayBannerPosition, string> = {

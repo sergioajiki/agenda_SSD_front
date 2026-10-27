@@ -142,13 +142,16 @@
   padding: 12px;
 }
 
-/* Mesma proporção do /display, com a imagem "contida" como a TV vai mostrar. */
+/* Mesma proporção e mesmo fundo claro do /display, com a imagem "contida"
+   como a tela de recepção vai mostrar — um logo PNG transparente aparece
+   aqui do mesmo jeito que lá. */
 .banner-preview img {
   flex: none;
   width: 144px;
   aspect-ratio: 900 / 575;
   object-fit: contain;
-  background: #111;
+  background: #fbfcfb;
+  border: 1px solid #dde5e6;
   border-radius: 4px;
 }
 
