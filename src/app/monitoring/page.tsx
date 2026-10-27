@@ -10,11 +10,12 @@ import FloatingMessage from "@/components/FloatingMessage";
 import { getStoredAuth } from "@/utils/authStorage";
 import { useFloatingMessage } from "@/hooks/useFloatingMessage";
 import {
-  SESSION_EXPIRED_MESSAGE,
   SESSION_WARNING_DURATION_MS,
   SESSION_WARNING_MESSAGE,
-  useSessionExpiry,
-} from "@/hooks/useSessionExpiry";
+  getSessionEndReason,
+  sessionEndMessage,
+  useSessionActivity,
+} from "@/hooks/useSessionActivity";
 import "./styles/Monitoring.css";
 
 // Tempo pra ler o aviso de sessão expirada antes de voltar pra agenda.
@@ -61,18 +62,20 @@ export default function Monitoring() {
     setIsAuthorized(true);
   }, [router]);
 
-  // Mesmo controle de sessão da agenda: avisa 2 min antes e, ao expirar
-  // (ou ao receber 401 de qualquer chamada), avisa e volta pra agenda —
-  // esta página não tem tela de login própria.
-  useSessionExpiry(token, () =>
-    showMessage(SESSION_WARNING_MESSAGE, "warning", SESSION_WARNING_DURATION_MS)
-  );
+  // Mesmo controle de sessão da agenda: renova o token enquanto há uso, avisa
+  // 2 min antes de cair por inatividade e, ao cair (ou ao receber 401 de
+  // qualquer chamada), avisa e volta pra agenda — esta página não tem tela
+  // de login própria. Na agenda fica o aviso persistente do motivo.
+  useSessionActivity(token !== null, {
+    onWarning: () => showMessage(SESSION_WARNING_MESSAGE, "warning", SESSION_WARNING_DURATION_MS),
+    onRefreshed: (fresh) => setToken(fresh.token),
+  });
 
   useEffect(() => {
     let redirectTimer: ReturnType<typeof setTimeout> | undefined;
-    const handleUnauthorized = () => {
+    const handleUnauthorized = (event: Event) => {
       setToken(null);
-      showMessage(SESSION_EXPIRED_MESSAGE, "warning", SESSION_REDIRECT_DELAY_MS);
+      showMessage(sessionEndMessage(getSessionEndReason(event)), "warning", SESSION_REDIRECT_DELAY_MS);
       redirectTimer = setTimeout(() => router.replace("/calendar"), SESSION_REDIRECT_DELAY_MS);
     };
     window.addEventListener("auth:unauthorized", handleUnauthorized);

@@ -3,13 +3,19 @@
 import { useEffect, useState } from "react";
 import { LoginResponse } from "@/models/Auth";
 import { MessageType } from "@/hooks/useFloatingMessage";
-import { clearStoredAuth, getStoredAuth, setStoredAuth } from "@/utils/authStorage";
 import {
-  SESSION_EXPIRED_MESSAGE,
+  clearSessionNotice,
+  clearStoredAuth,
+  getStoredAuth,
+  setStoredAuth,
+} from "@/utils/authStorage";
+import {
   SESSION_WARNING_DURATION_MS,
   SESSION_WARNING_MESSAGE,
-  useSessionExpiry,
-} from "@/hooks/useSessionExpiry";
+  getSessionEndReason,
+  sessionEndMessage,
+  useSessionActivity,
+} from "@/hooks/useSessionActivity";
 
 export function useAuth(
   showMessage: (msg: string, type?: MessageType, duration?: number) => void
@@ -31,6 +37,8 @@ export function useAuth(
   const setUser = (userData: LoginResponse | null) => {
     if (userData) {
       setStoredAuth(userData);
+      // Logou de novo: o aviso de "sessão encerrada" já cumpriu o papel.
+      clearSessionNotice();
     } else {
       clearStoredAuth();
     }
@@ -49,23 +57,26 @@ export function useAuth(
     showMessage("✔ Logout realizado", "info");
   };
 
-  // O interceptor de resposta em services/api.ts dispara esse evento sempre
-  // que o back retorna 401 — token ausente, expirado ou inválido. Reagindo
-  // aqui, a sessão cai de verdade sem o usuário precisar clicar em "Sair".
+  // Disparado pelo interceptor de services/api.ts (401 do back) e por
+  // useSessionActivity (inatividade) — a sessão cai de verdade sem o usuário
+  // precisar clicar em "Sair", com a mensagem do motivo.
   useEffect(() => {
-    const handleUnauthorized = () => {
-      setUser(null);
-      showMessage(SESSION_EXPIRED_MESSAGE, "warning", SESSION_WARNING_DURATION_MS);
+    const handleUnauthorized = (event: Event) => {
+      setUserState(null);
+      clearStoredAuth();
+      showMessage(sessionEndMessage(getSessionEndReason(event)), "warning", SESSION_WARNING_DURATION_MS);
     };
     window.addEventListener("auth:unauthorized", handleUnauthorized);
     return () => window.removeEventListener("auth:unauthorized", handleUnauthorized);
   }, [showMessage]);
 
-  // Sem isso, token vencido só era percebido ao tentar salvar algo — ver
-  // comentário em useSessionExpiry.
-  useSessionExpiry(user?.token, () =>
-    showMessage(SESSION_WARNING_MESSAGE, "warning", SESSION_WARNING_DURATION_MS)
-  );
+  // Sessão por inatividade: renova o token enquanto há uso e avisa antes de
+  // derrubar quem ficou parado — ver useSessionActivity.
+  useSessionActivity(Boolean(user), {
+    onWarning: () => showMessage(SESSION_WARNING_MESSAGE, "warning", SESSION_WARNING_DURATION_MS),
+    // Só o token muda; nome/role/etc. vêm atualizados do back de brinde.
+    onRefreshed: (fresh) => setUserState(fresh),
+  });
 
   /** Controle opcional para modal/tela de cadastro */
   const [showRegister, setShowRegister] = useState(false);

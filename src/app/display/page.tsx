@@ -11,11 +11,14 @@ import { ymd, combineYmdAndHHmm } from "@/utils/dateUtils";
 import CarouselMarquee from "./CarouselMarquee";
 import CarouselPaged from "./CarouselPaged";
 import DisplayRowTitle from "./DisplayRowTitle";
+import BannerOverlay from "./BannerOverlay";
+import { useDisplayScale } from "./useDisplayScale";
 import "./styles/Display.css";
 
 /**
- * Tela pública só de leitura, pensada pra uma TV na recepção (área fixa de
- * 900x575px, vista de longe, sem teclado/mouse por perto). Sem TopBar, sem
+ * Tela pública só de leitura, pensada pra uma TV na recepção (desenhada em
+ * 900x575px e escalada pra janela inteira — ver useDisplayScale; vista de
+ * longe, sem teclado/mouse por perto). Sem TopBar, sem
  * login, sem clique — a agenda de hoje, mais um carrossel com os próximos
  * dias que têm reunião marcada, atualizando sozinha. Opção C' do artifact
  * de discussão.
@@ -44,6 +47,13 @@ const CAROUSEL_DAYS_AHEAD = 5;
 const DEFAULT_DISPLAY_SETTINGS: DisplaySettingsResponse = {
   secondsPerCard: 6,
   mode: "MARQUEE",
+  bannerEnabled: false,
+  bannerDurationSeconds: 15,
+  bannerIntervalMinutes: 2,
+  bannerSize: "FULL",
+  bannerPosition: "BOTTOM_RIGHT",
+  bannerEffect: "FADE",
+  bannerVersion: null,
 };
 
 // Rodízio dos títulos que não cabem numa linha só: nunca duas ao mesmo
@@ -69,6 +79,7 @@ export default function DisplayPage() {
   const [now, setNow] = useState<Date>(() => new Date());
   const [settings, setSettings] = useState<DisplaySettingsResponse>(DEFAULT_DISPLAY_SETTINGS);
   const [activeTitleIndex, setActiveTitleIndex] = useState(0);
+  const { scale, width, height } = useDisplayScale();
 
   // Busca inicial + polling — sem toast de erro (tela sem ninguém pra ler),
   // só tenta de novo no próximo ciclo e mantém os últimos dados na tela.
@@ -205,7 +216,16 @@ export default function DisplayPage() {
 
   return (
     <div className="display-page">
-      <div className="display-card">
+      {/* O scale fica num wrapper porque .display-card já usa transform na
+          animação de pixel shift — no mesmo elemento, um anularia o outro. */}
+      <div
+        className="display-stage"
+        style={{ transform: `scale(${scale})` }}
+      >
+      <div
+        className="display-card"
+        style={{ width: `${width}px`, height: `${height}px` }}
+      >
         <header className={`display-head${isCompact ? " display-head--compact" : ""}`}>
           <Image
             src="/SSD_Logo-removebg.png"
@@ -273,6 +293,17 @@ export default function DisplayPage() {
             />
           )}
         </div>
+
+        <BannerOverlay
+          enabled={settings.bannerEnabled}
+          version={settings.bannerVersion}
+          durationSeconds={settings.bannerDurationSeconds}
+          intervalMinutes={settings.bannerIntervalMinutes}
+          size={settings.bannerSize}
+          position={settings.bannerPosition}
+          effect={settings.bannerEffect}
+        />
+      </div>
       </div>
     </div>
   );

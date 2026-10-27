@@ -41,3 +41,49 @@ export function clearStoredAuth(): void {
   if (typeof window === "undefined") return;
   localStorage.removeItem(AUTH_STORAGE_KEY);
 }
+
+// Última atividade do usuário (mouse, teclado, toque, rolagem), em ms. Fica
+// no localStorage, e não só em memória, pra valer entre abas: quem está
+// trabalhando na aba da agenda não perde a sessão por causa da aba do
+// /monitoring parada, e vice-versa.
+const LAST_ACTIVITY_KEY = "agenda_ssd_last_activity";
+
+export function getLastActivityMs(): number | null {
+  if (typeof window === "undefined") return null;
+  const value = Number(localStorage.getItem(LAST_ACTIVITY_KEY));
+  return Number.isFinite(value) && value > 0 ? value : null;
+}
+
+export function markActivity(at: number = Date.now()): void {
+  if (typeof window === "undefined") return;
+  localStorage.setItem(LAST_ACTIVITY_KEY, String(at));
+}
+
+// Aviso de "sessão encerrada" que precisa sobreviver até a pessoa voltar pra
+// tela — quem caiu por inatividade, por definição, não estava olhando quando
+// o toast apareceu. Fica até ser fechado ou até o próximo login.
+const SESSION_NOTICE_KEY = "agenda_ssd_session_notice";
+
+export type SessionEndReason = "idle" | "expired";
+
+export type SessionNotice = { reason: SessionEndReason; at: number };
+
+export function getSessionNotice(): SessionNotice | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = localStorage.getItem(SESSION_NOTICE_KEY);
+    return raw ? (JSON.parse(raw) as SessionNotice) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setSessionNotice(notice: SessionNotice): void {
+  if (typeof window === "undefined") return;
+  localStorage.setItem(SESSION_NOTICE_KEY, JSON.stringify(notice));
+}
+
+export function clearSessionNotice(): void {
+  if (typeof window === "undefined") return;
+  localStorage.removeItem(SESSION_NOTICE_KEY);
+}

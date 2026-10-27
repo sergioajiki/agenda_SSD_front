@@ -6,6 +6,7 @@ import MeetingModal from "@/components/calendar-layout/MeetingModal";
 import CenterPanel from "@/components/calendar-layout/CenterPanel";
 import RightPanel from "@/components/calendar-layout/RightPanel";
 import FloatingMessage from "@/components/FloatingMessage";
+import SessionEndedNotice from "@/components/SessionEndedNotice";
 import ForcedPasswordChangeModal from "@/components/ForcedPasswordChangeModal";
 
 import { loginUser } from "@/services/authService";
@@ -83,6 +84,7 @@ export default function CalendarPage() {
 
   return (
     <>
+    {!user && <SessionEndedNotice />}
     {user?.mustChangePassword && (
       <ForcedPasswordChangeModal
         onSuccess={() => {

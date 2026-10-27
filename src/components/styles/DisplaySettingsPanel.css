@@ -91,3 +91,244 @@
   font-weight: bold;
   text-align: center;
 }
+
+/* =======================================================
+   🔹 Banner da recepção
+   ======================================================= */
+.banner-form {
+  margin-top: 24px;
+}
+
+.banner-title {
+  margin: 0;
+  font-size: 15px;
+  color: #003366;
+}
+
+.banner-requirements {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.banner-requirements div {
+  background: #f1f4f8;
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 12px;
+  color: #555;
+}
+
+.banner-requirements b {
+  display: block;
+  color: #222;
+  font-size: 13px;
+}
+
+.banner-hint {
+  font-size: 12px;
+  color: #666;
+  font-weight: normal;
+  margin: 0;
+  line-height: 1.4;
+}
+
+.banner-preview {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  border: 1.5px dashed #ccc;
+  border-radius: 6px;
+  padding: 12px;
+}
+
+/* Mesma proporção do /display, com a imagem "contida" como a TV vai mostrar. */
+.banner-preview img {
+  flex: none;
+  width: 144px;
+  aspect-ratio: 900 / 575;
+  object-fit: contain;
+  background: #111;
+  border-radius: 4px;
+}
+
+.banner-preview-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 12px;
+  color: #555;
+}
+
+.banner-preview-name {
+  font-weight: bold;
+  color: #222;
+  overflow-wrap: anywhere;
+}
+
+.banner-ok {
+  color: #155724;
+}
+
+.banner-empty {
+  margin: 0;
+  font-size: 13px;
+  color: #666;
+  border: 1.5px dashed #ccc;
+  border-radius: 6px;
+  padding: 16px;
+  text-align: center;
+}
+
+.banner-warnings {
+  margin: 0;
+  padding: 8px 12px;
+  list-style: none;
+  background: #fff8e1;
+  border-left: 3px solid #e0a800;
+  border-radius: 0 6px 6px 0;
+  font-size: 12px;
+  color: #7a5500;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.banner-button {
+  background: #ffffff;
+  color: #003366;
+  border: 1px solid #003366;
+  border-radius: 6px;
+  padding: 6px 14px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.banner-button:hover:not(:disabled) {
+  background: #eef3f9;
+}
+
+.banner-button.danger {
+  color: #c00;
+  border-color: #c00;
+}
+
+.banner-button.danger:hover:not(:disabled) {
+  background: #fdecec;
+}
+
+.banner-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+
+.banner-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 480px) {
+  .banner-requirements,
+  .banner-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Mensagem do banner na mesma linha do "Salvar configurações do banner", encostada na
+   borda direita do form.
+   Mensagem que não cabe ao lado (ex.: erro de validação) desce pra linha
+   de baixo, ainda alinhada à direita. */
+.banner-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.banner-status {
+  /* Base = largura do próprio texto: o "✅ Salvo." cabe ao lado do botão e
+     estica até a borda direita; um erro longo não cabe e desce inteiro. */
+  flex: 1 1 auto;
+  margin: 0;
+  text-align: right;
+}
+
+/* Mensagens de escolher/enviar/remover a imagem, logo abaixo desses botões. */
+.image-status {
+  margin: 0;
+  text-align: left;
+}
+
+/* Imagem escolhida aguardando confirmação — destacada pra não ser confundida
+   com a que está no ar. */
+.banner-pending {
+  border-color: #e0a800;
+  border-style: solid;
+  background: #fffdf5;
+}
+
+.banner-pending-label {
+  font-weight: bold;
+  color: #7a5500;
+}
+
+.banner-pending .banner-actions {
+  margin-top: 6px;
+}
+
+.banner-button.primary {
+  background: #003366;
+  color: #ffffff;
+}
+
+.banner-button.primary:hover:not(:disabled) {
+  background: #002244;
+}
+
+/* Estado da exibição na TV + botão Pausar/Retomar (vale na hora, fora do
+   "Salvar configurações do banner"). */
+.banner-exhibition {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.banner-exhibition.showing {
+  background: #e6f4ea;
+}
+
+.banner-exhibition.paused {
+  background: #f1f1f1;
+}
+
+.banner-exhibition-state {
+  flex: 1 1 auto;
+  font-weight: bold;
+}
+
+.banner-exhibition.showing .banner-exhibition-state {
+  color: #155724;
+}
+
+.banner-exhibition.paused .banner-exhibition-state {
+  color: #555;
+}
+
+.banner-exhibition-error {
+  flex-basis: 100%;
+  color: #c00;
+  font-weight: bold;
+}

@@ -33,13 +33,17 @@ api.interceptors.request.use((config) => {
     return config;
 });
 
-// Se o back responder 401, o token salvo não serve mais (expirou, foi revogado
-// etc.) — limpa a sessão local e avisa o resto do app pra deslogar de verdade,
-// em vez de deixar o usuário martelando uma ação que nunca vai funcionar.
+// Se o back responder 401 a uma chamada que foi COM token, o token salvo não
+// serve mais (expirou, foi revogado etc.) — limpa a sessão local e avisa o
+// resto do app pra deslogar de verdade, em vez de deixar o usuário martelando
+// uma ação que nunca vai funcionar. Sem token não havia sessão pra derrubar:
+// é o caso do login com senha errada, que também volta 401 e não pode virar
+// aviso de "sessão expirada".
 api.interceptors.response.use(
     (response) => response,
     (error) => {
-        if (error.response?.status === 401) {
+        const sentToken = Boolean(error.config?.headers?.Authorization);
+        if (error.response?.status === 401 && sentToken) {
             clearStoredAuth();
             window.dispatchEvent(new Event("auth:unauthorized"));
         }
