@@ -1,6 +1,6 @@
 # Agenda SSD
 
-Aplicação de agendamento de reuniões da **Superintendência de Saúde Digital (SSD)** — Governo do Estado de Mato Grosso do Sul. Permite marcar, editar e acompanhar reuniões em três salas (**Apoio**, **CIEGES** e **Sala Web**), com visão mensal e semanal do calendário, uma tela pública para a recepção e um painel administrativo.
+Aplicação de agendamento de reuniões da **Superintendência de Saúde Digital (SSD)** — Governo do Estado de Mato Grosso do Sul. Permite marcar, editar e acompanhar reuniões em três salas (**Apoio**, **CIEGES** e **Sala Web**) ou **online** (sem sala), com visão mensal e semanal do calendário, uma tela pública para a recepção e um painel administrativo.
 
 Detalhes de arquitetura, fluxos e decisões de implementação: [`docs/DOCUMENTACAO_TECNICA.md`](docs/DOCUMENTACAO_TECNICA.md).
 
@@ -9,8 +9,9 @@ Detalhes de arquitetura, fluxos e decisões de implementação: [`docs/DOCUMENTA
 ### Agenda (`/calendar`)
 
 - **Calendário mensal e semanal**, alternados por um controle segmentado na barra superior.
-- **Três salas com cor própria** (vermelho / azul / teal), com legenda fixa acima do calendário.
-- **Filtro por sala** — clicar numa sala da legenda mostra só as reuniões dela, mantendo indicadores visuais de que há reuniões em outras salas naquele dia/horário.
+- **Três salas com cor própria** (vermelho / azul / teal) e **reunião online** (âmbar), com legenda fixa acima do calendário.
+- **Reunião online:** no formulário, o seletor "Presencial | Online". A reunião online não ocupa sala, então pode coincidir com outras reuniões. A Sala Web continua sendo uma sala física.
+- **Filtro por sala** (ou só as online) — clicar numa sala da legenda mostra só as reuniões dela, mantendo indicadores visuais de que há reuniões em outras salas naquele dia/horário.
 - **Agendamento em modal** ("+ Agendar"), com validação de horário e bloqueio para usuários não autenticados.
 - **Edição e exclusão de reunião**, restritas ao dono da reunião ou a administradores, com confirmação antes de excluir.
 - **Densidade adaptativa nas células do mês**: com 1–2 reuniões no dia o título quebra em várias linhas; com 3 ou mais, cada uma fica numa linha só com efeito de letreiro (desliza ao passar o mouse quando o texto não cabe).
@@ -118,7 +119,13 @@ src/
 
 ## Salas e cores
 
-O mapeamento entre sala e cor fica centralizado em `src/utils/roomStyles.ts` — para adicionar uma nova sala, basta uma entrada ali (mais a cor correspondente nos arquivos CSS que ainda usam valores fixos: `WeeklyView.css` e `MeetingCard.css`).
+O mapeamento entre sala e cor fica centralizado em `src/utils/roomStyles.ts`. Para adicionar uma nova sala:
+
+- uma entrada ali e em `PHYSICAL_ROOMS`;
+- a cor correspondente nos arquivos CSS que ainda usam valores fixos (`WeeklyView.css` e `MeetingCard.css`);
+- o valor novo no enum `MeetingRoom` do backend.
+
+O local `ONLINE` também está ali, mas não é sala física. Ele não entra em `PHYSICAL_ROOMS` e não conta na cor da célula quando divide o horário com uma sala.
 
 ---
 

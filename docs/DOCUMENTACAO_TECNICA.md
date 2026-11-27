@@ -2,7 +2,7 @@
 
 Complementa o [README](../README.md) (que cobre como rodar, rotas e funcionalidades) com **como as coisas funcionam por dentro e por quê**. Backend correspondente: [`agenda_SSD_back/docs/DOCUMENTACAO_TECNICA.md`](../../agenda_SSD_back/docs/DOCUMENTACAO_TECNICA.md).
 
-Atualizado em 27/10/2026.
+Atualizado em 27/11/2026.
 
 ---
 
@@ -79,6 +79,21 @@ O hook depende só de "está logado ou não" (`signedIn`), não do token: renova
 - `useMeetings` busca as reuniões e repete a cada 30 s, com o aviso discreto "Atualizando...".
 - Visões: `MonthlyView` (grade), `MonthlyAgendaList` (lista por dia, abaixo de 768 px) e `WeeklyView`.
 - Cores e iniciais das salas centralizadas em `utils/roomStyles.ts`.
+
+### Reunião online (desde 27/11/2026)
+
+- O local vai no mesmo campo `meetingRoom`, com o valor `"ONLINE"` (`ONLINE_ROOM`). Ela não ocupa sala, e o backend não checa conflito de horário para ela.
+- **`SALA WEB` é uma sala física** e continua bloqueando horário.
+- `roomStyles.ts` exporta `ONLINE_ROOM`, `PHYSICAL_ROOMS` (ordem do formulário e da legenda) e `isOnlineMeeting()`.
+- Online tem cor âmbar `#d97706`, inicial "O" e as classes `online-border` (`MeetingCard.css`) e `online-room` (`WeeklyView.css`).
+- `MeetingForm` tem o seletor **Presencial | Online** (`.location-toggle`, botões com `aria-pressed`).
+  - Em Online, o select de sala some e aparece o aviso `.location-hint`.
+  - Ao voltar para Presencial, o select reabre na última sala escolhida (`lastPhysicalRoom`).
+- `getCellRoomClass` (visão semanal): a cor da célula mostra as **salas físicas** ocupadas.
+  - ONLINE só pinta a célula quando está sozinho nela.
+  - Junto com uma sala física, ONLINE é ignorado, então não há combinações novas em `MIXED_CELL_CLASS`.
+- `RoomLegend` mostra `PHYSICAL_ROOMS` + Online, e Online também filtra.
+- `/display` e os carrosséis não mudaram. Eles leem cor e inicial de `roomStyles.ts`, e a coluna de local mostra "ONLINE".
 
 ---
 
@@ -189,4 +204,4 @@ A prévia usa o mesmo fundo claro da tela de recepção, para um logo transparen
 
 - `npm run build` + `npm run start` na máquina de hospedagem (ver o runbook de hospedagem).
 - Antes do build, conferir os quatro `.env*` por uma `NEXT_PUBLIC_API_URL` esquecida.
-- Subir o **backend primeiro** quando a versão nova do front depende de rotas novas (ex.: banner, renovação de token).
+- Subir o **backend primeiro** quando a versão nova do front depende de rotas ou valores novos (ex.: banner, renovação de token, local `ONLINE`). Com o backend antigo, o local `ONLINE` dá "Sala inválida: ONLINE".
