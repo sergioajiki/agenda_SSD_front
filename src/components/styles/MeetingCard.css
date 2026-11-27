@@ -138,6 +138,12 @@ div.meeting-card {
   box-shadow: 0 0 8px rgba(13, 148, 136, 0.45);
 }
 
+/* 🟠 Online — âmbar (não ocupa sala) */
+.meeting-card.online-border {
+  border: 3px solid #d97706 !important;
+  box-shadow: 0 0 8px rgba(217, 119, 6, 0.45);
+}
+
 /* 🟣 Mista — roxa */
 .meeting-card.mixed-border {
   border: 3px solid #6f42c1 !important;

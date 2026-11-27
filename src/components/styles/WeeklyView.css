@@ -158,6 +158,14 @@
   color: #fff;
 }
 
+/* 🟠 Só reuniões ONLINE no horário (junto com sala física, a sala prevalece —
+   ver getCellRoomClass em utils/roomStyles.ts) */
+.online-room {
+  background-color: #fcd34d;
+  border: 1px solid #d97706;
+  color: #fff;
+}
+
 /* 🔷 Sala MISTA (mais de uma sala no mesmo horário, combinação não mapeada) */
 .mixed-room {
   background: linear-gradient(90deg, #fca5a5 50%, #93c5fd 50%);

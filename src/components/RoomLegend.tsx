@@ -1,13 +1,31 @@
-import { getRoomColor, getRoomInitial } from "@/utils/roomStyles";
+import {
+  ONLINE_ROOM,
+  PHYSICAL_ROOMS,
+  getRoomColor,
+  getRoomInitial,
+  isOnlineMeeting,
+} from "@/utils/roomStyles";
 import "./styles/RoomLegend.css";
 
-const ROOMS = ["APOIO", "CIEGES", "SALA WEB"];
+// Online por último: não é sala, mas filtra do mesmo jeito.
+const ROOMS = [...PHYSICAL_ROOMS, ONLINE_ROOM];
 
 const ROOM_LABEL: Record<string, string> = {
   APOIO: "Apoio",
   CIEGES: "CIEGES",
   "SALA WEB": "Sala Web",
+  [ONLINE_ROOM]: "Online",
 };
+
+/** Dica ao passar o mouse — "da Apoio" não serve para Online, que não é sala. */
+function getToggleTitle(room: string, isSelected: boolean): string {
+  if (isSelected) {
+    return `Mostrando só ${isOnlineMeeting(room) ? "reuniões online" : ROOM_LABEL[room]} — clique para ver todas`;
+  }
+  return isOnlineMeeting(room)
+    ? "Mostrar só reuniões online"
+    : `Mostrar só reuniões da ${ROOM_LABEL[room]}`;
+}
 
 type MonthNav = {
   label: string;
@@ -38,11 +56,7 @@ export default function RoomLegend({ selectedRoom, onToggle, monthNav }: RoomLeg
               className={`room-legend-item${isSelected ? " selected" : ""}${isDimmed ? " dimmed" : ""}`}
               onClick={() => onToggle(room)}
               aria-pressed={isSelected}
-              title={
-                isSelected
-                  ? `Mostrando só ${ROOM_LABEL[room]} — clique para ver todas as salas`
-                  : `Mostrar só reuniões da ${ROOM_LABEL[room]}`
-              }
+              title={getToggleTitle(room, isSelected)}
             >
               <span className="room-legend-full">
                 <span

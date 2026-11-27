@@ -3,7 +3,10 @@
 import { useState, useEffect } from "react";
 import { createMeeting, updateMeeting } from "@/services/meetingService";
 import { MeetingRequest, MeetingResponse } from "@/models/Meetings";
+import { ONLINE_ROOM, PHYSICAL_ROOMS, isOnlineMeeting } from "@/utils/roomStyles";
 import "./styles/MeetingForm.css";
+
+const DEFAULT_ROOM = PHYSICAL_ROOMS[0];
 
 type MeetingFormProps = {
   onMeetingAdded: () => void;          // 🔹 Callback para atualizar lista após salvar
@@ -24,7 +27,11 @@ export default function MeetingForm({
 }: MeetingFormProps) {
   /** 🔹 Estados controlados */
   const [title, setTitle] = useState("");           // Título da reunião
-  const [meetingRoom, setMeetingRoom] = useState("APOIO"); // Sala escolhida
+  const [meetingRoom, setMeetingRoom] = useState(DEFAULT_ROOM); // Sala escolhida, ou "ONLINE"
+  // Última sala física escolhida — ao voltar de Online para Presencial, o
+  // select reabre nela em vez de pular de volta para a primeira da lista.
+  const [lastPhysicalRoom, setLastPhysicalRoom] = useState(DEFAULT_ROOM);
+  const isOnline = isOnlineMeeting(meetingRoom);
   const [meetingDate, setMeetingDate] = useState("");       // Data da reunião
   const [timeStart, setTimeStart] = useState("");           // Horário de início
   const [timeEnd, setTimeEnd] = useState("");               // Horário de término
@@ -53,7 +60,8 @@ export default function MeetingForm({
   /** 🔹 Limpa os campos do formulário (não notifica o pai) */
   const clearFields = () => {
     setTitle("");
-    setMeetingRoom("APOIO");
+    setMeetingRoom(DEFAULT_ROOM);
+    setLastPhysicalRoom(DEFAULT_ROOM);
     setMeetingDate("");
     setTimeStart("");
     setTimeEnd("");
@@ -63,7 +71,9 @@ export default function MeetingForm({
   useEffect(() => {
     if (editMeeting) {
       setTitle(editMeeting.title || "");
-      setMeetingRoom(editMeeting.meetingRoom || "APOIO");
+      const room = editMeeting.meetingRoom || DEFAULT_ROOM;
+      setMeetingRoom(room);
+      setLastPhysicalRoom(isOnlineMeeting(room) ? DEFAULT_ROOM : room);
       setMeetingDate(editMeeting.meetingDate || "");
       setTimeStart(editMeeting.timeStart?.substring(0, 5) || "");
       setTimeEnd(editMeeting.timeEnd?.substring(0, 5) || "");
@@ -88,6 +98,16 @@ export default function MeetingForm({
   const cancelEdit = () => {
     clearFields();
     if (onCancelEdit) onCancelEdit();
+  };
+
+  /** 🔹 Troca entre Presencial (sala física) e Online (sem sala) */
+  const setOnline = (online: boolean) => {
+    setMeetingRoom(online ? ONLINE_ROOM : lastPhysicalRoom);
+  };
+
+  const handleRoomChange = (room: string) => {
+    setMeetingRoom(room);
+    setLastPhysicalRoom(room);
   };
 
   /** 🔹 Define a data mínima possível (hoje) */
@@ -219,19 +239,55 @@ export default function MeetingForm({
           </div>
         </div>
 
-        {/* 🔹 Campo de sala (fixo com placeholder para futuras opções) */}
-        <label htmlFor="meetingRoom">Sala</label>
-        <select
-          id="meetingRoom"
-          value={meetingRoom}
-          onChange={(e) => setMeetingRoom(e.target.value)}
-          required
-          disabled={isBlocked}
+        {/* 🔹 Local: Presencial (escolhe a sala) ou Online (não ocupa sala) */}
+        <span className="meeting-form-label" id="meetingLocationLabel">Local</span>
+        <div
+          className="location-toggle"
+          role="group"
+          aria-labelledby="meetingLocationLabel"
         >
-          <option value="APOIO">APOIO</option>
-          <option value="CIEGES">CIEGES</option>
-          <option value="SALA WEB">SALA WEB</option>
-        </select>
+          <button
+            type="button"
+            id="meetingLocationPresencial"
+            aria-pressed={!isOnline}
+            onClick={() => setOnline(false)}
+            disabled={isBlocked}
+          >
+            Presencial
+          </button>
+          <button
+            type="button"
+            id="meetingLocationOnline"
+            aria-pressed={isOnline}
+            onClick={() => setOnline(true)}
+            disabled={isBlocked}
+          >
+            Online
+          </button>
+        </div>
+
+        {isOnline ? (
+          <p className="location-hint">
+            Reunião online não ocupa sala. Pode haver outra no mesmo horário.
+          </p>
+        ) : (
+          <>
+            <label htmlFor="meetingRoom">Sala</label>
+            <select
+              id="meetingRoom"
+              value={meetingRoom}
+              onChange={(e) => handleRoomChange(e.target.value)}
+              required
+              disabled={isBlocked}
+            >
+              {PHYSICAL_ROOMS.map((room) => (
+                <option key={room} value={room}>
+                  {room}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
 
 
         {!isBlocked && (

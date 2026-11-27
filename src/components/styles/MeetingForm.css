@@ -94,6 +94,72 @@
   width: 100%;
 }
 
+/* Rótulo de um grupo de botões (não é <label>, pois não aponta para um único campo) */
+.meeting-form-label {
+  font-weight: bold;
+  margin-top: 4px;
+  font-size: 13px;
+}
+
+/* =======================================================
+   🔹 Local: Presencial / Online
+   ======================================================= */
+.location-toggle {
+  display: flex;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.location-toggle button {
+  flex: 1;
+  padding: 7px 10px;
+  border: none;
+  background: #fff;
+  color: #333;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.location-toggle button + button {
+  border-left: 1px solid #ccc;
+}
+
+.location-toggle button:hover:not([disabled]):not([aria-pressed="true"]) {
+  background: #f1f3f5;
+}
+
+.location-toggle button[aria-pressed="true"] {
+  background: #343a40;
+  color: #fff;
+  font-weight: bold;
+}
+
+/* Online selecionado usa a cor de "Online" da agenda (ver roomStyles.ts) */
+#meetingLocationOnline[aria-pressed="true"] {
+  background: #d97706;
+}
+
+.location-toggle button:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: -2px;
+}
+
+.location-toggle button[disabled] {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.location-hint {
+  margin: 0;
+  padding: 7px 10px;
+  border-radius: 4px;
+  background: #fdf1dc;
+  color: #7a4a06;
+  font-size: 12px;
+}
+
 .time-row {
   display: flex;
   gap: 10px;
