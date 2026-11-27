@@ -23,13 +23,13 @@ Atualizado em 27/11/2026.
 
 ## 2. Autenticação e sessão
 
-### Onde a sessão fica (`utils/authStorage.ts`, `localStorage`)
+### Onde a sessão fica (`utils/authStorage.ts`)
 
-| Chave | Conteúdo |
-|---|---|
-| `agenda_ssd_auth` | resposta do login (`id`, `name`, `email`, `role`, `token`, `mustChangePassword`) |
-| `agenda_ssd_last_activity` | última atividade do usuário (epoch ms), compartilhada entre abas |
-| `agenda_ssd_session_notice` | `{reason: "idle" \| "expired", at}` — aviso de sessão encerrada pendente |
+| Chave | Onde | Conteúdo |
+|---|---|---|
+| `agenda_ssd_auth` | `localStorage` | resposta do login (`id`, `name`, `email`, `role`, `token`, `mustChangePassword`) |
+| `agenda_ssd_last_activity` | `localStorage` | última atividade do usuário (epoch ms), compartilhada entre abas |
+| `agenda_ssd_session_notice` | `sessionStorage` | `{reason: "idle" \| "expired", at}`: aviso de sessão encerrada pendente, **só na aba em que a sessão caiu**. Até 27/11/2026 ficava no `localStorage` e aparecia em qualquer abertura da agenda; a chave antiga é apagada na leitura. |
 
 `getTokenExpiryMs` lê o `exp` do JWT sem validar a assinatura (só para o front saber quando vence; quem valida é o backend).
 
@@ -70,7 +70,7 @@ O hook depende só de "está logado ou não" (`signedIn`), não do token: renova
 ### Quem reage à queda
 
 - `useAuth` (agenda) e a página `/monitoring` escutam `auth:unauthorized` e mostram um toast com o motivo (`sessionEndMessage`). O `/monitoring` volta para `/calendar` depois de 4 s.
-- `SessionEndedNotice` (na agenda, só deslogado) mostra o **aviso fixo** a partir de `agenda_ssd_session_notice`: "Sua sessão foi encerrada por inatividade (15 minutos sem uso). Faça login novamente para continuar." Fica até ser fechado ou até o próximo login (`useAuth.setUser` limpa) — quem caiu por inatividade, por definição, não estava olhando quando o toast apareceu.
+- `SessionEndedNotice` (na agenda, só deslogado) mostra o **aviso fixo** a partir de `agenda_ssd_session_notice`: "Sua sessão foi encerrada por inatividade (15 minutos sem uso). Faça login novamente para continuar." Fica até ser fechado, até o próximo login (`useAuth.setUser` limpa) ou até a aba ser fechada. Sobrevive a F5 e à volta do `/monitoring` para a agenda na mesma aba. Quem caiu por inatividade, por definição, não estava olhando quando o toast apareceu.
 
 ---
 

@@ -62,16 +62,31 @@ export function markActivity(at: number = Date.now()): void {
 // Aviso de "sessão encerrada" que precisa sobreviver até a pessoa voltar pra
 // tela — quem caiu por inatividade, por definição, não estava olhando quando
 // o toast apareceu. Fica até ser fechado ou até o próximo login.
+//
+// Vale só na aba em que a sessão caiu (sessionStorage): sobrevive a F5 e à
+// volta do /monitoring pra agenda, mas some ao abrir a agenda numa aba nova
+// ou no dia seguinte. Antes ficava no localStorage e aparecia em qualquer
+// abertura da agenda — até pra quem nem estava logado — até alguém fechar.
 const SESSION_NOTICE_KEY = "agenda_ssd_session_notice";
 
 export type SessionEndReason = "idle" | "expired";
 
 export type SessionNotice = { reason: SessionEndReason; at: number };
 
+/** Remove o aviso antigo que versões anteriores deixavam no localStorage. */
+function dropLegacyNotice(): void {
+  try {
+    localStorage.removeItem(SESSION_NOTICE_KEY);
+  } catch {
+    // armazenamento bloqueado: nada a limpar
+  }
+}
+
 export function getSessionNotice(): SessionNotice | null {
   if (typeof window === "undefined") return null;
+  dropLegacyNotice();
   try {
-    const raw = localStorage.getItem(SESSION_NOTICE_KEY);
+    const raw = sessionStorage.getItem(SESSION_NOTICE_KEY);
     return raw ? (JSON.parse(raw) as SessionNotice) : null;
   } catch {
     return null;
@@ -80,10 +95,19 @@ export function getSessionNotice(): SessionNotice | null {
 
 export function setSessionNotice(notice: SessionNotice): void {
   if (typeof window === "undefined") return;
-  localStorage.setItem(SESSION_NOTICE_KEY, JSON.stringify(notice));
+  try {
+    sessionStorage.setItem(SESSION_NOTICE_KEY, JSON.stringify(notice));
+  } catch {
+    // sem armazenamento: fica só o toast do momento da queda
+  }
 }
 
 export function clearSessionNotice(): void {
   if (typeof window === "undefined") return;
-  localStorage.removeItem(SESSION_NOTICE_KEY);
+  dropLegacyNotice();
+  try {
+    sessionStorage.removeItem(SESSION_NOTICE_KEY);
+  } catch {
+    // armazenamento bloqueado: nada a limpar
+  }
 }

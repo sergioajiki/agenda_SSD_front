@@ -23,7 +23,7 @@ Detalhes de arquitetura, fluxos e decisões de implementação: [`docs/DOCUMENTA
 - **Login por e-mail e senha**; senha errada, e-mail não cadastrado ou usuário desativado recebem a mesma mensagem ("E-mail ou senha incorretos.").
 - **Troca de senha obrigatória** no primeiro acesso (senha temporária gerada pelo admin).
 - **Sessão por inatividade**: a sessão só cai depois de **15 minutos sem uso** (mouse, teclado, toque ou rolagem, em qualquer aba). Enquanto há uso, o token é renovado automaticamente — ninguém é derrubado no meio de um cadastro.
-- **Aviso 2 minutos antes** de encerrar por inatividade, e **aviso fixo** depois de encerrada ("Sua sessão foi encerrada por inatividade (15 minutos sem uso). Faça login novamente para continuar."), que fica na tela até ser fechado ou até o próximo login.
+- **Aviso 2 minutos antes** de encerrar por inatividade, e **aviso fixo** depois de encerrada ("Sua sessão foi encerrada por inatividade (15 minutos sem uso). Faça login novamente para continuar."), que fica na tela, só na aba em que a sessão caiu, até ser fechado ou até o próximo login.
 
 ### Tela de recepção (`/display`)
 
