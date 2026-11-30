@@ -77,7 +77,12 @@ O hook depende só de "está logado ou não" (`signedIn`), não do token: renova
 
 ## 3. Agenda (`/calendar`)
 
-- `useMeetings` busca as reuniões e repete a cada 30 s, com o aviso discreto "Atualizando...".
+- `useMeetings` busca as reuniões e repete a cada 30 s. O estado da busca (`syncStatus`: `syncing`, `lastSyncAt`, `offlineSince`, `lastChange`) aparece no **`SyncIndicator`**, uma bolinha fixa no canto inferior direito. Desde 30/11/2026 ela substitui o balão "🔄 Atualizando...", que subia a cada 30 s com ou sem novidade.
+  - Rotina: só a bolinha verde, que pulsa durante a busca. "Atualizado às HH:mm" aparece ao passar o mouse.
+  - A busca automática conta as reuniões novas, alteradas ou excluídas (`countChanges`) e mostra "N alterações" por 5 s. As ações da própria pessoa não contam.
+  - Queda: **sem balão de erro**. A bolinha mostra "Sem conexão com o servidor, tentando de novo" por 6 s e depois "Sem conexão" em âmbar até a conexão voltar. Na volta mostra "Conectado" por 4 s.
+  - `fetchMeetings` é estável (lê a data selecionada por `ref`), então o timer de 30 s não reinicia mais a cada clique num dia.
+  - Leitor de tela: na rotina ouve um texto fixo ("Agenda atualizada"), sem o horário, para não haver um anúncio a cada 30 s.
 - Visões: `MonthlyView` (grade), `MonthlyAgendaList` (lista por dia, abaixo de 768 px) e `WeeklyView`.
 - Cores e iniciais das salas centralizadas em `utils/roomStyles.ts`.
 - **Engrenagem de exibição** (`components/ViewSettings.tsx`, desde 30/11/2026): fica no fim da barra da legenda, nas duas visões, e abre um painel que fecha ao clicar fora ou com Esc.

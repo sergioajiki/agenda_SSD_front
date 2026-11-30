@@ -12,7 +12,7 @@ import "./CalendarLayout.css"; // Estilos específicos do layout do calendário
  *
  * Também recebe:
  * - modal: conteúdo sobreposto (ex.: formulário de nova reunião).
- * - updateNotice: booleano que controla o aviso de atualização.
+ * - syncIndicator: bolinha de sincronização (canto inferior direito).
  * - floatingMessage: componente para exibir mensagens flutuantes globais.
  */
 type CalendarLayoutProps = {
@@ -20,7 +20,7 @@ type CalendarLayoutProps = {
     center: React.ReactNode;        // Conteúdo da coluna central (calendário)
     right: React.ReactNode;         // Conteúdo da coluna direita (lista de reuniões)
     modal?: React.ReactNode;        // Conteúdo sobreposto (ex.: modal de nova reunião)
-    updateNotice?: boolean;         // Indica se o aviso "Atualizando..." deve aparecer
+    syncIndicator?: React.ReactNode; // Bolinha de sincronização com o servidor (SyncIndicator)
     floatingMessage?: React.ReactNode; // Mensagem flutuante global (toast)
 };
 
@@ -35,7 +35,7 @@ export default function CalendarLayout({
     center,
     right,
     modal,
-    updateNotice,
+    syncIndicator,
     floatingMessage
 }: CalendarLayoutProps) {
     return (
@@ -68,15 +68,9 @@ export default function CalendarLayout({
                 </div>
             </div>
 
-            {/* 🔹 Toast de atualização (fica no canto inferior direito)
-                Este aviso aparece quando o sistema está sincronizando
-                reuniões com o backend ou atualizando dados.
-            */}
-            {updateNotice && (
-                <div className="update-toast">
-                    🔄 Atualizando...
-                </div>
-            )}
+            {/* 🔹 Bolinha de sincronização (canto inferior direito). Substituiu
+                o balão "🔄 Atualizando..." que subia a cada 30 segundos. */}
+            {syncIndicator}
 
             {/* 🔹 Mensagem flutuante global
                 Mostra alertas tipo sucesso/erro no topo da tela

@@ -7,6 +7,7 @@ import CenterPanel from "@/components/calendar-layout/CenterPanel";
 import RightPanel from "@/components/calendar-layout/RightPanel";
 import FloatingMessage from "@/components/FloatingMessage";
 import SessionEndedNotice from "@/components/SessionEndedNotice";
+import SyncIndicator from "@/components/SyncIndicator";
 import ForcedPasswordChangeModal from "@/components/ForcedPasswordChangeModal";
 
 import { loginUser } from "@/services/authService";
@@ -29,7 +30,7 @@ export default function CalendarPage() {
     selectedDate,
     selectedMeetings,
     editingMeeting,
-    showUpdateNotice,
+    syncStatus,
     setEditingMeeting,
     handleDayClick,
     handleDelete,
@@ -175,7 +176,7 @@ export default function CalendarPage() {
           />
         )
       }
-      updateNotice={showUpdateNotice}
+      syncIndicator={<SyncIndicator status={syncStatus} />}
       floatingMessage={
         floatingMessage && (
           <FloatingMessage

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { getMeetings, deleteMeeting } from "@/services/meetingService";
 import { MeetingResponse } from "@/models/Meetings";
 import { MessageType } from "@/hooks/useFloatingMessage";
@@ -14,11 +14,39 @@ import { todayYmd } from "@/utils/dateUtils";
  *   • atualização automática (polling)
  *   • exclusão de reuniões
  *   • controle de edição de reunião
- *   • feedback visual de atualização e mensagens globais
+ *   • estado da sincronização (indicador discreto — ver SyncIndicator.tsx)
  *
  * É o núcleo da lógica da agenda. Mantém o Page.tsx limpo e organizado.
  * ================================================================================
  */
+
+const POLL_INTERVAL_MS = 30000;
+
+/**
+ * Estado da sincronização com o servidor, mostrado pelo SyncIndicator (a
+ * bolinha no canto inferior direito, que substituiu o balão "Atualizando..."
+ * que subia a cada 30s).
+ */
+export type SyncStatus = {
+  syncing: boolean;            // busca em andamento (a bolinha pulsa)
+  lastSyncAt: Date | null;     // última busca que deu certo
+  offlineSince: Date | null;   // primeira falha da queda atual (null = conectado)
+  lastChange: { count: number; at: Date } | null; // alterações trazidas pela última busca automática que trouxe alguma
+};
+
+/** Quantas reuniões entraram, saíram ou mudaram entre duas buscas */
+function countChanges(previous: MeetingResponse[], next: MeetingResponse[]): number {
+  const signature = (m: MeetingResponse) =>
+    [m.title, m.meetingDate, m.timeStart, m.timeEnd, m.meetingRoom].join("|");
+  const before = new Map(previous.map((m) => [m.id, signature(m)]));
+  let changes = 0;
+  for (const m of next) {
+    const old = before.get(m.id);
+    if (old === undefined || old !== signature(m)) changes++;
+    before.delete(m.id);
+  }
+  return changes + before.size; // o que sobrou em "before" foi excluído
+}
 
 export function useMeetings(
   userId: number | undefined,
@@ -49,9 +77,23 @@ export function useMeetings(
   const [editingMeeting, setEditingMeeting] = useState<MeetingResponse | null>(null);
 
   /**
-   * 📌 Exibe alerta visual "Atualizando..." no canto da tela
+   * 📌 Estado da sincronização (bolinha no canto inferior direito)
    */
-  const [showUpdateNotice, setShowUpdateNotice] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>({
+    syncing: false,
+    lastSyncAt: null,
+    offlineSince: null,
+    lastChange: null,
+  });
+
+  // Data selecionada e última lista recebida em refs: a busca lê os valores
+  // atuais sem depender deles — assim fetchMeetings é estável e o timer de 30s
+  // não reinicia a cada clique num dia (antes reiniciava).
+  const selectedDateRef = useRef(selectedDate);
+  useEffect(() => {
+    selectedDateRef.current = selectedDate;
+  }, [selectedDate]);
+  const lastDataRef = useRef<MeetingResponse[] | null>(null);
 
   // ============================================================================
   // 🔹 Carregar reuniões do backend
@@ -64,24 +106,41 @@ export function useMeetings(
    * O parâmetro keepDate define se a data atual deve ser mantida ou resetada.
    */
   const fetchMeetings = useCallback(
-    async (keepDate: boolean = true) => {
+    async (keepDate: boolean = true, source: "user" | "poll" = "user") => {
+      setSyncStatus((s) => ({ ...s, syncing: true }));
       try {
         const data = await getMeetings();
+        const previous = lastDataRef.current;
+        lastDataRef.current = data;
         setMeetings(data);
 
         // Define qual data usar na filtragem
-        const dateToUse = keepDate
-          ? selectedDate
-          : todayYmd();
+        const dateToUse = keepDate ? selectedDateRef.current : todayYmd();
 
         setSelectedDate(dateToUse);
         setSelectedMeetings(data.filter((m) => m.meetingDate === dateToUse));
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : "Erro ao carregar reuniões.";
-        showMessage(`❌ ${msg}`, "error");
+
+        // Só a busca automática conta alterações: depois de uma ação da
+        // própria pessoa (criar, excluir), avisar "1 alteração" seria eco.
+        const changes = source === "poll" && previous ? countChanges(previous, data) : 0;
+        const now = new Date();
+        setSyncStatus((s) => ({
+          syncing: false,
+          lastSyncAt: now,
+          offlineSince: null,
+          lastChange: changes > 0 ? { count: changes, at: now } : s.lastChange,
+        }));
+      } catch {
+        // Sem balão de erro: quem avisa a queda é a bolinha (SyncIndicator),
+        // uma vez só, em vez de um balão vermelho a cada 30s.
+        setSyncStatus((s) => ({
+          ...s,
+          syncing: false,
+          offlineSince: s.offlineSince ?? new Date(),
+        }));
       }
     },
-    [selectedDate]
+    []
   );
 
   /**
@@ -95,19 +154,13 @@ export function useMeetings(
   // 🔹 Atualização automática (polling)
   // ============================================================================
   /**
-   * A cada 30 segundos:
-   *   • recarrega reuniões
-   *   • mantém o filtro pela data atual
-   *   • exibe aviso "Atualizando..."
+   * A cada 30 segundos recarrega as reuniões, mantendo a data selecionada.
+   * O resultado aparece no SyncIndicator (sem balão).
    */
   useEffect(() => {
-    const interval = setInterval(async () => {
-      await fetchMeetings(true);
-      setShowUpdateNotice(true);
-
-      // Esconde o aviso após 3 segundos
-      setTimeout(() => setShowUpdateNotice(false), 3000);
-    }, 30000);
+    const interval = setInterval(() => {
+      fetchMeetings(true, "poll");
+    }, POLL_INTERVAL_MS);
 
     return () => clearInterval(interval);
   }, [fetchMeetings]);
@@ -174,7 +227,7 @@ export function useMeetings(
     meetings,
     selectedDate,
     selectedMeetings,
-    showUpdateNotice,
+    syncStatus,
     editingMeeting,
     setEditingMeeting,
     fetchMeetings,

@@ -16,7 +16,7 @@ Detalhes de arquitetura, fluxos e decisões de implementação: [`docs/DOCUMENTA
 - **Agendamento em modal** ("+ Agendar"), com validação de horário e bloqueio para usuários não autenticados.
 - **Edição e exclusão de reunião**, restritas ao dono da reunião ou a administradores, com confirmação antes de excluir.
 - **Densidade adaptativa nas células do mês**: com 1–2 reuniões no dia o título quebra em várias linhas; com 3 ou mais, cada uma fica numa linha só com efeito de letreiro (desliza ao passar o mouse quando o texto não cabe).
-- **Atualização automática** das reuniões a cada 30s, com aviso discreto na tela.
+- **Atualização automática** das reuniões a cada 30s. No canto inferior direito, uma bolinha verde mostra que a agenda está em dia (o horário aparece ao passar o mouse). Ela só mostra texto quando há algo a dizer: "1 alteração", "Sem conexão" ou "Conectado".
 - **Responsivo em três faixas de largura**: ≥1024px mantém o layout de duas colunas lado a lado (com a grade e a coluna de detalhes crescendo em telas grandes, acima de 1800px); entre 768–1024px a coluna de detalhes empilha abaixo do calendário; abaixo de 768px a grade do mês vira uma lista de agenda por dia, o cabeçalho vira um menu compacto e a legenda de sala vira bolinha + inicial.
 
 ### Login e sessão

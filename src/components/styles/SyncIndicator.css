@@ -1,0 +1,105 @@
+/* =======================================================
+   🔹 Bolinha de sincronização (SyncIndicator.tsx) — fixa no canto inferior
+   direito. Na rotina é só a bolinha; o texto curto aparece nas exceções
+   (alteração, queda, volta da conexão).
+   ======================================================= */
+.sync-indicator {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 900; /* abaixo do modal (1000) e das mensagens flutuantes */
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  font: 12px Arial, Helvetica, sans-serif;
+  color: #374151;
+  white-space: nowrap;
+  cursor: default;
+  transition: background-color 0.3s, color 0.3s, box-shadow 0.3s;
+}
+
+/* Com texto, ganha folga lateral */
+.sync-indicator.has-text {
+  padding: 4px 10px 4px 8px;
+}
+
+.sync-indicator-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #22c55e;
+  flex: none;
+}
+
+/* Busca em andamento: a bolinha pulsa */
+.sync-indicator.is-syncing .sync-indicator-dot,
+.sync-indicator--loading .sync-indicator-dot {
+  animation: sync-indicator-pulse 0.7s ease-in-out infinite alternate;
+}
+
+.sync-indicator--loading .sync-indicator-dot {
+  background: #9ca3af;
+}
+
+.sync-indicator--changed {
+  background: #e8f0ff;
+  color: #1d4ed8;
+  font-weight: 700;
+}
+
+.sync-indicator--changed .sync-indicator-dot {
+  background: #1d4ed8;
+}
+
+.sync-indicator--offline {
+  background: #fdf1dc;
+  color: #7a4a06;
+}
+
+.sync-indicator--offline .sync-indicator-dot {
+  background: #d97706;
+}
+
+/* Primeiros segundos da queda: frase inteira, em destaque */
+.sync-indicator--offline.is-emphasis {
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18), 0 0 0 3px rgba(217, 119, 6, 0.25);
+}
+
+.sync-indicator--back {
+  background: #e3f4e8;
+  color: #15803d;
+}
+
+/* Texto só para leitor de tela (na rotina, a bolinha não tem texto visível) */
+.sync-indicator-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@keyframes sync-indicator-pulse {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0.35;
+    transform: scale(0.75);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sync-indicator.is-syncing .sync-indicator-dot,
+  .sync-indicator--loading .sync-indicator-dot {
+    animation: none;
+    opacity: 0.5;
+  }
+}
