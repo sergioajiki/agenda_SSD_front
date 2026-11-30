@@ -233,6 +233,103 @@
   color: #6b7780;
 }
 
+/* ---- faixa "Online" (OnlineStrip.tsx) ----
+   Reuniões online de hoje que ainda não terminaram, numa linha só acima do
+   "Próximos dias". Âmbar = cor de ONLINE em roomStyles.ts. Altura ~ uma
+   linha compacta: page.tsx tira uma vaga da lista quando ela aparece. */
+
+.display-online-strip {
+  flex: none;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 14px;
+  height: 42px;
+  margin-top: 10px;
+  padding: 0 14px;
+  background: #fdf1dc;
+  border-left: 6px solid #d97706;
+  border-radius: 6px;
+  box-sizing: border-box;
+}
+
+.display-online-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #9a4a06;
+  white-space: nowrap;
+}
+
+.display-online-badge {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #d97706;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+
+.display-online-viewport {
+  overflow: hidden;
+  min-width: 0;
+}
+
+.display-online-track {
+  display: flex;
+  width: max-content;
+  white-space: nowrap;
+  font-size: 17px;
+  color: #3b2a12;
+}
+
+.display-online-item b {
+  font-variant-numeric: tabular-nums;
+  margin-right: 7px;
+}
+
+/* Separador depois de cada item. Parada, a faixa esconde o do último; no
+   letreiro ele fica, e é ele que separa o fim de uma cópia do começo da
+   outra. */
+.display-online-item::after {
+  content: "•";
+  color: #d97706;
+  margin: 0 16px;
+}
+
+.display-online-track:not(.display-online-track--moving)
+  .display-online-item:last-child::after {
+  display: none;
+}
+
+.display-online-track--moving {
+  animation-name: display-online-scroll;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes display-online-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .display-online-track--moving {
+    animation: none;
+  }
+}
+
 /* ---- carrossel embaixo: resto da semana (opção C') ----
    Mais baixo de propósito — a informação ali não é urgente, então cede
    espaço pra lista de hoje em vez de competir com ela. */

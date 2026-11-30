@@ -93,7 +93,7 @@ O hook depende só de "está logado ou não" (`signedIn`), não do token: renova
   - ONLINE só pinta a célula quando está sozinho nela.
   - Junto com uma sala física, ONLINE é ignorado, então não há combinações novas em `MIXED_CELL_CLASS`.
 - `RoomLegend` mostra `PHYSICAL_ROOMS` + Online, e Online também filtra.
-- `/display` e os carrosséis não mudaram. Eles leem cor e inicial de `roomStyles.ts`, e a coluna de local mostra "ONLINE".
+- Os carrosséis do `/display` leem cor e inicial de `roomStyles.ts`. Na lista de hoje, as reuniões online saem da lista das salas e vão para a faixa "Online" (ver [Conteúdo](#conteúdo) da tela de recepção).
 
 ---
 
@@ -111,7 +111,14 @@ O `.display-card` se desloca até 2 px num ciclo de 10 minutos (`display-pixel-s
 
 ### Conteúdo
 
-- Lista de hoje: até 6 reuniões (`MAX_VISIBLE_MEETINGS`), priorizando as que ainda vão acontecer; "+N mais tarde" quando não cabem.
+- Lista de hoje: **só as reuniões das salas**, até 6 (`MAX_VISIBLE_MEETINGS`), priorizando as que ainda vão acontecer; "+N mais tarde" quando não cabem.
+- Faixa "Online" (`OnlineStrip.tsx`, desde 30/11/2026):
+  - Fica entre a lista e o "Próximos dias" e mostra as reuniões online de hoje que **ainda não terminaram**.
+  - Cada uma sai quando termina, e a faixa some com a última.
+  - Quando o texto cabe, a faixa fica parada. Quando não cabe, vira letreiro a 40 px/s, com a mesma técnica de lista duplicada e `-50%` do `CarouselMarquee`.
+  - Com a faixa na tela, a lista cede uma vaga (`MAX_VISIBLE_MEETINGS_WITH_ONLINE_STRIP` = 5) para tudo caber em 575 px.
+  - Num dia só com reuniões online, a lista mostra "Nenhuma reunião nas salas hoje".
+  - Foi escolhida em vez de alternar telas a cada 20 s (runbook de reunião online, alternativas A e B), porque assim o visitante nunca espera para ver as salas.
 - Títulos longos deslizam um de cada vez, revezando a cada 12 s (`DisplayRowTitle`).
 - "Próximos dias": até 5 dias com reunião (`CAROUSEL_DAYS_AHEAD`), em `CarouselMarquee` (letreiro) ou `CarouselPaged` (páginas de 3), conforme a configuração.
 

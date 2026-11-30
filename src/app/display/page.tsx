@@ -6,12 +6,13 @@ import { getMeetings } from "@/services/meetingService";
 import { getDisplaySettings } from "@/services/displaySettingsService";
 import { MeetingResponse } from "@/models/Meetings";
 import { DisplaySettingsResponse } from "@/models/DisplaySettings";
-import { getRoomColor, getRoomInitial } from "@/utils/roomStyles";
+import { getRoomColor, getRoomInitial, isOnlineMeeting } from "@/utils/roomStyles";
 import { ymd, combineYmdAndHHmm } from "@/utils/dateUtils";
 import CarouselMarquee from "./CarouselMarquee";
 import CarouselPaged from "./CarouselPaged";
 import DisplayRowTitle from "./DisplayRowTitle";
 import BannerOverlay from "./BannerOverlay";
+import OnlineStrip from "./OnlineStrip";
 import { useDisplayScale } from "./useDisplayScale";
 import "./styles/Display.css";
 
@@ -35,6 +36,11 @@ const CLOCK_INTERVAL_MS = 1000;
 // saem da conta — não precisa de lógica extra pra isso, é consequência do
 // próprio critério de prioridade (mais cedo primeiro) já usado abaixo.
 const MAX_VISIBLE_MEETINGS = 6;
+
+// Quando a faixa "Online" aparece (ver OnlineStrip.tsx), ela ocupa mais ou
+// menos a altura de uma linha — então a lista das salas cede uma vaga pra
+// tudo continuar cabendo nos 575px de projeto.
+const MAX_VISIBLE_MEETINGS_WITH_ONLINE_STRIP = MAX_VISIBLE_MEETINGS - 1;
 
 // Carrossel: quantos dias adiante (com reunião marcada) resumir. Não fica
 // preso à semana atual — se faltarem dias com reunião nesta semana, busca
@@ -133,9 +139,26 @@ export default function DisplayPage() {
   }, []);
 
   const today = ymd(now);
-  const todaysMeetings = meetings
+  const allTodaysMeetings = meetings
     .filter((m) => m.meetingDate === today)
     .sort((a, b) => a.timeStart.localeCompare(b.timeStart));
+
+  // A lista principal mostra só as reuniões das salas — é o que o visitante
+  // da recepção procura. As online vão pra faixa "Online", e só enquanto
+  // ainda não terminaram: reunião online encerrada não leva ninguém a lugar
+  // nenhum, então simplesmente sai da faixa (e a faixa some com a última).
+  const todaysMeetings = allTodaysMeetings.filter(
+    (m) => !isOnlineMeeting(m.meetingRoom)
+  );
+  const onlineStripMeetings = allTodaysMeetings.filter(
+    (m) =>
+      isOnlineMeeting(m.meetingRoom) &&
+      combineYmdAndHHmm(m.meetingDate, m.timeEnd) > now
+  );
+  const maxVisible =
+    onlineStripMeetings.length > 0
+      ? MAX_VISIBLE_MEETINGS_WITH_ONLINE_STRIP
+      : MAX_VISIBLE_MEETINGS;
 
   // Reunião já encerrada não precisa de aviso quando sai da lista — ninguém
   // sente falta de algo que já passou. Só quem ainda vai acontecer conta pro
@@ -151,18 +174,19 @@ export default function DisplayPage() {
   let visibleMeetings: MeetingResponse[];
   let hiddenFutureCount = 0;
 
-  if (upcomingToday.length >= MAX_VISIBLE_MEETINGS) {
-    visibleMeetings = upcomingToday.slice(0, MAX_VISIBLE_MEETINGS);
-    hiddenFutureCount = upcomingToday.length - MAX_VISIBLE_MEETINGS;
+  if (upcomingToday.length >= maxVisible) {
+    visibleMeetings = upcomingToday.slice(0, maxVisible);
+    hiddenFutureCount = upcomingToday.length - maxVisible;
   } else {
-    const pastSlots = MAX_VISIBLE_MEETINGS - upcomingToday.length;
+    const pastSlots = maxVisible - upcomingToday.length;
     const recentPast = pastToday.slice(-pastSlots);
     visibleMeetings = [...recentPast, ...upcomingToday];
   }
 
-  // Só ao bater o teto (6) é que a lista precisa das linhas compactas —
-  // com 5 ou menos, o espaçamento normal sobra folgado.
-  const isCompact = visibleMeetings.length === MAX_VISIBLE_MEETINGS;
+  // Só ao bater o teto é que a lista precisa das linhas compactas — abaixo
+  // dele, o espaçamento normal sobra folgado. O teto é 6, ou 5 com a faixa
+  // "Online" na tela (5 linhas compactas + faixa ≈ 6 linhas compactas).
+  const isCompact = visibleMeetings.length === maxVisible;
 
   // Revezamento dos títulos: avança pra próxima posição da lista a cada
   // TITLE_ROTATE_INTERVAL_MS. Não precisa saber quais títulos realmente
@@ -244,7 +268,11 @@ export default function DisplayPage() {
 
         <ul className={`display-list${isCompact ? " display-list--compact" : ""}`}>
           {visibleMeetings.length === 0 && (
-            <li className="display-empty">📅 Nenhuma reunião hoje</li>
+            <li className="display-empty">
+              {onlineStripMeetings.length > 0
+                ? "📅 Nenhuma reunião nas salas hoje"
+                : "📅 Nenhuma reunião hoje"}
+            </li>
           )}
 
           {visibleMeetings.map((m, i) => {
@@ -277,6 +305,8 @@ export default function DisplayPage() {
             {hiddenFutureCount > 1 ? "ões" : "ão"} mais tarde
           </p>
         )}
+
+        <OnlineStrip meetings={onlineStripMeetings} />
 
         <div className="display-carousel">
           <p className="display-carousel-label">Próximos dias</p>
