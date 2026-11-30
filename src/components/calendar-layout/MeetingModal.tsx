@@ -14,6 +14,7 @@ type MeetingModalProps = {
   selectedDate?: string | null;
   initialTimeStart?: string | null; // horário clicado na semanal
   initialRoom?: string | null;      // sala livre naquele horário
+  meetings?: MeetingResponse[];     // reuniões já carregadas — sala livre/ocupada no formulário
 };
 
 export default function MeetingModal({
@@ -25,6 +26,7 @@ export default function MeetingModal({
   selectedDate,
   initialTimeStart,
   initialRoom,
+  meetings,
 }: MeetingModalProps) {
   /* Fecha o modal ao pressionar Esc */
   useEffect(() => {
@@ -55,6 +57,7 @@ export default function MeetingModal({
           selectedDate={selectedDate}
           initialTimeStart={initialTimeStart}
           initialRoom={initialRoom}
+          meetings={meetings}
         />
       </div>
     </div>

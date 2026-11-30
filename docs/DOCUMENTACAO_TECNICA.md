@@ -144,8 +144,34 @@ O hook depende só de "está logado ou não" (`signedIn`), não do token: renova
 - `roomStyles.ts` exporta `ONLINE_ROOM`, `PHYSICAL_ROOMS` (ordem do formulário e da legenda) e `isOnlineMeeting()`.
 - Online tem cor âmbar `#d97706`, inicial "@" (desde 30/11/2026; antes "O", que de longe se confundia com zero) e a classe `online-border` (`MeetingCard.css`). Na semanal, o bloco online tem contorno tracejado (`.week-block.online`).
 - `MeetingForm` tem o seletor **Presencial | Online** (`.location-toggle`, botões com `aria-pressed`).
-  - Em Online, o select de sala some e aparece o aviso `.location-hint`.
-  - Ao voltar para Presencial, o select reabre na última sala escolhida (`lastPhysicalRoom`).
+  - Em Online, os cartões das salas somem e aparece o aviso `.location-hint`.
+  - Ao voltar para Presencial, volta a última sala escolhida (`lastPhysicalRoom`).
+
+### Formulário de agendamento (`MeetingForm`, opção D, desde 30/11/2026)
+
+- Layout:
+  - título grande ("Adicionar título");
+  - uma linha com a **data à esquerda** e **início – término à direita**, mais a duração ("1h");
+  - Presencial | Online;
+  - no Presencial, três cartões de sala (`.room-card`).
+- Ao trocar o início, a duração é mantida (1h se ainda não havia horário), sem passar de 18:30. Os horários vão de 07:30 a 18:30.
+- **Conflito antes de salvar:**
+  - O formulário recebe as reuniões já carregadas (`meetings`, de `page.tsx` → `MeetingModal`).
+  - Cada cartão mostra "Livre" ou "Ocupada HH:mm–HH:mm", e o título da reunião aparece ao passar o mouse.
+  - A regra é a mesma do backend (`início < fim do outro` e `fim > início do outro`, só sala física). Na edição, a própria reunião não conta.
+  - A sala ocupada não pode ser escolhida. Se a sala escolhida está ocupada, aparece o aviso, e o Salvar fica desligado.
+  - O backend continua checando do mesmo jeito.
+- **Linha do tempo do dia** (`RoomDayTimeline.tsx`):
+  - Fica atrás do botão "Ver linha do tempo do dia" e **abre sozinha no conflito**. O estado `timelineOpen` vale `null` (automático) ou o que a pessoa escolheu.
+  - Mostra uma linha por sala física com as reuniões do dia.
+  - Cada meia hora é um botão: o clique escolhe a sala e o início, mantendo a duração.
+- **Erros:**
+  - Os erros de campo aparecem embaixo do campo, como texto vermelho.
+  - O erro do servidor fica num aviso no topo do formulário até a próxima mudança. Não usa mais `.floating-message`.
+  - O sucesso continua com o aviso global do `page.tsx`, que fecha a janela.
+- **Atalhos e janela:**
+  - Ctrl+Enter salva, sem aviso na tela. Os botões ficam alinhados à direita do rodapé.
+  - A janela tem 560 px. Abaixo de 600 px, ocupa a tela inteira, os cartões ficam um embaixo do outro, e o rodapé fica fixo.
 - `RoomLegend` mostra `PHYSICAL_ROOMS` + Online, e Online também filtra.
 - Os carrosséis do `/display` leem cor e inicial de `roomStyles.ts`. Na lista de hoje, as reuniões online entram nas linhas livres abaixo das salas, ou vão todas para a faixa "Online" quando não cabem (ver [Conteúdo](#conteúdo) da tela de recepção).
 

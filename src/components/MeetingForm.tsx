@@ -1,25 +1,54 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { createMeeting, updateMeeting } from "@/services/meetingService";
 import { MeetingRequest, MeetingResponse } from "@/models/Meetings";
-import { ONLINE_ROOM, PHYSICAL_ROOMS, isOnlineMeeting } from "@/utils/roomStyles";
+import { ONLINE_ROOM, PHYSICAL_ROOMS, getRoomColor, isOnlineMeeting } from "@/utils/roomStyles";
 import { todayYmd } from "@/utils/dateUtils";
+import RoomDayTimeline, {
+  TIMELINE_FIRST_MIN,
+  TIMELINE_LAST_MIN,
+  fromMinutes,
+  toMinutes,
+} from "./RoomDayTimeline";
 import "./styles/MeetingForm.css";
 
 const DEFAULT_ROOM = PHYSICAL_ROOMS[0];
+const DEFAULT_DURATION_MIN = 60;
+
+/** Horários de 07:30 até 18:30 em intervalos de 30 minutos. */
+const ALL_TIMES: string[] = [];
+for (let m = TIMELINE_FIRST_MIN; m <= TIMELINE_LAST_MIN; m += 30) ALL_TIMES.push(fromMinutes(m));
+const START_TIMES = ALL_TIMES.slice(0, -1);
+
+const formatDuration = (min: number) => {
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  if (!h) return `${m} min`;
+  return m ? `${h}h${m}` : `${h}h`;
+};
 
 type MeetingFormProps = {
   onMeetingAdded: () => void;          // 🔹 Callback para atualizar lista após salvar
   isBlocked: boolean;                  // 🔹 Bloqueia o formulário se usuário não estiver logado
   userId?: number;                     // 🔹 ID do usuário logado
   editMeeting?: MeetingResponse | null;// 🔹 Dados da reunião sendo editada (opcional)
-  onCancelEdit?: () => void;           // 🔹 Função chamada ao cancelar edição
+  onCancelEdit?: () => void;           // 🔹 Cancelar / fechar
   selectedDate?: string | null;        // 🔹 Data clicada no calendário
   initialTimeStart?: string | null;    // 🔹 Horário clicado na semanal ("HH:mm") — preenche início e fim
   initialRoom?: string | null;         // 🔹 Sala física livre naquele horário — já vem selecionada
+  meetings?: MeetingResponse[];        // 🔹 Reuniões já carregadas — mostram sala livre/ocupada antes de salvar
 };
 
+/**
+ * Formulário de agendamento (opção D do runbook da agenda semanal):
+ * título; data à esquerda e início–término à direita na mesma linha;
+ * Presencial ou Online; no Presencial, as salas com "Livre"/"Ocupada" no
+ * horário escolhido e a linha do tempo do dia atrás de um botão — que abre
+ * sozinha quando a sala escolhida está ocupada. O conflito é mostrado antes
+ * de salvar, com as reuniões que a agenda já tem carregadas; o backend
+ * continua checando do mesmo jeito.
+ */
 export default function MeetingForm({
   onMeetingAdded,
   isBlocked,
@@ -29,40 +58,23 @@ export default function MeetingForm({
   selectedDate,
   initialTimeStart,
   initialRoom,
+  meetings = [],
 }: MeetingFormProps) {
-  /** 🔹 Estados controlados */
-  const [title, setTitle] = useState("");           // Título da reunião
+  const [title, setTitle] = useState("");
   const [meetingRoom, setMeetingRoom] = useState(DEFAULT_ROOM); // Sala escolhida, ou "ONLINE"
-  // Última sala física escolhida — ao voltar de Online para Presencial, o
-  // select reabre nela em vez de pular de volta para a primeira da lista.
+  // Última sala física escolhida — ao voltar de Online para Presencial, reabre nela.
   const [lastPhysicalRoom, setLastPhysicalRoom] = useState(DEFAULT_ROOM);
+  const [meetingDate, setMeetingDate] = useState("");
+  const [timeStart, setTimeStart] = useState("");
+  const [timeEnd, setTimeEnd] = useState("");
+  // null = automático (abre sozinha no conflito); true/false = a pessoa escolheu.
+  const [timelineOpen, setTimelineOpen] = useState<boolean | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{ title?: string; date?: string; time?: string }>({});
+  const [serverError, setServerError] = useState("");
+  const [saving, setSaving] = useState(false);
+
   const isOnline = isOnlineMeeting(meetingRoom);
-  const [meetingDate, setMeetingDate] = useState("");       // Data da reunião
-  const [timeStart, setTimeStart] = useState("");           // Horário de início
-  const [timeEnd, setTimeEnd] = useState("");               // Horário de término
-  const [message, setMessage] = useState<{
-    text: string;
-    type: "success" | "error" | "warning" | "";
-  }>({ text: "", type: "" });  // Exibe mensagens temporárias (success | error | warning)
 
-  /** 🔹 Gera os horários disponíveis de 07:30 até 18:30 em intervalos de 30 minutos */
-  const generateTimeOptions = () => {
-    const times: string[] = [];
-    let hour = 7;
-    let minute = 30;
-    while (hour < 19) {
-      times.push(`${String(hour).padStart(2, "0")}:${minute === 0 ? "00" : "30"}`);
-      minute += 30;
-      if (minute === 60) {
-        minute = 0;
-        hour++;
-      }
-    }
-    return times;
-  };
-  const allTimes = generateTimeOptions();
-
-  /** 🔹 Limpa os campos do formulário (não notifica o pai) */
   const clearFields = () => {
     setTitle("");
     setMeetingRoom(DEFAULT_ROOM);
@@ -70,9 +82,12 @@ export default function MeetingForm({
     setMeetingDate("");
     setTimeStart("");
     setTimeEnd("");
+    setTimelineOpen(null);
+    setFieldErrors({});
+    setServerError("");
   };
 
-  /** 🔹 Quando entra em modo edição, preenche os campos com os dados da reunião */
+  /** 🔹 Modo edição: preenche os campos com a reunião */
   useEffect(() => {
     if (editMeeting) {
       setTitle(editMeeting.title || "");
@@ -82,259 +97,363 @@ export default function MeetingForm({
       setMeetingDate(editMeeting.meetingDate || "");
       setTimeStart(editMeeting.timeStart?.substring(0, 5) || "");
       setTimeEnd(editMeeting.timeEnd?.substring(0, 5) || "");
+      setTimelineOpen(null);
+      setFieldErrors({});
+      setServerError("");
     } else {
-      clearFields(); // limpa tudo se não estiver editando
+      clearFields();
     }
   }, [editMeeting]);
 
-  /** 🔹 Quando o usuário clica em um dia no calendário */
+  /** 🔹 Data clicada no calendário */
   useEffect(() => {
-    if (selectedDate && !editMeeting) {
-      setMeetingDate(selectedDate); // Preenche o campo de data automaticamente
-    }
+    if (selectedDate && !editMeeting) setMeetingDate(selectedDate);
   }, [selectedDate, editMeeting]);
 
-  /**
-   * 🔹 Quando o modal abre a partir de um horário da semanal: início = horário
-   * clicado e fim = meia hora depois. Só preenche o que existe nas opções do
-   * formulário (07:30–18:30); fora disso, fica só a data.
-   */
+  /** 🔹 Horário clicado na semanal: início = horário clicado, fim = meia hora depois */
   useEffect(() => {
     if (!initialTimeStart || editMeeting) return;
-    const startIndex = allTimes.indexOf(initialTimeStart);
-    if (startIndex === -1) return;
+    const startIndex = ALL_TIMES.indexOf(initialTimeStart);
+    if (startIndex === -1 || startIndex === ALL_TIMES.length - 1) return;
     setTimeStart(initialTimeStart);
-    setTimeEnd(allTimes[startIndex + 1] ?? "");
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- allTimes é fixo
+    setTimeEnd(ALL_TIMES[startIndex + 1]);
   }, [initialTimeStart, editMeeting]);
 
-  /** 🔹 Sala livre no horário clicado (semanal): evita cair no conflito da sala padrão */
+  /** 🔹 Sala livre no horário clicado (semanal) */
   useEffect(() => {
     if (!initialRoom || editMeeting || !PHYSICAL_ROOMS.includes(initialRoom)) return;
     setMeetingRoom(initialRoom);
     setLastPhysicalRoom(initialRoom);
   }, [initialRoom, editMeeting]);
 
-  /** 🔹 Reseta o formulário após salvar (não notifica o pai) */
-  const resetForm = () => {
-    clearFields();
+  /** 🔹 Reuniões do dia escolhido, sem a que está sendo editada */
+  const dayMeetings = useMemo(
+    () =>
+      meetingDate
+        ? meetings.filter((m) => m.meetingDate === meetingDate && m.id !== editMeeting?.id)
+        : [],
+    [meetings, meetingDate, editMeeting]
+  );
+
+  const hasTime = !!timeStart && !!timeEnd;
+
+  /** Reunião que ocupa a sala no horário — mesma regra do backend (início < fim do outro e fim > início do outro). */
+  const busyMeeting = (room: string): MeetingResponse | undefined => {
+    if (!hasTime || isOnlineMeeting(room)) return undefined;
+    const s = toMinutes(timeStart);
+    const e = toMinutes(timeEnd);
+    return dayMeetings.find(
+      (m) => m.meetingRoom === room && toMinutes(m.timeStart) < e && toMinutes(m.timeEnd) > s
+    );
   };
 
-  /** 🔹 Cancela a edição em andamento — limpa e avisa o pai */
-  const cancelEdit = () => {
-    clearFields();
-    if (onCancelEdit) onCancelEdit();
-  };
-
-  /** 🔹 Troca entre Presencial (sala física) e Online (sem sala) */
-  const setOnline = (online: boolean) => {
-    setMeetingRoom(online ? ONLINE_ROOM : lastPhysicalRoom);
-  };
-
-  const handleRoomChange = (room: string) => {
-    setMeetingRoom(room);
-    setLastPhysicalRoom(room);
-  };
-
-  /** 🔹 Define a data mínima possível (hoje) */
+  const conflict = isOnline ? undefined : busyMeeting(meetingRoom);
+  const showTimeline = !isOnline && !!meetingDate && (timelineOpen ?? !!conflict);
+  const durationMin = hasTime ? toMinutes(timeEnd) - toMinutes(timeStart) : 0;
+  const endTimes = timeStart ? ALL_TIMES.filter((t) => t > timeStart) : ALL_TIMES.slice(1);
   const todayDate = todayYmd();
 
-  /** 🔹 Filtra os horários de término para mostrar apenas opções após o início */
-  const filteredEndTimes = timeStart
-    ? allTimes.filter((t) => t > timeStart)
-    : allTimes;
+  const clearErrors = () => {
+    if (serverError) setServerError("");
+  };
 
-  /** 🔹 Submissão do formulário */
+  /** Troca o início mantendo a duração (padrão 1h), sem passar de 18:30. */
+  const changeStart = (start: string) => {
+    const keep = hasTime ? durationMin : DEFAULT_DURATION_MIN;
+    const end = Math.min(toMinutes(start) + keep, TIMELINE_LAST_MIN);
+    setTimeStart(start);
+    setTimeEnd(fromMinutes(end));
+    setFieldErrors((f) => ({ ...f, time: undefined }));
+    clearErrors();
+  };
+
+  const chooseRoom = (room: string) => {
+    setMeetingRoom(room);
+    if (!isOnlineMeeting(room)) setLastPhysicalRoom(room);
+    clearErrors();
+  };
+
+  const setOnline = (online: boolean) => {
+    setMeetingRoom(online ? ONLINE_ROOM : lastPhysicalRoom);
+    clearErrors();
+  };
+
+  /** Clique na linha do tempo: escolhe sala e início, mantendo a duração. */
+  const pickFromTimeline = (room: string, start: string) => {
+    chooseRoom(room);
+    changeStart(start);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saving) return;
 
-    // Bloqueia se usuário não autenticado
     if (!userId) {
-      setTempMessage("⚠️ Faça login para agendar uma reunião.", "warning");
+      setServerError("Faça login para agendar uma reunião.");
       return;
     }
 
-    // Valida intervalo de horários
-    if (timeStart >= timeEnd) {
-      setTempMessage("⚠️ O horário final deve ser posterior ao inicial.", "warning");
-      return;
-    }
+    const errors: typeof fieldErrors = {};
+    if (!title.trim()) errors.title = "Dê um título para a reunião.";
+    if (!meetingDate) errors.date = "Escolha a data.";
+    if (!hasTime) errors.time = "Escolha o horário de início e de término.";
+    else if (timeStart >= timeEnd) errors.time = "O término deve ser depois do início.";
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0 || conflict) return;
 
-    // Monta objeto para enviar ao backend — o dono da reunião é resolvido no
-    // back a partir do token de quem está logado, não precisa mandar userId aqui.
     const meeting: MeetingRequest = {
-      title,
+      title: title.trim(),
       meetingRoom,
       meetingDate,
       timeStart,
       timeEnd,
     };
 
+    setSaving(true);
     try {
-      // Se estiver editando, atualiza
-      if (editMeeting) {
-        await updateMeeting(editMeeting.id, meeting);
-        setTempMessage("✅ Reunião atualizada com sucesso!", "success");
-      }
-      // Caso contrário, cria nova
-      else {
-        await createMeeting(meeting);
-        setTempMessage("✅ Reunião cadastrada com sucesso!", "success");
-      }
-
-      onMeetingAdded(); // atualiza a lista
-      resetForm(); // limpa o formulário            
+      if (editMeeting) await updateMeeting(editMeeting.id, meeting);
+      else await createMeeting(meeting);
+      clearFields();
+      onMeetingAdded(); // o pai fecha a janela e mostra a confirmação
     } catch (error) {
-      const msg = error instanceof Error ? error.message : "Erro ao salvar reunião.";
-      setTempMessage("❌ " + msg, "error");
+      setServerError(error instanceof Error ? error.message : "Erro ao salvar reunião.");
+    } finally {
+      setSaving(false);
     }
   };
 
-  /** 🔹 Mostra mensagem temporária e desaparece em 3s */
-  const setTempMessage = (text: string, type: "success" | "error" | "warning") => {
-    setMessage({ text, type });
-    setTimeout(() => setMessage({ text: "", type: "" }), 3000);
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLFormElement>) => {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      e.currentTarget.requestSubmit();
+    }
   };
+
+  const roomStatus = (room: string) => {
+    if (!meetingDate || !hasTime) return { text: "Escolha data e horário", busy: undefined };
+    const busy = busyMeeting(room);
+    return busy
+      ? { text: `Ocupada ${busy.timeStart.slice(0, 5)}–${busy.timeEnd.slice(0, 5)}`, busy }
+      : { text: "Livre", busy: undefined };
+  };
+
   return (
-    <div className="meeting-form-container">
-      <h3>{editMeeting ? "Editar Reunião" : "Agendar Reunião"}</h3>
+    <form className="meeting-form" onSubmit={handleSubmit} onKeyDown={handleKeyDown} noValidate>
+      <div className="meeting-form-body">
+        <p className="meeting-form-kicker">{editMeeting ? "Editar reunião" : "Nova reunião"}</p>
 
-      <form onSubmit={handleSubmit} className="meeting-form">
-        {/* 🔹 Campo de título */}
-        <label htmlFor="meetingTitle">Título</label>
-        <input
-          id="meetingTitle"
-          type="text"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          disabled={isBlocked}
-          required
-        />
-
-        {/* 🔹 Campo de data (mínimo = hoje) */}
-        <label htmlFor="meetingDate">Data</label>
-        <input
-          id="meetingDate"
-          type="date"
-          value={meetingDate}
-          min={todayDate}
-          onChange={(e) => setMeetingDate(e.target.value)}
-          disabled={isBlocked}
-          required
-        />
-
-        {/* 🔹 Seleção de horários */}
-        <div className="time-row">
-          <div className="time-field">
-            <label htmlFor="meetingTimeStart">Início</label>
-            <select
-              id="meetingTimeStart"
-              value={timeStart}
-              onChange={(e) => {
-                setTimeStart(e.target.value);
-                setTimeEnd(""); // limpa término ao mudar início
-              }}
-              disabled={isBlocked}
-              required
-            >
-              <option value="">Selecione</option>
-              {allTimes.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="time-field">
-            <label htmlFor="meetingTimeEnd">Término</label>
-            <select
-              id="meetingTimeEnd"
-              value={timeEnd}
-              onChange={(e) => setTimeEnd(e.target.value)}
-              disabled={isBlocked || !timeStart}
-              required
-            >
-              <option value="">Selecione</option>
-              {filteredEndTimes.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        {/* 🔹 Local: Presencial (escolhe a sala) ou Online (não ocupa sala) */}
-        <span className="meeting-form-label" id="meetingLocationLabel">Local</span>
-        <div
-          className="location-toggle"
-          role="group"
-          aria-labelledby="meetingLocationLabel"
-        >
-          <button
-            type="button"
-            id="meetingLocationPresencial"
-            aria-pressed={!isOnline}
-            onClick={() => setOnline(false)}
-            disabled={isBlocked}
-          >
-            Presencial
-          </button>
-          <button
-            type="button"
-            id="meetingLocationOnline"
-            aria-pressed={isOnline}
-            onClick={() => setOnline(true)}
-            disabled={isBlocked}
-          >
-            Online
-          </button>
-        </div>
-
-        {isOnline ? (
-          <p className="location-hint">
-            Reunião online não ocupa sala. Pode haver outra no mesmo horário.
+        {serverError && (
+          <p className="meeting-form-banner" role="alert">
+            <b>Não foi possível salvar</b>
+            {serverError}
           </p>
-        ) : (
-          <>
-            <label htmlFor="meetingRoom">Sala</label>
-            <select
-              id="meetingRoom"
-              value={meetingRoom}
-              onChange={(e) => handleRoomChange(e.target.value)}
-              required
-              disabled={isBlocked}
-            >
-              {PHYSICAL_ROOMS.map((room) => (
-                <option key={room} value={room}>
-                  {room}
-                </option>
-              ))}
-            </select>
-          </>
         )}
 
+        {/* 🔹 Título */}
+        <div className="meeting-form-title-wrap">
+          <input
+            id="meetingTitle"
+            className={`meeting-form-title${fieldErrors.title ? " is-invalid" : ""}`}
+            type="text"
+            placeholder="Adicionar título"
+            aria-label="Título"
+            aria-invalid={!!fieldErrors.title}
+            value={title}
+            onChange={(e) => {
+              setTitle(e.target.value);
+              if (fieldErrors.title) setFieldErrors((f) => ({ ...f, title: undefined }));
+              clearErrors();
+            }}
+            disabled={isBlocked}
+            autoFocus={!isBlocked}
+          />
+          {fieldErrors.title && <p className="meeting-form-error">⚠ {fieldErrors.title}</p>}
+        </div>
 
-        {!isBlocked && (
-          <div className="form-buttons">
-            <button type="submit" className="btn-submit">
-              {editMeeting ? "Atualizar" : "Cadastrar"}
-            </button>
-            {editMeeting && (
-              <button type="button" className="btn-cancel" onClick={cancelEdit}>
-                Cancelar
-              </button>
+        {/* 🔹 Data (esquerda) e horário (direita) */}
+        <div className="meeting-form-row">
+          <CalendarIcon />
+          <div className="meeting-form-row-main">
+            <div className="meeting-form-when">
+              <input
+                id="meetingDate"
+                className="meeting-form-field"
+                type="date"
+                aria-label="Data"
+                value={meetingDate}
+                min={todayDate}
+                onChange={(e) => {
+                  setMeetingDate(e.target.value);
+                  setFieldErrors((f) => ({ ...f, date: undefined }));
+                  clearErrors();
+                }}
+                disabled={isBlocked}
+              />
+              <div className="meeting-form-times">
+                <select
+                  id="meetingTimeStart"
+                  className="meeting-form-field"
+                  aria-label="Início"
+                  value={timeStart}
+                  onChange={(e) => changeStart(e.target.value)}
+                  disabled={isBlocked}
+                >
+                  {!timeStart && <option value="">Início</option>}
+                  {START_TIMES.map((t) => (
+                    <option key={t} value={t}>{t}</option>
+                  ))}
+                </select>
+                <span className="meeting-form-dash">–</span>
+                <select
+                  id="meetingTimeEnd"
+                  className="meeting-form-field"
+                  aria-label="Término"
+                  value={timeEnd}
+                  onChange={(e) => {
+                    setTimeEnd(e.target.value);
+                    setFieldErrors((f) => ({ ...f, time: undefined }));
+                    clearErrors();
+                  }}
+                  disabled={isBlocked || !timeStart}
+                >
+                  {!timeEnd && <option value="">Término</option>}
+                  {endTimes.map((t) => (
+                    <option key={t} value={t}>{t}</option>
+                  ))}
+                </select>
+                <span className="meeting-form-duration">{hasTime ? formatDuration(durationMin) : ""}</span>
+              </div>
+            </div>
+            {(fieldErrors.date || fieldErrors.time) && (
+              <p className="meeting-form-error">⚠ {fieldErrors.date ?? fieldErrors.time}</p>
             )}
           </div>
-        )}
+        </div>
 
-        {/* 🔹 Mensagem flutuante (não empurra conteúdo) */}
-        {message.text && (
-          <div className={`floating-message ${message.type}`}>{message.text}</div>
-        )}
-      </form>
+        {/* 🔹 Local */}
+        <div className="meeting-form-row">
+          <PinIcon />
+          <div className="meeting-form-row-main">
+            <div className="location-toggle" role="group" aria-label="Local">
+              <button
+                type="button"
+                id="meetingLocationPresencial"
+                aria-pressed={!isOnline}
+                onClick={() => setOnline(false)}
+                disabled={isBlocked}
+              >
+                Presencial
+              </button>
+              <button
+                type="button"
+                id="meetingLocationOnline"
+                aria-pressed={isOnline}
+                onClick={() => setOnline(true)}
+                disabled={isBlocked}
+              >
+                Online
+              </button>
+            </div>
 
-    </div>
+            {isOnline ? (
+              <p className="location-hint">
+                Nenhuma sala será reservada. O horário não fica bloqueado.
+              </p>
+            ) : (
+              <>
+                <div className="room-cards" role="group" aria-label="Sala">
+                  {PHYSICAL_ROOMS.map((room) => {
+                    const status = roomStatus(room);
+                    const selected = meetingRoom === room;
+                    return (
+                      <button
+                        key={room}
+                        type="button"
+                        className={`room-card${status.busy ? " is-busy" : ""}`}
+                        style={{ ["--rc" as string]: getRoomColor(room) }}
+                        aria-pressed={selected}
+                        disabled={isBlocked || (!!status.busy && !selected)}
+                        title={status.busy ? status.busy.title : undefined}
+                        onClick={() => chooseRoom(room)}
+                      >
+                        <b>
+                          {room}
+                          {selected && <span className="room-card-check" aria-hidden="true">✓</span>}
+                        </b>
+                        <span>{status.text}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {conflict && (
+                  <p className="meeting-form-error" role="alert">
+                    ⚠ A {meetingRoom} já tem “{conflict.title}” das {conflict.timeStart.slice(0, 5)} às{" "}
+                    {conflict.timeEnd.slice(0, 5)}. Escolha outra sala ou outro horário.
+                  </p>
+                )}
+
+                {meetingDate && (
+                  <button
+                    type="button"
+                    className="meeting-form-link"
+                    aria-expanded={showTimeline}
+                    onClick={() => setTimelineOpen(!showTimeline)}
+                  >
+                    {showTimeline ? "▴ Ocultar linha do tempo" : "▾ Ver linha do tempo do dia"}
+                  </button>
+                )}
+
+                {showTimeline && (
+                  <RoomDayTimeline
+                    dayMeetings={dayMeetings}
+                    selection={hasTime ? { room: meetingRoom, start: timeStart, end: timeEnd } : null}
+                    conflict={!!conflict}
+                    disabled={isBlocked}
+                    onPick={pickFromTimeline}
+                  />
+                )}
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {!isBlocked && (
+        <div className="meeting-form-footer">
+          {onCancelEdit && (
+            <button type="button" className="btn-cancel" onClick={onCancelEdit}>
+              Cancelar
+            </button>
+          )}
+          <button
+            type="submit"
+            className="btn-submit"
+            disabled={saving || !!conflict}
+            title={conflict ? "Escolha uma sala livre ou outro horário" : undefined}
+          >
+            {saving ? "Salvando…" : editMeeting ? "Salvar alterações" : "Salvar"}
+          </button>
+        </div>
+      )}
+    </form>
+  );
+}
+
+function CalendarIcon() {
+  return (
+    <svg className="meeting-form-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M3 10h18M8 3v4M16 3v4" />
+    </svg>
+  );
+}
+
+function PinIcon() {
+  return (
+    <svg className="meeting-form-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+      <path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" />
+      <circle cx="12" cy="9.5" r="2.5" />
+    </svg>
   );
 }

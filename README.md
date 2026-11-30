@@ -11,6 +11,7 @@ Detalhes de arquitetura, fluxos e decisões de implementação: [`docs/DOCUMENTA
 - **Calendário mensal e semanal**, alternados por um controle segmentado na barra superior.
 - **Semanal em blocos:** cada reunião é um bloco do início ao fim, com selo da sala, e as que acontecem ao mesmo tempo ficam lado a lado. Tem linha da hora atual, “Seg–Sex” (o fim de semana aparece sozinho se tiver reunião) e intervalo de horas que se amplia para mostrar as reuniões fora dele. A semanal abre na semana do dia selecionado, e clicar num horário livre abre o agendamento já com a data e a hora.
 - **Três salas com cor própria** (vermelho / azul / teal) e **reunião online** (âmbar), com legenda fixa acima do calendário.
+- **Formulário de agendamento:** data e horário na mesma linha. As salas mostram "Livre" ou "Ocupada" no horário escolhido, e a sala ocupada não pode ser escolhida. A linha do tempo do dia fica num botão e abre sozinha quando há conflito.
 - **Reunião online:** no formulário, o seletor "Presencial | Online". A reunião online não ocupa sala, então pode coincidir com outras reuniões. A Sala Web continua sendo uma sala física.
 - **Filtro por sala** (ou só as online) — clicar numa sala da legenda mostra só as reuniões dela, mantendo indicadores visuais de que há reuniões em outras salas naquele dia/horário.
 - **Agendamento em modal** ("+ Agendar"), com validação de horário e bloqueio para usuários não autenticados.

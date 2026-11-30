@@ -15,13 +15,14 @@
 .meeting-modal {
   position: relative;
   width: 100%;
-  max-width: 420px;
+  max-width: 560px;
   max-height: 90vh;
   overflow-y: auto;
   background: #ffffff;
-  border-radius: 10px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
-  padding: 20px;
+  border-radius: 12px;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.28);
+  /* o padding fica no formulário, pra o rodapé fixo encostar nas bordas */
+  padding: 0;
 }
 
 .meeting-modal-close {
@@ -40,4 +41,19 @@
 
 .meeting-modal-close:hover {
   color: #333;
+}
+
+/* Celular: o formulário ocupa a tela inteira, com o rodapé fixo embaixo */
+@media (max-width: 600px) {
+  .meeting-modal-overlay {
+    padding: 0;
+    align-items: stretch;
+  }
+
+  .meeting-modal {
+    max-width: none;
+    max-height: none;
+    height: 100%;
+    border-radius: 0;
+  }
 }

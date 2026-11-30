@@ -173,6 +173,7 @@ export default function CalendarPage() {
             selectedDate={selectedDate}
             initialTimeStart={editingMeeting ? null : newMeetingTime}
             initialRoom={editingMeeting ? null : newMeetingRoom}
+            meetings={meetings}
           />
         )
       }
