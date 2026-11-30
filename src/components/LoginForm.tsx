@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, FormEvent, ChangeEvent } from "react";
-import { loginUser } from "@/services/authService";
 import { LoginResponse } from "@/models/Auth";
 import { MessageType } from "@/hooks/useFloatingMessage";
 import AccountModal from "@/components/AccountModal";
@@ -29,7 +28,7 @@ export default function LoginForm({
 
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-    setFormData((p) => ({ ...p, [name]: value }));1
+    setFormData((p) => ({ ...p, [name]: value }));
   };
 
   const handleSubmit = async (e: FormEvent) => {

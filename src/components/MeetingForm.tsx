@@ -16,6 +16,7 @@ type MeetingFormProps = {
   editMeeting?: MeetingResponse | null;// 🔹 Dados da reunião sendo editada (opcional)
   onCancelEdit?: () => void;           // 🔹 Função chamada ao cancelar edição
   selectedDate?: string | null;        // 🔹 Data clicada no calendário
+  initialTimeStart?: string | null;    // 🔹 Horário clicado na semanal ("HH:mm") — preenche início e fim
 };
 
 export default function MeetingForm({
@@ -25,6 +26,7 @@ export default function MeetingForm({
   editMeeting,
   onCancelEdit,
   selectedDate,
+  initialTimeStart,
 }: MeetingFormProps) {
   /** 🔹 Estados controlados */
   const [title, setTitle] = useState("");           // Título da reunião
@@ -89,6 +91,20 @@ export default function MeetingForm({
       setMeetingDate(selectedDate); // Preenche o campo de data automaticamente
     }
   }, [selectedDate, editMeeting]);
+
+  /**
+   * 🔹 Quando o modal abre a partir de um horário da semanal: início = horário
+   * clicado e fim = meia hora depois. Só preenche o que existe nas opções do
+   * formulário (07:30–18:30); fora disso, fica só a data.
+   */
+  useEffect(() => {
+    if (!initialTimeStart || editMeeting) return;
+    const startIndex = allTimes.indexOf(initialTimeStart);
+    if (startIndex === -1) return;
+    setTimeStart(initialTimeStart);
+    setTimeEnd(allTimes[startIndex + 1] ?? "");
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- allTimes é fixo
+  }, [initialTimeStart, editMeeting]);
 
   /** 🔹 Reseta o formulário após salvar (não notifica o pai) */
   const resetForm = () => {

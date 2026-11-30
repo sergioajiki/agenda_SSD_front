@@ -1,18 +1,18 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { MeetingResponse } from "@/models/Meetings";
+import RoomLegend from "@/components/RoomLegend";
 
 // Funções utilitárias
 import {
   addDays,
   startOfWeek,
-  formatBR,
   ymd,
-  generateHours
+  generateHours,
+  parseDateString,
 } from "@/utils/dateUtils";
 import {
-  getCellRoomClass,
   getRoomColor,
   getRoomInitial,
   isOnlineMeeting,
@@ -20,29 +20,96 @@ import {
 
 import "./styles/WeeklyView.css";
 
-// Intervalo de horas escolhido nos seletores Início/Fim — guardado no
-// navegador pra não voltar ao padrão a cada abertura da agenda.
-const HOUR_RANGE_KEY = "agenda_ssd_week_hours";
+// Preferências da visão semanal guardadas no navegador, pra não voltarem ao
+// padrão a cada abertura: intervalo de horas (Início/Fim) e "Seg–Sex".
+const WEEK_PREFS_KEY = "agenda_ssd_week_prefs";
 const DEFAULT_START_HOUR = "07:00";
 const DEFAULT_END_HOUR = "18:00";
+
+type WeekPrefs = { start: string; end: string; weekdaysOnly: boolean };
+
+const DAY_NAMES = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+const MONTH_SHORT = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+const WEEKDAY_INDEXES = [1, 2, 3, 4, 5];
+const ALL_DAY_INDEXES = [0, 1, 2, 3, 4, 5, 6];
+
+// Relógio da grade: decide a coluna de "hoje" e quais horários já passaram.
+// Um minuto basta — e também vira o dia sozinho se a página ficar aberta
+// depois da meia-noite.
+const CLOCK_TICK_MS = 60_000;
+
+// Altura de cada meia hora na grade. 36px cabe uma linha de título numa
+// reunião de 30 min; reuniões maiores crescem na proporção.
+const SLOT_HEIGHT_PX = 36;
+
+/** "HH:mm" (ou "HH:mm:ss") → minutos desde 00:00 */
+function toMinutes(hhmm: string): number {
+  const [h, m] = hhmm.slice(0, 5).split(":").map(Number);
+  return h * 60 + m;
+}
+
+type PositionedMeeting = {
+  meeting: MeetingResponse;
+  startMin: number;
+  endMin: number;
+  lane: number;  // faixa (coluna) dentro do grupo de reuniões que se sobrepõem
+  lanes: number; // quantas faixas o grupo tem — a largura do bloco é 1/lanes
+};
+
+/**
+ * Distribui as reuniões de um dia em faixas lado a lado. Reuniões que se
+ * sobrepõem (direta ou encadeadamente) formam um grupo; cada uma vai na
+ * primeira faixa livre do grupo, e todas do grupo dividem a largura pelo
+ * número de faixas que ele precisou.
+ */
+function layoutDay(dayMeetings: MeetingResponse[]): PositionedMeeting[] {
+  const sorted = dayMeetings
+    .map((meeting) => ({
+      meeting,
+      startMin: toMinutes(meeting.timeStart),
+      endMin: toMinutes(meeting.timeEnd),
+      lane: 0,
+      lanes: 1,
+    }))
+    .sort((a, b) => a.startMin - b.startMin || b.endMin - a.endMin);
+
+  const result: PositionedMeeting[] = [];
+  let group: PositionedMeeting[] = [];
+  let laneEnds: number[] = [];
+  let groupEnd = -1;
+
+  const closeGroup = () => {
+    group.forEach((item) => (item.lanes = laneEnds.length));
+    result.push(...group);
+    group = [];
+    laneEnds = [];
+  };
+
+  for (const item of sorted) {
+    if (item.startMin >= groupEnd) {
+      closeGroup();
+      groupEnd = -1;
+    }
+    let lane = laneEnds.findIndex((end) => end <= item.startMin);
+    if (lane === -1) {
+      lane = laneEnds.length;
+      laneEnds.push(item.endMin);
+    } else {
+      laneEnds[lane] = item.endMin;
+    }
+    item.lane = lane;
+    group.push(item);
+    groupEnd = Math.max(groupEnd, item.endMin);
+  }
+  closeGroup();
+  return result;
+}
 
 /** "HH:mm" do horário de meia hora que contém o instante (ex.: "18:40" → "18:30"). */
 function floorToHalfHour(hhmm: string): string {
   const [h, m] = hhmm.slice(0, 5).split(":").map(Number);
   return `${String(h).padStart(2, "0")}:${m < 30 ? "00" : "30"}`;
 }
-
-/** Fim da meia hora que começa em "HH:mm" (ex.: "09:30" → "10:00"; "23:30" → "24:00"). */
-function halfHourEnd(hhmm: string): string {
-  const [h, m] = hhmm.split(":").map(Number);
-  const minutes = h * 60 + m + 30;
-  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
-}
-
-// Relógio da grade: decide a coluna de "hoje" e quais horários já passaram.
-// Um minuto basta — e também vira o dia sozinho se a página ficar aberta
-// depois da meia-noite.
-const CLOCK_TICK_MS = 60_000;
 
 /** Último horário de meia hora ocupado por uma reunião que termina em "HH:mm". */
 function lastSlotBefore(timeEnd: string): string {
@@ -51,28 +118,62 @@ function lastSlotBefore(timeEnd: string): string {
   return floorToHalfHour(`${Math.floor(minutes / 60)}:${minutes % 60}`);
 }
 
+/** Rótulo da semana: "29 nov – 5 dez 2026" (completo) e "29/11–5/12" (celular). */
+function weekLabels(weekStart: Date): { label: string; shortLabel: string } {
+  const end = addDays(weekStart, 6);
+  const label = `${weekStart.getDate()} ${MONTH_SHORT[weekStart.getMonth()]} – ${end.getDate()} ${MONTH_SHORT[end.getMonth()]} ${end.getFullYear()}`;
+  const shortLabel = `${weekStart.getDate()}/${weekStart.getMonth() + 1}–${end.getDate()}/${end.getMonth() + 1}`;
+  return { label, shortLabel };
+}
+
+/** Domingo da semana de uma data "YYYY-MM-DD" (ou da semana atual, sem data). */
+function weekStartOf(dateStr?: string | null): Date {
+  return startOfWeek(dateStr ? parseDateString(dateStr) : new Date());
+}
+
 type WeeklyCalendarProps = {
   meetings: MeetingResponse[];
   onDayClick?: (dateStr: string) => void;
-  selectedRoom?: string | null; // Filtro de sala ativo (via legenda) — só afeta os títulos exibidos, não a cor da célula
+  // Filtro de sala ativo (via legenda) — só afeta os títulos exibidos, não a cor da célula
+  selectedRoom?: string | null;
+  onRoomToggle: (room: string) => void;
+  // Dia selecionado na agenda: a semanal abre na semana dele e o destaca
+  selectedDate?: string;
+  // Clique num horário livre (e ainda por vir): abre "+ Agendar" com data e hora
+  onSlotClick?: (dateStr: string, timeStart: string) => void;
 };
 
 export default function WeeklyView({
   meetings,
   onDayClick,
   selectedRoom = null,
+  onRoomToggle,
+  selectedDate,
+  onSlotClick,
 }: WeeklyCalendarProps) {
 
   /**
-   * 🔹 Estado que mantém o primeiro dia da semana exibida.
-   * A semana sempre inicia no domingo, calculado via startOfWeek().
+   * 🔹 Primeiro dia (domingo) da semana exibida. Abre na semana do dia
+   * selecionado — quem escolheu 17/12 no mensal e trocou pro semanal quer ver
+   * aquela semana, não a atual.
    */
   const [currentWeekStart, setCurrentWeekStart] =
-    useState<Date>(() => startOfWeek(new Date()));
+    useState<Date>(() => weekStartOf(selectedDate));
 
-  /** 🔹 Estados que controlam o intervalo de horários visível na grade */
+  // Se o dia selecionado mudar para fora da semana exibida, a semana vai junto.
+  // Navegar pelas setas não mexe no dia selecionado, então não briga com isto.
+  useEffect(() => {
+    if (!selectedDate) return;
+    const target = weekStartOf(selectedDate);
+    setCurrentWeekStart((current) =>
+      ymd(current) === ymd(target) ? current : target
+    );
+  }, [selectedDate]);
+
+  /** 🔹 Preferências: intervalo de horas e "Seg–Sex" */
   const [startHour, setStartHour] = useState(DEFAULT_START_HOUR);
   const [endHour, setEndHour] = useState(DEFAULT_END_HOUR);
+  const [weekdaysOnly, setWeekdaysOnly] = useState(true);
 
   /** 🔹 Agora (atualizado a cada minuto): dia de hoje e horário atual */
   const [now, setNow] = useState(() => new Date());
@@ -81,18 +182,19 @@ export default function WeeklyView({
     return () => clearInterval(interval);
   }, []);
   const today = ymd(now);
-  const nowHHmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
 
   /** 🔹 Gera a lista de horários (00:00 → 23:30) apenas uma vez */
   const allHours = useMemo(() => generateHours(), []);
 
-  // Lê o intervalo salvo depois de montar (no servidor não há localStorage, e
-  // ler no useState inicial daria diferença de hidratação).
+  // Lê as preferências salvas depois de montar (no servidor não há
+  // localStorage, e ler no useState inicial daria diferença de hidratação).
   useEffect(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem(HOUR_RANGE_KEY) ?? "null");
+      const saved = JSON.parse(localStorage.getItem(WEEK_PREFS_KEY) ?? "null") as Partial<WeekPrefs> | null;
+      if (!saved) return;
       if (
-        saved &&
+        typeof saved.start === "string" &&
+        typeof saved.end === "string" &&
         allHours.includes(saved.start) &&
         allHours.includes(saved.end) &&
         saved.start <= saved.end
@@ -100,16 +202,18 @@ export default function WeeklyView({
         setStartHour(saved.start);
         setEndHour(saved.end);
       }
+      if (typeof saved.weekdaysOnly === "boolean") setWeekdaysOnly(saved.weekdaysOnly);
     } catch {
       // armazenamento bloqueado ou valor corrompido: fica o padrão
     }
   }, [allHours]);
 
-  const saveHourRange = (start: string, end: string) => {
-    setStartHour(start);
-    setEndHour(end);
+  const savePrefs = (prefs: WeekPrefs) => {
+    setStartHour(prefs.start);
+    setEndHour(prefs.end);
+    setWeekdaysOnly(prefs.weekdaysOnly);
     try {
-      localStorage.setItem(HOUR_RANGE_KEY, JSON.stringify({ start, end }));
+      localStorage.setItem(WEEK_PREFS_KEY, JSON.stringify(prefs));
     } catch {
       // sem armazenamento: vale só até recarregar
     }
@@ -118,11 +222,13 @@ export default function WeeklyView({
   // Início nunca passa do fim (e vice-versa): o outro lado acompanha. Antes,
   // "Início 15:00 / Fim 09:00" deixava a grade vazia, sem aviso.
   const handleStartChange = (value: string) =>
-    saveHourRange(value, value > endHour ? value : endHour);
+    savePrefs({ start: value, end: value > endHour ? value : endHour, weekdaysOnly });
   const handleEndChange = (value: string) =>
-    saveHourRange(value < startHour ? value : startHour, value);
+    savePrefs({ start: value < startHour ? value : startHour, end: value, weekdaysOnly });
+  const handleWeekdaysChange = (value: boolean) =>
+    savePrefs({ start: startHour, end: endHour, weekdaysOnly: value });
 
-  /** 🔹 Reuniões da semana exibida (base do ajuste automático do intervalo) */
+  /** 🔹 Reuniões da semana exibida (base dos ajustes automáticos abaixo) */
   const weekMeetings = useMemo(() => {
     const first = ymd(currentWeekStart);
     const last = ymd(addDays(currentWeekStart, 6));
@@ -152,165 +258,320 @@ export default function WeeklyView({
   }, [startHour, endHour, allHours, weekMeetings]);
 
   /**
-   * 🔹 Texto que aparece acima do calendário:
-   * Exemplo: “10/02/2025 - 16/02/2025”
+   * 🔹 Dias exibidos. Com "Seg–Sex", sábado e domingo saem e as colunas úteis
+   * ganham a largura — mas voltam sozinhos se a semana tiver reunião neles,
+   * pra nenhuma reunião ficar escondida.
    */
-  const weekRangeText = useMemo(() => {
-    const end = addDays(currentWeekStart, 6);
-    return `${formatBR(currentWeekStart)} - ${formatBR(end)}`;
-  }, [currentWeekStart]);
+  const weekendHasMeetings = weekMeetings.some((m) => {
+    const day = parseDateString(m.meetingDate).getDay();
+    return day === 0 || day === 6;
+  });
+  const dayIndexes =
+    weekdaysOnly && !weekendHasMeetings ? WEEKDAY_INDEXES : ALL_DAY_INDEXES;
 
-  /** 🔹 Navegação semanal */
+  /** 🔹 Navegação semanal (fica na barra da legenda, como a do mês) */
   const prevWeek = () => setCurrentWeekStart((p) => addDays(p, -7));
   const nextWeek = () => setCurrentWeekStart((p) => addDays(p, +7));
-  const goToCurrentWeek = () => setCurrentWeekStart(startOfWeek(new Date()));
+  // "Hoje" volta pra semana atual e seleciona o dia de hoje no painel da direita
+  const goToToday = () => {
+    setCurrentWeekStart(startOfWeek(new Date()));
+    onDayClick?.(ymd(new Date()));
+  };
+
+  const { label: weekLabel, shortLabel: weekShortLabel } = weekLabels(currentWeekStart);
+
+  /** 🔹 Geometria da grade: começo, altura e posição da hora atual */
+  const gridStartMin = toMinutes(displayedHours[0] ?? DEFAULT_START_HOUR);
+  const gridEndMin = gridStartMin + displayedHours.length * 30;
+  const gridHeight = displayedHours.length * SLOT_HEIGHT_PX;
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const nowTop =
+    nowMin >= gridStartMin && nowMin <= gridEndMin
+      ? ((nowMin - gridStartMin) / 30) * SLOT_HEIGHT_PX
+      : null;
+
+  // Ao abrir a semana atual, rola a grade até perto da hora atual (com uma
+  // hora de folga acima). Só na troca de semana — não a cada minuto, pra não
+  // puxar a tela de quem está rolando.
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const showsToday =
+    ymd(currentWeekStart) <= today && today <= ymd(addDays(currentWeekStart, 6));
+  useEffect(() => {
+    const body = bodyRef.current;
+    if (!body || !showsToday || nowTop === null) return;
+    body.scrollTop = Math.max(0, nowTop - 2 * SLOT_HEIGHT_PX);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- de propósito: só ao trocar de semana
+  }, [currentWeekStart, showsToday]);
 
   /**
-   * 🔹 Retorna todas as reuniões que ocupam aquele horário específico.
-   * Uma reunião aparece em cada intervalo entre timeStart e timeEnd.
+   * 🔹 Horário livre sob o mouse (pra mostrar o "+ 14:00" antes do clique).
+   * Só horários que ainda não terminaram — no passado não se agenda.
    */
-  const getMeetingsAt = (dateStr: string, time: string) =>
-    meetings.filter(
-      (m) =>
-        m.meetingDate === dateStr &&
-        m.timeStart <= time &&
-        m.timeEnd > time
+  const [hoverSlot, setHoverSlot] = useState<{ dateStr: string; index: number } | null>(null);
+
+  /** Índice da meia hora (em displayedHours) na altura do evento, ou null */
+  const slotIndexAt = (e: React.MouseEvent<HTMLDivElement>): number | null => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const index = Math.floor((e.clientY - rect.top) / SLOT_HEIGHT_PX);
+    return index >= 0 && index < displayedHours.length ? index : null;
+  };
+
+  const isSlotPast = (dateStr: string, index: number) =>
+    dateStr < today ||
+    (dateStr === today && toMinutes(displayedHours[index]) + 30 <= nowMin);
+
+  const handleColumnMouseMove = (e: React.MouseEvent<HTMLDivElement>, dateStr: string) => {
+    const overBlock = (e.target as HTMLElement).closest(".week-block");
+    const index = overBlock ? null : slotIndexAt(e);
+    const next =
+      onSlotClick && index !== null && !isSlotPast(dateStr, index)
+        ? { dateStr, index }
+        : null;
+    setHoverSlot((current) =>
+      current?.dateStr === next?.dateStr && current?.index === next?.index ? current : next
     );
+  };
 
-  /** 🔹 Cabeçalho fixo com os nomes dos dias */
-  const daysOfWeek = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+  /** Clique na coluna: horário livre e futuro abre o agendamento; senão só seleciona o dia */
+  const handleColumnClick = (e: React.MouseEvent<HTMLDivElement>, dateStr: string) => {
+    const index = slotIndexAt(e);
+    if (onSlotClick && index !== null && !isSlotPast(dateStr, index)) {
+      onSlotClick(dateStr, displayedHours[index]);
+    } else {
+      onDayClick?.(dateStr);
+    }
+  };
 
-  return (
-    <div className="weekly-calendar2v">
-
-      {/* =================== CONTROLES DE TOPO =================== */}
-      <div className="calendar-controls2v">
-        <div className="calendar-buttons">
-          <button onClick={prevWeek}>← Semana Anterior</button>
-          <button onClick={nextWeek}>Próxima Semana →</button>
-          <button onClick={goToCurrentWeek}>Semana Atual</button>
-        </div>
-
-        <span className="calendar-range2v">{weekRangeText}</span>
-
-        {/* 🔹 Seleção do intervalo de horas exibido */}
-        <div className="calendar-hour-range">
-          <label>Início:</label>
-          <select value={startHour} onChange={(e) => handleStartChange(e.target.value)}>
-            {allHours.map((h) => (
-              <option key={h}>{h}</option>
-            ))}
-          </select>
-
-          <label>Fim:</label>
-          <select value={endHour} onChange={(e) => handleEndChange(e.target.value)}>
-            {allHours.map((h) => (
-              <option key={h}>{h}</option>
-            ))}
-          </select>
-
-          {rangeExpanded && (
-            <span
-              className="calendar-hour-range-note"
-              title="Há reuniões nesta semana fora do intervalo escolhido"
-            >
-              ampliado: {displayedHours[0]}–{displayedHours[displayedHours.length - 1]}
-            </span>
-          )}
-        </div>
+  const weekTools = (
+    <div className="week-tools">
+      <div className="week-days-toggle" role="group" aria-label="Dias exibidos">
+        <button
+          type="button"
+          aria-pressed={weekdaysOnly}
+          onClick={() => handleWeekdaysChange(true)}
+          title={
+            weekdaysOnly && weekendHasMeetings
+              ? "Sábado/domingo aparecem porque têm reunião marcada nesta semana"
+              : "Esconder sábado e domingo"
+          }
+        >
+          Seg–Sex
+        </button>
+        <button
+          type="button"
+          aria-pressed={!weekdaysOnly}
+          onClick={() => handleWeekdaysChange(false)}
+        >
+          Semana
+        </button>
       </div>
 
-      {/* =================== GRADE DO CALENDÁRIO =================== */}
-      <div className="calendar-grid2v">
+      {/* 🔹 Intervalo de horas exibido */}
+      <div className="calendar-hour-range">
+        <select
+          value={startHour}
+          onChange={(e) => handleStartChange(e.target.value)}
+          aria-label="Início do intervalo de horas"
+        >
+          {allHours.map((h) => (
+            <option key={h}>{h}</option>
+          ))}
+        </select>
+        <span aria-hidden="true">–</span>
+        <select
+          value={endHour}
+          onChange={(e) => handleEndChange(e.target.value)}
+          aria-label="Fim do intervalo de horas"
+        >
+          {allHours.map((h) => (
+            <option key={h}>{h}</option>
+          ))}
+        </select>
 
-        {/* 🔹 Cabeçalho com os dias da semana */}
-        <div className="calendar-header2v">
-          {/* Coluna vazia (para alinhar com horários) */}
-          <div className="calendar-time-col2v"></div>
+        {rangeExpanded && (
+          <span
+            className="calendar-hour-range-note"
+            title="Há reuniões nesta semana fora do intervalo escolhido"
+          >
+            ampliado: {displayedHours[0]}–{displayedHours[displayedHours.length - 1]}
+          </span>
+        )}
+      </div>
+    </div>
+  );
 
-          {daysOfWeek.map((day, i) => {
-            const date = addDays(currentWeekStart, i);
-            const dateStr = ymd(date);
-            const isToday = dateStr === today;
+  return (
+    <>
+      <RoomLegend
+        selectedRoom={selectedRoom}
+        onToggle={onRoomToggle}
+        tools={weekTools}
+        periodNav={{
+          label: weekLabel,
+          shortLabel: weekShortLabel,
+          onPrev: prevWeek,
+          onNext: nextWeek,
+          onToday: goToToday,
+          prevAriaLabel: "Semana anterior",
+          nextAriaLabel: "Próxima semana",
+          todayAriaLabel: "Ir para a semana atual",
+        }}
+      />
 
-            return (
-              <div
-                key={i}
-                className={`calendar-day-col2v ${isToday ? "today" : ""}`}
-                onClick={() => onDayClick?.(dateStr)}
-              >
-                {day} <br /> {formatBR(date)}
+      <div className="weekly-calendar2v">
+        {/* =================== GRADE DO CALENDÁRIO =================== */}
+        <div
+          className="calendar-grid2v"
+          style={{
+            "--week-days": dayIndexes.length,
+            "--slot-height": `${SLOT_HEIGHT_PX}px`,
+          } as React.CSSProperties}
+        >
+
+          {/* 🔹 Cabeçalho com os dias da semana */}
+          <div className="calendar-header2v">
+            {/* Coluna vazia (para alinhar com horários) */}
+            <div className="calendar-time-col2v"></div>
+
+            {dayIndexes.map((dayIdx) => {
+              const date = addDays(currentWeekStart, dayIdx);
+              const dateStr = ymd(date);
+              let headClass = "calendar-day-col2v";
+              if (dateStr === today) headClass += " today";
+              if (dateStr === selectedDate) headClass += " selected";
+
+              return (
+                <div
+                  key={dayIdx}
+                  className={headClass}
+                  onClick={() => onDayClick?.(dateStr)}
+                >
+                  {DAY_NAMES[dayIdx]} <br />
+                  {String(date.getDate()).padStart(2, "0")}/{String(date.getMonth() + 1).padStart(2, "0")}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* =================== CORPO DA GRADE ===================
+              Uma coluna por dia, com as reuniões em blocos posicionados pelo
+              horário (do início ao fim, sem repetir o título a cada meia
+              hora). Reuniões ao mesmo tempo dividem a largura em faixas. */}
+          <div className="calendar-body2v" ref={bodyRef}>
+            <div className="week-columns">
+
+              {/* Coluna da esquerda com os horários */}
+              <div className="week-time-col" style={{ height: gridHeight }}>
+                {displayedHours.map((time, i) => (
+                  <span
+                    key={time}
+                    className={`week-time-label${time.endsWith(":30") ? " half" : ""}`}
+                    style={{ top: i * SLOT_HEIGHT_PX }}
+                  >
+                    {time}
+                  </span>
+                ))}
               </div>
-            );
-          })}
-        </div>
-
-        {/* =================== CORPO DA GRADE =================== */}
-        <div className="calendar-body2v">
-
-          {displayedHours.map((time, i) => (
-            <div key={i} className="calendar-row2v">
-
-              {/* Coluna da esquerda com o horário */}
-              <div className="calendar-time-col2v">{time}</div>
 
               {/* Colunas dos dias */}
-              {daysOfWeek.map((_, dayIdx) => {
+              {dayIndexes.map((dayIdx) => {
                 const date = addDays(currentWeekStart, dayIdx);
                 const dateStr = ymd(date);
+                const isToday = dateStr === today;
 
-                // 🔹 Reuniões que ocupam aquele horário
-                const cellMeetings = getMeetingsAt(dateStr, time);
+                let colClass = "week-day-col";
+                if (isToday) colClass += " today";
+                if (dateStr < today) colClass += " past-day";
 
-                // 🔹 Cor da célula considera TODAS as salas do horário, mesmo com
-                // filtro ativo — continua indicando que há outra reunião ali
-                let cellClass = "calendar-cell2v";
-
-                const roomClass = getCellRoomClass(cellMeetings.map((m) => m.meetingRoom));
-                // "empty": só célula livre ganha o cinza do hover (ver WeeklyView.css)
-                cellClass += roomClass ? ` ${roomClass}` : " empty";
-
-                if (dateStr === today) cellClass += " today";
-
-                // 🔹 Horário que já terminou: fica apagado, como na TV
-                const isPast =
-                  dateStr < today ||
-                  (dateStr === today && halfHourEnd(time) <= nowHHmm);
-                if (isPast) cellClass += " past";
-
-                // 🔹 Só os títulos exibidos respeitam o filtro de sala
-                const visibleCellMeetings = selectedRoom
-                  ? cellMeetings.filter((m) => m.meetingRoom === selectedRoom)
-                  : cellMeetings;
+                const dayMeetings = layoutDay(
+                  weekMeetings.filter((m) => m.meetingDate === dateStr)
+                );
 
                 return (
                   <div
-                    key={`${i}-${dayIdx}`}
-                    className={cellClass}
-                    onClick={() => onDayClick?.(dateStr)}
+                    key={dayIdx}
+                    className={colClass}
+                    style={{ height: gridHeight }}
+                    onClick={(e) => handleColumnClick(e, dateStr)}
+                    onMouseMove={(e) => handleColumnMouseMove(e, dateStr)}
+                    onMouseLeave={() => setHoverSlot(null)}
                   >
-                    {/* Exibe o título das reuniões */}
-                    {/* Selo com a inicial e a cor da sala em cada título: numa
-                        célula com duas salas, diz qual título é de qual; a
-                        online (que não muda a cor da célula quando divide o
-                        horário com uma sala) ganha contorno tracejado. */}
-                    {visibleCellMeetings.map((m) => {
+                    {/* "+ 14:00" no horário livre sob o mouse */}
+                    {hoverSlot?.dateStr === dateStr && (
+                      <div
+                        className="week-slot-hover"
+                        style={{
+                          top: hoverSlot.index * SLOT_HEIGHT_PX,
+                          height: SLOT_HEIGHT_PX,
+                        }}
+                      >
+                        + {displayedHours[hoverSlot.index]}
+                      </div>
+                    )}
+
+                    {/* Hoje: o que já passou fica cinza, e a linha vermelha
+                        marca a hora atual (atualizada a cada minuto) */}
+                    {isToday && nowTop !== null && (
+                      <>
+                        <div className="week-past-shade" style={{ height: nowTop }} />
+                        <div className="week-now-line" style={{ top: nowTop }} />
+                      </>
+                    )}
+
+                    {dayMeetings.map(({ meeting: m, startMin, endMin, lane, lanes }) => {
                       const roomColor = getRoomColor(m.meetingRoom);
+                      const top = ((startMin - gridStartMin) / 30) * SLOT_HEIGHT_PX;
+                      const height = ((endMin - startMin) / 30) * SLOT_HEIGHT_PX;
+                      const width = 100 / lanes;
+                      const isPast =
+                        dateStr < today ||
+                        (dateStr === today && toMinutes(m.timeEnd) <= nowMin);
+
+                      let blockClass = "week-block";
+                      if (isOnlineMeeting(m.meetingRoom)) blockClass += " online";
+                      if (isPast) blockClass += " past";
+                      // Filtro da legenda: as outras salas ficam apagadas, sem
+                      // sumir — continua dando pra ver que o horário tem reunião
+                      if (selectedRoom && m.meetingRoom !== selectedRoom) blockClass += " dimmed";
+
                       return (
                         <div
                           key={m.id}
-                          className={`meeting-title${isOnlineMeeting(m.meetingRoom) ? " meeting-title--online" : ""}`}
-                          style={{ borderLeftColor: roomColor }}
+                          className={blockClass}
+                          style={{
+                            top: top + 1,
+                            height: Math.max(height - 2, 14),
+                            left: `calc(${lane * width}% + 2px)`,
+                            width: `calc(${width}% - 4px)`,
+                            borderLeftColor: roomColor,
+                            // Tom claro da sala sobre branco (sólido, pra não
+                            // misturar com o cinza do passado ou o azul de hoje)
+                            background: `linear-gradient(${roomColor}26, ${roomColor}26), #fff`,
+                          }}
                           title={`${m.title} · ${m.meetingRoom} · ${m.timeStart}–${m.timeEnd}`}
+                          // Clique na reunião: mostra o dia no painel da direita
+                          // (não abre agendamento por cima dela)
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDayClick?.(dateStr);
+                          }}
                         >
-                          <span
-                            className="meeting-title-badge"
-                            style={{ backgroundColor: roomColor }}
-                            aria-label={m.meetingRoom}
-                          >
-                            {getRoomInitial(m.meetingRoom)}
-                          </span>
-                          <span className="meeting-title-text">{m.title}</span>
+                          <div className="week-block-head">
+                            <span
+                              className="week-block-badge"
+                              style={{ backgroundColor: roomColor }}
+                              aria-label={m.meetingRoom}
+                            >
+                              {getRoomInitial(m.meetingRoom)}
+                            </span>
+                            <span className="week-block-title">{m.title}</span>
+                          </div>
+                          {/* Horário só quando o bloco tem altura (1h ou mais) */}
+                          {endMin - startMin >= 60 && (
+                            <span className="week-block-time">
+                              {m.timeStart.slice(0, 5)}–{m.timeEnd.slice(0, 5)}
+                            </span>
+                          )}
                         </div>
                       );
                     })}
@@ -319,11 +580,9 @@ export default function WeeklyView({
               })}
 
             </div>
-          ))}
-
+          </div>
         </div>
       </div>
-
-    </div>
+    </>
   );
 }

@@ -12,6 +12,7 @@ type MeetingModalProps = {
   userId?: number;
   editMeeting?: MeetingResponse | null;
   selectedDate?: string | null;
+  initialTimeStart?: string | null; // horário clicado na semanal
 };
 
 export default function MeetingModal({
@@ -21,6 +22,7 @@ export default function MeetingModal({
   userId,
   editMeeting,
   selectedDate,
+  initialTimeStart,
 }: MeetingModalProps) {
   /* Fecha o modal ao pressionar Esc */
   useEffect(() => {
@@ -49,6 +51,7 @@ export default function MeetingModal({
           editMeeting={editMeeting}
           onCancelEdit={onClose}
           selectedDate={selectedDate}
+          initialTimeStart={initialTimeStart}
         />
       </div>
     </div>

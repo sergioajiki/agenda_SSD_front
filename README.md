@@ -9,6 +9,7 @@ Detalhes de arquitetura, fluxos e decisões de implementação: [`docs/DOCUMENTA
 ### Agenda (`/calendar`)
 
 - **Calendário mensal e semanal**, alternados por um controle segmentado na barra superior.
+- **Semanal em blocos:** cada reunião é um bloco do início ao fim, com selo da sala, e as que acontecem ao mesmo tempo ficam lado a lado. Tem linha da hora atual, “Seg–Sex” (o fim de semana aparece sozinho se tiver reunião) e intervalo de horas que se amplia para mostrar as reuniões fora dele. A semanal abre na semana do dia selecionado, e clicar num horário livre abre o agendamento já com a data e a hora.
 - **Três salas com cor própria** (vermelho / azul / teal) e **reunião online** (âmbar), com legenda fixa acima do calendário.
 - **Reunião online:** no formulário, o seletor "Presencial | Online". A reunião online não ocupa sala, então pode coincidir com outras reuniões. A Sala Web continua sendo uma sala física.
 - **Filtro por sala** (ou só as online) — clicar numa sala da legenda mostra só as reuniões dela, mantendo indicadores visuais de que há reuniões em outras salas naquele dia/horário.
@@ -122,10 +123,10 @@ src/
 O mapeamento entre sala e cor fica centralizado em `src/utils/roomStyles.ts`. Para adicionar uma nova sala:
 
 - uma entrada ali e em `PHYSICAL_ROOMS`;
-- a cor correspondente nos arquivos CSS que ainda usam valores fixos (`WeeklyView.css` e `MeetingCard.css`);
+- a classe de borda do cartão em `MeetingCard.css` (a semanal e a TV usam a cor direto de `roomStyles.ts`);
 - o valor novo no enum `MeetingRoom` do backend.
 
-O local `ONLINE` também está ali, mas não é sala física. Ele não entra em `PHYSICAL_ROOMS` e não conta na cor da célula quando divide o horário com uma sala.
+O local `ONLINE` também está ali, mas não é sala física. Ele não entra em `PHYSICAL_ROOMS`. Na semanal, o bloco da reunião online tem contorno tracejado.
 
 ---
 

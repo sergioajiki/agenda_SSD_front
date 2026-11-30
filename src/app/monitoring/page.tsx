@@ -133,7 +133,7 @@ export default function Monitoring() {
       setLogs(sortedLogs);
       setLastUpdate(new Date());
       setError(null);
-    } catch (err) {
+    } catch {
       setError("❌ Falha ao carregar logs do servidor.");
     } finally {
       setLoading(false);

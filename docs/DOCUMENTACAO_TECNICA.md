@@ -29,7 +29,7 @@ Atualizado em 27/11/2026.
 |---|---|---|
 | `agenda_ssd_auth` | `localStorage` | resposta do login (`id`, `name`, `email`, `role`, `token`, `mustChangePassword`) |
 | `agenda_ssd_last_activity` | `localStorage` | última atividade do usuário (epoch ms), compartilhada entre abas |
-| `agenda_ssd_week_hours` | `localStorage` | `{start, end}`: intervalo de horas escolhido na visão semanal (Início/Fim) |
+| `agenda_ssd_week_prefs` | `localStorage` | `{start, end, weekdaysOnly}`: preferências da visão semanal (intervalo de horas e "Seg–Sex") |
 | `agenda_ssd_session_notice` | `sessionStorage` | `{reason: "idle" \| "expired", at}`: aviso de sessão encerrada pendente, **só na aba em que a sessão caiu**. Até 27/11/2026 ficava no `localStorage` e aparecia em qualquer abertura da agenda; a chave antiga é apagada na leitura. |
 
 `getTokenExpiryMs` lê o `exp` do JWT sem validar a assinatura (só para o front saber quando vence; quem valida é o backend).
@@ -83,27 +83,43 @@ O hook depende só de "está logado ou não" (`signedIn`), não do token: renova
 - **Data de hoje: sempre `todayYmd()` (`utils/dateUtils.ts`), nunca `new Date().toISOString().split("T")[0]`.** `toISOString` usa UTC, e em MS (UTC−4) a partir das 20h ele já devolve o dia seguinte. Até 30/11/2026 isso fazia o calendário destacar amanhã e o formulário recusar reunião para hoje. Para uma data qualquer, use `ymd(date)`.
 - `WeeklyView`, intervalo de horas:
   - Início e Fim nunca se cruzam: o outro lado acompanha.
-  - A escolha fica salva em `agenda_ssd_week_hours`.
+  - A escolha fica salva em `agenda_ssd_week_prefs`.
   - Se alguma reunião da semana começa antes ou termina depois do intervalo, a grade se amplia para mostrá-la, com o aviso "ampliado: HH:mm–HH:mm".
-  - No hover, só a célula livre fica cinza. A ocupada ganha um contorno e mantém a cor da sala.
+- `WeeklyView`, barra e semana (desde 30/11/2026):
+  - Não tem mais barra própria. A navegação ‹ › Hoje fica no `RoomLegend`, por `periodNav`: o mesmo componente da navegação do mês, com rótulo "29 nov – 5 dez 2026" ("29/11–5/12" no celular).
+  - "Seg–Sex | Semana" e o intervalo de horas entram na mesma barra, pela prop `tools`.
+  - Na semanal, quem monta o `RoomLegend` é o próprio `WeeklyView`, porque o estado da semana mora nele. Na mensal, continua sendo o `CenterPanel`.
+  - Abre na semana do `selectedDate` e acompanha quando ele muda para outra semana. O dia selecionado tem um sublinhado azul no cabeçalho. "Hoje" volta para a semana atual e seleciona o dia de hoje.
+  - Com "Seg–Sex" (o padrão), sábado e domingo só aparecem quando a semana tem reunião neles.
+  - `components/WeeklyCalendar.tsx` (versão antiga, não importada em lugar nenhum) e o `styles/WeeklyCalendar.css` dele foram removidos em 30/11/2026.
+- `WeeklyView`, grade em blocos (desde 30/11/2026):
+  - Cada dia é uma coluna (`.week-day-col`, `position: relative`), e cada reunião é **um bloco do início ao fim** (`.week-block`), posicionado por minutos. Meia hora tem `SLOT_HEIGHT_PX` = 36 px.
+  - O título não se repete mais a cada meia hora, e a cor da célula deixou de indicar a sala. `getCellRoomClass`, `ROOM_CELL_CLASS` e `MIXED_CELL_CLASS` foram removidos de `roomStyles.ts`, junto com as classes `*-room`/`mixed-*` do CSS.
+  - `layoutDay` distribui as reuniões que se sobrepõem em faixas lado a lado. Cada uma ocupa a primeira faixa livre do grupo, e o grupo divide a largura pelo número de faixas.
+  - O bloco mostra o selo com a inicial e a cor da sala e o título. A partir de 1 h de duração, mostra também o horário. O fundo é o tom claro da sala sobre branco, com a faixa lateral na cor forte e texto escuro.
+  - Com o filtro da legenda, os blocos de outras salas ficam a 20%, sem sumir.
+  - Linha vermelha na hora atual (`.week-now-line`) e sombreado cinza no que já passou de hoje (`.week-past-shade`). Os dias anteriores ficam com fundo cinza.
+  - Ao abrir a semana atual, a grade rola até 1 h antes da hora atual. Isso acontece só na troca de semana, não a cada minuto.
+  - O cabeçalho usa `scrollbar-gutter: stable`, para alinhar as colunas com o corpo, que tem barra de rolagem.
+- `WeeklyView`, agendar pelo horário (desde 30/11/2026):
+  - Com o mouse num horário livre que ainda não terminou, aparece "+ 14:00" (`.week-slot-hover`).
+  - O clique chama `onSlotClick(date, hora)`, que passa por `CenterPanel` e chega a `page.tsx` (`handleSlotClick`). Ali o dia é selecionado e o "+ Agendar" abre com `initialTimeStart`. O `MeetingForm` preenche o início com a hora clicada e o fim com meia hora depois, mas só dentro das opções do formulário (07:30–18:30). Fora delas, fica só a data.
+  - Sem login, aparece o aviso "Faça login para agendar", igual ao botão da barra.
+  - O clique num horário passado ou num bloco só seleciona o dia no painel da direita.
 - `WeeklyView`, leitura (desde 30/11/2026):
-  - Cada título leva um selo com a inicial e a cor da sala (`getRoomInitial`/`getRoomColor`), sobre fundo quase branco com texto escuro. Numa célula com duas salas, isso diz qual título é de qual.
   - A reunião online tem contorno tracejado (`.meeting-title--online`).
-  - Hoje: a coluna fica azul-clara, com uma faixa no cabeçalho. As bordas de 2px em cada célula saíram.
-  - Horário já terminado (`.past`): a célula livre fica cinza e a ocupada a 50%. O relógio da grade atualiza a cada minuto, então na coluna de hoje a divisa entre cinza e azul marca a hora atual.
+  - Hoje: a coluna fica azul-clara, com uma faixa no cabeçalho.
+  - Reunião já terminada: o bloco fica a 50%. O relógio da grade atualiza a cada minuto.
 
 ### Reunião online (desde 27/11/2026)
 
 - O local vai no mesmo campo `meetingRoom`, com o valor `"ONLINE"` (`ONLINE_ROOM`). Ela não ocupa sala, e o backend não checa conflito de horário para ela.
 - **`SALA WEB` é uma sala física** e continua bloqueando horário.
 - `roomStyles.ts` exporta `ONLINE_ROOM`, `PHYSICAL_ROOMS` (ordem do formulário e da legenda) e `isOnlineMeeting()`.
-- Online tem cor âmbar `#d97706`, inicial "@" (desde 30/11/2026; antes "O", que de longe se confundia com zero) e as classes `online-border` (`MeetingCard.css`) e `online-room` (`WeeklyView.css`).
+- Online tem cor âmbar `#d97706`, inicial "@" (desde 30/11/2026; antes "O", que de longe se confundia com zero) e a classe `online-border` (`MeetingCard.css`). Na semanal, o bloco online tem contorno tracejado (`.week-block.online`).
 - `MeetingForm` tem o seletor **Presencial | Online** (`.location-toggle`, botões com `aria-pressed`).
   - Em Online, o select de sala some e aparece o aviso `.location-hint`.
   - Ao voltar para Presencial, o select reabre na última sala escolhida (`lastPhysicalRoom`).
-- `getCellRoomClass` (visão semanal): a cor da célula mostra as **salas físicas** ocupadas.
-  - ONLINE só pinta a célula quando está sozinho nela.
-  - Junto com uma sala física, ONLINE é ignorado, então não há combinações novas em `MIXED_CELL_CLASS`.
 - `RoomLegend` mostra `PHYSICAL_ROOMS` + Online, e Online também filtra.
 - Os carrosséis do `/display` leem cor e inicial de `roomStyles.ts`. Na lista de hoje, as reuniões online saem da lista das salas e vão para a faixa "Online" (ver [Conteúdo](#conteúdo) da tela de recepção).
 

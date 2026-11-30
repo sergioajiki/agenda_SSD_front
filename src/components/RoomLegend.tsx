@@ -1,3 +1,4 @@
+import { ReactNode } from "react";
 import {
   ONLINE_ROOM,
   PHYSICAL_ROOMS,
@@ -27,21 +28,30 @@ function getToggleTitle(room: string, isSelected: boolean): string {
     : `Mostrar só reuniões da ${ROOM_LABEL[room]}`;
 }
 
-type MonthNav = {
+/** Navegação do período exibido — mês (visão mensal) ou semana (semanal). */
+export type PeriodNav = {
   label: string;
-  shortLabel: string; // versão compacta ("Nov/25") — usada no celular, ver CSS
+  shortLabel: string; // versão compacta ("Nov/25", "29/11–5/12") — usada no celular, ver CSS
   onPrev: () => void;
   onNext: () => void;
   onToday: () => void;
+  prevAriaLabel: string;
+  nextAriaLabel: string;
+  todayAriaLabel: string;
 };
 
 type RoomLegendProps = {
   selectedRoom: string | null;
   onToggle: (room: string) => void;
-  monthNav?: MonthNav; // Só passado na visão mensal — navegação de mês mora aqui pra liberar altura nas células
+  // Navegação do período: mora aqui (e não numa barra própria de cada visão)
+  // pra liberar altura pro calendário e manter mês e semana iguais.
+  periodNav?: PeriodNav;
+  // Controles extras da visão, entre as salas e a navegação (ex.: na
+  // semanal, "Seg–Sex" e o intervalo de horas)
+  tools?: ReactNode;
 };
 
-export default function RoomLegend({ selectedRoom, onToggle, monthNav }: RoomLegendProps) {
+export default function RoomLegend({ selectedRoom, onToggle, periodNav, tools }: RoomLegendProps) {
   return (
     <div className="room-legend">
       <div className="room-legend-rooms">
@@ -76,12 +86,14 @@ export default function RoomLegend({ selectedRoom, onToggle, monthNav }: RoomLeg
         })}
       </div>
 
-      {monthNav && (
+      {tools}
+
+      {periodNav && (
         <div className="room-legend-month-nav">
           <button
             type="button"
-            onClick={monthNav.onPrev}
-            aria-label="Mês anterior"
+            onClick={periodNav.onPrev}
+            aria-label={periodNav.prevAriaLabel}
           >
             ◀
           </button>
@@ -94,23 +106,23 @@ export default function RoomLegend({ selectedRoom, onToggle, monthNav }: RoomLeg
           <button
             type="button"
             className="room-legend-month-label"
-            onClick={monthNav.onToday}
-            aria-label="Ir para o mês atual"
+            onClick={periodNav.onToday}
+            aria-label={periodNav.todayAriaLabel}
           >
-            <span className="room-legend-month-label-full">{monthNav.label}</span>
-            <span className="room-legend-month-label-short">{monthNav.shortLabel}</span>
+            <span className="room-legend-month-label-full">{periodNav.label}</span>
+            <span className="room-legend-month-label-short">{periodNav.shortLabel}</span>
           </button>
           <button
             type="button"
-            onClick={monthNav.onNext}
-            aria-label="Próximo mês"
+            onClick={periodNav.onNext}
+            aria-label={periodNav.nextAriaLabel}
           >
             ▶
           </button>
           <button
             type="button"
             className="room-legend-today"
-            onClick={monthNav.onToday}
+            onClick={periodNav.onToday}
           >
             Hoje
           </button>

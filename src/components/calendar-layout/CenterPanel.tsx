@@ -3,7 +3,7 @@
 import { useState } from "react";
 import MonthlyCalendar from "@/components/MonthlyView";
 import MonthlyAgendaList from "@/components/MonthlyAgendaList";
-import WeeklyCalendar from "@/components/WeeklyView";
+import WeeklyView from "@/components/WeeklyView";
 import RoomLegend from "@/components/RoomLegend";
 import { MeetingResponse } from "@/models/Meetings";
 
@@ -29,6 +29,7 @@ type Props = {
   selectedRoom: string | null;
   onRoomToggle: (room: string) => void;
   selectedDate?: string;
+  onSlotClick?: (date: string, timeStart: string) => void; // horário livre clicado na semanal
 };
 
 /**
@@ -45,6 +46,7 @@ export default function CenterPanel({
   selectedRoom,
   onRoomToggle,
   selectedDate,
+  onSlotClick,
 }: Props) {
   // 🔹 Mês exibido no calendário mensal — mora aqui pra poder ser controlado
   // pela navegação que agora vive na barra da legenda.
@@ -78,24 +80,28 @@ export default function CenterPanel({
     currentDate.getFullYear()
   ).slice(-2)}`; // "Nov/25"
 
-  // 🔹 A legenda de salas fica fixa acima do calendário, nas duas visões
+  // 🔹 A legenda de salas fica fixa acima do calendário, nas duas visões.
+  // Na mensal ela é montada aqui (o mês mora neste componente); na semanal,
+  // o próprio WeeklyView a monta com a navegação da semana e os controles
+  // dele ("Seg–Sex", intervalo de horas), que dependem do estado de lá.
   return (
     <>
-      <RoomLegend
-        selectedRoom={selectedRoom}
-        onToggle={onRoomToggle}
-        monthNav={
-          view === "monthly"
-            ? {
-                label: formattedMonth,
-                shortLabel: formattedMonthShort,
-                onPrev: handlePrevMonth,
-                onNext: handleNextMonth,
-                onToday: handleGoToToday,
-              }
-            : undefined
-        }
-      />
+      {view === "monthly" && (
+        <RoomLegend
+          selectedRoom={selectedRoom}
+          onToggle={onRoomToggle}
+          periodNav={{
+            label: formattedMonth,
+            shortLabel: formattedMonthShort,
+            onPrev: handlePrevMonth,
+            onNext: handleNextMonth,
+            onToday: handleGoToToday,
+            prevAriaLabel: "Mês anterior",
+            nextAriaLabel: "Próximo mês",
+            todayAriaLabel: "Ir para o mês atual",
+          }}
+        />
+      )}
 
       {/* 🔹 Se a view for "monthly", renderiza o calendário mensal.
           Os dois formatos abaixo (grade e agenda) ficam sempre montados —
@@ -124,10 +130,13 @@ export default function CenterPanel({
           </div>
         </>
       ) : (
-        <WeeklyCalendar
+        <WeeklyView
           meetings={meetings}     // Mesmo props, mas agora para o calendário semanal
           onDayClick={onDayClick}
           selectedRoom={selectedRoom}
+          onRoomToggle={onRoomToggle}
+          selectedDate={selectedDate}
+          onSlotClick={onSlotClick}
         />
       )}
     </>

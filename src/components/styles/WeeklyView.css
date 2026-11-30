@@ -2,8 +2,8 @@
    🔹 CONTÊINER PRINCIPAL DA AGENDA SEMANAL
    =========================================================== */
 .weekly-calendar2v {
-  font-family: Arial, sans-serif;
-  background: linear-gradient(to right, #E3E3E3, #F1F1F2);
+  font-family: inherit;
+  background: #fff;
   color: #000;
   border: 1px solid #ccc;
   border-radius: 6px;
@@ -18,40 +18,60 @@
 }
 
 /* ===========================================================
-   🔸 SEÇÃO SUPERIOR DE CONTROLE (NAVEGAÇÃO E FILTRO DE HORAS)
+   🔸 CONTROLES DA SEMANAL — ficam na barra da legenda (RoomLegend "tools"),
+   entre as salas e a navegação da semana. Até 30/11/2026 havia uma barra
+   própria, com botões azuis "← Semana Anterior / Próxima Semana →".
    =========================================================== */
-.calendar-controls2v {
+.week-tools {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  padding: 10px;
-  background: #dcdcdc;
-  border-bottom: 1px solid #bbb;
-  flex-shrink: 0; /* 🔹 Mantém fixo no topo */
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
-/* 🔹 Botões de navegação semanal */
-.calendar-buttons button {
-  background: #007bff;
-  color: #fff;
-  border: none;
-  border-radius: 4px;
-  padding: 6px 10px;
+/* "Seg–Sex | Semana" */
+.week-days-toggle {
+  display: inline-flex;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.week-days-toggle button {
+  font: inherit;
+  font-size: 12px;
+  border: 0;
+  background: #fff;
+  color: #333;
+  padding: 3px 10px;
   cursor: pointer;
-  margin-right: 4px;
-  transition: background 0.2s;
 }
 
-.calendar-buttons button:hover {
-  background: #0056b3;
+.week-days-toggle button + button {
+  border-left: 1px solid #ccc;
 }
 
-/* 🔹 Filtros de hora de início/fim */
+.week-days-toggle button[aria-pressed="true"] {
+  background: #343a40;
+  color: #fff;
+  font-weight: 600;
+}
+
+/* 🔹 Intervalo de horas (início – fim) */
 .calendar-hour-range {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 0.9rem;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.calendar-hour-range select {
+  font: inherit;
+  font-size: 12px;
+  padding: 2px 4px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  background: #fff;
 }
 
 /* Aviso de que a grade foi ampliada para caber reuniões fora do intervalo */
@@ -69,8 +89,8 @@
    =========================================================== */
 .calendar-header2v {
   display: grid;
-  grid-template-columns: 80px repeat(7, minmax(120px, 1fr)); /* ✅ Colunas flexíveis, com piso mínimo */
-  background: #bbbbbb;
+  grid-template-columns: 80px repeat(var(--week-days, 7), minmax(120px, 1fr)); /* ✅ Colunas flexíveis, com piso mínimo */
+  background: #f1f3f5;
   font-weight: bold;
   text-align: center;
   border-bottom: 1px solid #ccc;
@@ -84,6 +104,15 @@
   box-sizing: border-box;
 }
 
+/* 🔹 Dia selecionado na agenda (painel da direita): sublinhado azul */
+.calendar-day-col2v {
+  cursor: pointer;
+}
+
+.calendar-day-col2v.selected {
+  box-shadow: inset 0 -3px 0 #1d4ed8;
+}
+
 /* 🔹 Destaque da coluna do dia atual: fundo azul-claro e uma faixa no topo
    (antes era uma borda de 2px, repetida em cada célula do dia) */
 .calendar-day-col2v.today {
@@ -92,239 +121,233 @@
   box-shadow: inset 0 3px 0 #1d4ed8;
 }
 
+.calendar-day-col2v.today.selected {
+  box-shadow: inset 0 3px 0 #1d4ed8, inset 0 -3px 0 #1d4ed8;
+}
+
 /* ===========================================================
-   🔸 CORPO PRINCIPAL (GRADE DE HORÁRIOS)
+   🔸 CORPO PRINCIPAL — colunas de dia com reuniões em blocos
+   Desde 30/11/2026: cada reunião é um bloco do início ao fim, posicionado
+   pelo horário (ver layoutDay em WeeklyView.tsx). Antes era uma grade de
+   células de meia hora, com o título repetido em cada uma e a cor da
+   célula indicando a sala (getCellRoomClass, removido).
    =========================================================== */
+
+/* Header e corpo rolam juntos na horizontal; só o corpo rola na vertical */
+.calendar-grid2v {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow-x: auto;
+}
+
+/* O cabeçalho reserva o espaço da barra de rolagem do corpo, senão as
+   colunas dos dias ficam desalinhadas por ~15px */
+.calendar-header2v {
+  overflow-y: hidden;
+  scrollbar-gutter: stable;
+}
+
 .calendar-body2v {
-  flex-grow: 1;
-  min-height: 0;      /* 🔹 Sem isso o flex item não encolhe abaixo do conteúdo */
-  overflow-y: auto;  /* ✅ Rolagem vertical interna */
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   overflow-x: hidden;
+  scrollbar-gutter: stable;
   background: #fff;
 }
 
-/* 🔹 Cada linha representa um horário */
-.calendar-row2v {
+.week-columns {
   display: grid;
-  grid-template-columns: 80px repeat(7, minmax(120px, 1fr)); /* ✅ Acompanha o cabeçalho */
-  border-bottom: 1px solid #eee;
-  min-height: 60px;
+  grid-template-columns: 80px repeat(var(--week-days, 7), minmax(120px, 1fr));
+  padding: 8px 0; /* folga pro rótulo da primeira/última hora não cortar */
 }
 
-/* 🔹 Coluna fixa com os horários (lado esquerdo) */
+/* 🔹 Coluna fixa com os horários (lado esquerdo) — usada também no canto
+   vazio do cabeçalho */
 .calendar-time-col2v {
   background: #f5f5f5;
   border-right: 1px solid #ccc;
-  text-align: right;
-  padding: 4px;
-  font-size: 14px;
-  font-weight: bold;
   box-sizing: border-box;
 }
 
-/* ===========================================================
-   🔸 CÉLULAS DA GRADE DE HORÁRIOS
-   =========================================================== */
-.calendar-cell2v {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center; /* 🔹 Centraliza vertical/horizontalmente */
-  border-left: 1px solid #eee;
-  border-bottom: 1px solid #eee;
-  background: #fff;
-  font-size: 12px;
+.week-time-col {
   position: relative;
-  transition: background 0.2s, border 0.2s;
-  flex-wrap: wrap; /* 🔹 Permite empilhar múltiplos títulos */
+  border-right: 1px solid #ccc;
+  background: #fafafa;
+}
+
+.week-time-label {
+  position: absolute;
+  right: 8px;
+  transform: translateY(-50%);
+  font-size: 12px;
+  font-weight: 700;
+  color: #374151;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.week-time-label.half {
+  font-size: 10.5px;
+  font-weight: 400;
+  color: #9ca3af;
+}
+
+/* 🔹 Coluna de um dia. As linhas de hora (forte) e de meia hora (fraca) são
+   desenhadas no fundo, com a altura da meia hora vinda de --slot-height. */
+.week-day-col {
+  position: relative;
+  border-left: 1px solid #e5e7eb;
+  cursor: pointer;
+  background-image:
+    repeating-linear-gradient(
+      to bottom,
+      #e5e7eb 0,
+      #e5e7eb 1px,
+      transparent 1px,
+      transparent calc(var(--slot-height) * 2)
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      #f3f4f6 0,
+      #f3f4f6 1px,
+      transparent 1px,
+      transparent var(--slot-height)
+    );
+}
+
+/* "+ 14:00" no horário livre sob o mouse — clique abre o agendamento */
+.week-slot-hover {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  z-index: 1;
   box-sizing: border-box;
-
-  /* ✅ Se o conteúdo exceder, cria rolagem interna */
-  overflow-y: auto;
-  overflow-x: hidden;
-}
-
-/* ===========================================================
-   🔸 CORES POR SALA
-   =========================================================== */
-
-/* 🔴 Sala APOIO */
-.apoio-room {
-  background-color: #fca5a5;
-  border: 1px solid #dc2626;
-  color: #fff;
-}
-
-/* 🔵 Sala CIEGES */
-.cieges-room {
-  background-color: #93c5fd;
-  border: 1px solid #2563eb;
-  color: #fff;
-}
-
-/* 🟢 Sala WEB (teal) */
-.web-room {
-  background-color: #5eead4;
-  border: 1px solid #0d9488;
-  color: #fff;
-}
-
-/* 🟠 Só reuniões ONLINE no horário (junto com sala física, a sala prevalece —
-   ver getCellRoomClass em utils/roomStyles.ts) */
-.online-room {
-  background-color: #fcd34d;
-  border: 1px solid #d97706;
-  color: #fff;
-}
-
-/* 🔷 Sala MISTA (mais de uma sala no mesmo horário, combinação não mapeada) */
-.mixed-room {
-  background: linear-gradient(90deg, #fca5a5 50%, #93c5fd 50%);
-  border: 1px solid #2563eb;
-  color: #fff;
-}
-
-/* 🔴🔵 APOIO + CIEGES */
-.mixed-apoio-cieges {
-  background: linear-gradient(90deg, #fca5a5 50%, #93c5fd 50%);
-  border: 1px solid #2563eb;
-  color: #fff;
-}
-
-/* 🔴🟢 APOIO + SALA WEB */
-.mixed-apoio-web {
-  background: linear-gradient(90deg, #fca5a5 50%, #5eead4 50%);
-  border: 1px solid #0d9488;
-  color: #fff;
-}
-
-/* 🔵🟢 CIEGES + SALA WEB */
-.mixed-cieges-web {
-  background: linear-gradient(90deg, #93c5fd 50%, #5eead4 50%);
-  border: 1px solid #2563eb;
-  color: #fff;
-}
-
-/* 🔴🔵🟢 APOIO + CIEGES + SALA WEB */
-.mixed-all {
-  background: linear-gradient(
-    90deg,
-    #fca5a5 33.33%,
-    #93c5fd 33.33%,
-    #93c5fd 66.66%,
-    #5eead4 66.66%
-  );
-  border: 1px solid #333;
-  color: #fff;
-}
-
-/* 🔹 Coluna de hoje: célula livre levemente azul (a ocupada mantém a cor da sala) */
-.calendar-cell2v.today.empty {
-  background-color: #f0f5ff;
-}
-
-/* 🔹 Horário que já terminou. Vem depois do "today" de propósito: na coluna
-   de hoje, o que passou fica cinza e o que vem pela frente fica azul — a
-   divisa entre os dois marca a hora atual. */
-.calendar-cell2v.past.empty {
-  background-color: #f4f4f5;
-}
-
-.calendar-cell2v.past:not(.empty) {
-  opacity: 0.5;
-}
-
-/* ===========================================================
-   🔸 TÍTULOS DAS REUNIÕES DENTRO DAS CÉLULAS
-   =========================================================== */
-/* Texto escuro sobre fundo quase branco, com a cor da sala na faixa lateral
-   e no selo. Antes era branco sobre pastel escurecido (contraste ~3:1). */
-.meeting-title {
-  display: flex;
-  align-items: center;
-  gap: 4px;
+  border: 1.5px dashed #1d4ed8;
+  border-radius: 5px;
+  background: rgba(29, 78, 216, 0.06);
+  color: #1d4ed8;
   font-size: 11px;
   font-weight: 600;
-  text-align: left;
-  color: #111827;
-  margin: 2px 0;
-  padding: 2px 4px;
-  border-radius: 4px;
-  border-left: 3px solid #6f42c1; /* cor da sala vem inline */
-  background-color: rgba(255, 255, 255, 0.9);
-  width: 95%;
+  padding: 2px 6px;
+  pointer-events: none;
+}
+
+/* Hoje: azul-claro (o que já passou recebe o cinza de .week-past-shade) */
+.week-day-col.today {
+  background-color: #f5f8ff;
+}
+
+/* Dias que já passaram */
+.week-day-col.past-day {
+  background-color: #f6f6f7;
+}
+
+.week-past-shade {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  background: rgba(120, 120, 130, 0.08);
+  pointer-events: none;
+}
+
+/* Linha da hora atual, só na coluna de hoje */
+.week-now-line {
+  position: absolute;
+  left: -1px;
+  right: 0;
+  border-top: 2px solid #e11d48;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.week-now-line::before {
+  content: "";
+  position: absolute;
+  left: -5px;
+  top: -6px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #e11d48;
+}
+
+/* ===========================================================
+   🔸 BLOCO DE REUNIÃO
+   Cor da sala na faixa lateral e no selo (inline); fundo = tom claro da
+   sala sobre branco (inline); texto escuro.
+   =========================================================== */
+.week-block {
+  position: absolute;
+  z-index: 2;
   box-sizing: border-box;
-  line-height: 1.2;
+  border-radius: 6px;
+  border-left: 4px solid #6f42c1;
+  padding: 3px 6px;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.25;
+  color: #111827;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  transition: opacity 0.15s, box-shadow 0.15s;
+}
+
+.week-block:hover {
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+  z-index: 4;
 }
 
 /* Reunião online: contorno tracejado — não ocupa sala */
-.meeting-title--online {
+.week-block.online {
   border-top: 1px dashed #d97706;
   border-right: 1px dashed #d97706;
   border-bottom: 1px dashed #d97706;
 }
 
+/* Já terminou */
+.week-block.past {
+  opacity: 0.5;
+}
+
+/* Filtro da legenda ativo e o bloco é de outra sala */
+.week-block.dimmed {
+  opacity: 0.2;
+}
+
+.week-block-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+}
+
 /* Selo com a inicial da sala (A, C, W, @) — cor vem inline */
-.meeting-title-badge {
+.week-block-badge {
   flex: none;
-  width: 14px;
-  height: 14px;
+  width: 15px;
+  height: 15px;
+  margin-top: 1px;
   border-radius: 50%;
   color: #fff;
-  font-size: 8.5px;
+  font-size: 9px;
   font-weight: 700;
   display: grid;
   place-items: center;
 }
 
-/* ✅ Permite quebra automática de linha */
-.meeting-title-text {
+.week-block-title {
   min-width: 0;
-  white-space: normal;
+  font-weight: 600;
   overflow-wrap: break-word;
 }
 
-/* ===========================================================
-   🔸 EFEITO DE DESTAQUE AO PASSAR O MOUSE
-   =========================================================== */
-/* Só a célula livre fica cinza. Na ocupada, o cinza vencia a cor da sala
-   (.calendar-cell2v:hover é mais específico que .apoio-room etc.) e apagava
-   a informação de qual sala está ali — então ela ganha só um contorno. */
-.calendar-cell2v {
-  cursor: pointer;
-}
-
-.calendar-cell2v.empty:hover {
-  background-color: #f3f3f3;
-}
-
-.calendar-cell2v:not(.empty):hover {
-  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.35);
-}
-
-/* ===========================================================
-   🔸 ROLAGEM PERSONALIZADA INTERNA (BARRA SCROLL)
-   =========================================================== */
-.calendar-cell2v::-webkit-scrollbar {
-  width: 6px;
-}
-
-.calendar-cell2v::-webkit-scrollbar-track {
-  background: #f1f1f1;
-}
-
-.calendar-cell2v::-webkit-scrollbar-thumb {
-  background: #aaa;
-  border-radius: 4px;
-}
-
-.calendar-cell2v::-webkit-scrollbar-thumb:hover {
-  background: #888;
-}
-
-/* ===========================================================
-   🔸 AJUSTE DE ROLAGEM HORIZONTAL PARA TELAS PEQUENAS
-   =========================================================== */
-.calendar-grid2v {
-  overflow-x: auto;
+.week-block-time {
+  display: block;
+  margin-top: 1px;
+  padding-left: 20px;
+  font-size: 11px;
+  color: #4b5563;
+  font-variant-numeric: tabular-nums;
 }

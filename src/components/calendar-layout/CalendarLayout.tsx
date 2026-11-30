@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import FloatingMessage from "@/components/FloatingMessage"; // Componente para exibir mensagens flutuantes
 import "./CalendarLayout.css"; // Estilos específicos do layout do calendário
 
 /**
