@@ -86,6 +86,11 @@ O hook depende só de "está logado ou não" (`signedIn`), não do token: renova
   - A escolha fica salva em `agenda_ssd_week_hours`.
   - Se alguma reunião da semana começa antes ou termina depois do intervalo, a grade se amplia para mostrá-la, com o aviso "ampliado: HH:mm–HH:mm".
   - No hover, só a célula livre fica cinza. A ocupada ganha um contorno e mantém a cor da sala.
+- `WeeklyView`, leitura (desde 30/11/2026):
+  - Cada título leva um selo com a inicial e a cor da sala (`getRoomInitial`/`getRoomColor`), sobre fundo quase branco com texto escuro. Numa célula com duas salas, isso diz qual título é de qual.
+  - A reunião online tem contorno tracejado (`.meeting-title--online`).
+  - Hoje: a coluna fica azul-clara, com uma faixa no cabeçalho. As bordas de 2px em cada célula saíram.
+  - Horário já terminado (`.past`): a célula livre fica cinza e a ocupada a 50%. O relógio da grade atualiza a cada minuto, então na coluna de hoje a divisa entre cinza e azul marca a hora atual.
 
 ### Reunião online (desde 27/11/2026)
 

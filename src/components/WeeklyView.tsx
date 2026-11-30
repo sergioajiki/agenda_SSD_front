@@ -9,10 +9,14 @@ import {
   startOfWeek,
   formatBR,
   ymd,
-  todayYmd,
   generateHours
 } from "@/utils/dateUtils";
-import { getCellRoomClass } from "@/utils/roomStyles";
+import {
+  getCellRoomClass,
+  getRoomColor,
+  getRoomInitial,
+  isOnlineMeeting,
+} from "@/utils/roomStyles";
 
 import "./styles/WeeklyView.css";
 
@@ -27,6 +31,18 @@ function floorToHalfHour(hhmm: string): string {
   const [h, m] = hhmm.slice(0, 5).split(":").map(Number);
   return `${String(h).padStart(2, "0")}:${m < 30 ? "00" : "30"}`;
 }
+
+/** Fim da meia hora que começa em "HH:mm" (ex.: "09:30" → "10:00"; "23:30" → "24:00"). */
+function halfHourEnd(hhmm: string): string {
+  const [h, m] = hhmm.split(":").map(Number);
+  const minutes = h * 60 + m + 30;
+  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+}
+
+// Relógio da grade: decide a coluna de "hoje" e quais horários já passaram.
+// Um minuto basta — e também vira o dia sozinho se a página ficar aberta
+// depois da meia-noite.
+const CLOCK_TICK_MS = 60_000;
 
 /** Último horário de meia hora ocupado por uma reunião que termina em "HH:mm". */
 function lastSlotBefore(timeEnd: string): string {
@@ -58,8 +74,14 @@ export default function WeeklyView({
   const [startHour, setStartHour] = useState(DEFAULT_START_HOUR);
   const [endHour, setEndHour] = useState(DEFAULT_END_HOUR);
 
-  /** 🔹 Dia atual em YYYY-MM-DD para comparações rápidas */
-  const today = todayYmd();
+  /** 🔹 Agora (atualizado a cada minuto): dia de hoje e horário atual */
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const interval = setInterval(() => setNow(new Date()), CLOCK_TICK_MS);
+    return () => clearInterval(interval);
+  }, []);
+  const today = ymd(now);
+  const nowHHmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
 
   /** 🔹 Gera a lista de horários (00:00 → 23:30) apenas uma vez */
   const allHours = useMemo(() => generateHours(), []);
@@ -250,6 +272,12 @@ export default function WeeklyView({
 
                 if (dateStr === today) cellClass += " today";
 
+                // 🔹 Horário que já terminou: fica apagado, como na TV
+                const isPast =
+                  dateStr < today ||
+                  (dateStr === today && halfHourEnd(time) <= nowHHmm);
+                if (isPast) cellClass += " past";
+
                 // 🔹 Só os títulos exibidos respeitam o filtro de sala
                 const visibleCellMeetings = selectedRoom
                   ? cellMeetings.filter((m) => m.meetingRoom === selectedRoom)
@@ -262,11 +290,30 @@ export default function WeeklyView({
                     onClick={() => onDayClick?.(dateStr)}
                   >
                     {/* Exibe o título das reuniões */}
-                    {visibleCellMeetings.map((m) => (
-                      <div key={m.id} className="meeting-title">
-                        {m.title}
-                      </div>
-                    ))}
+                    {/* Selo com a inicial e a cor da sala em cada título: numa
+                        célula com duas salas, diz qual título é de qual; a
+                        online (que não muda a cor da célula quando divide o
+                        horário com uma sala) ganha contorno tracejado. */}
+                    {visibleCellMeetings.map((m) => {
+                      const roomColor = getRoomColor(m.meetingRoom);
+                      return (
+                        <div
+                          key={m.id}
+                          className={`meeting-title${isOnlineMeeting(m.meetingRoom) ? " meeting-title--online" : ""}`}
+                          style={{ borderLeftColor: roomColor }}
+                          title={`${m.title} · ${m.meetingRoom} · ${m.timeStart}–${m.timeEnd}`}
+                        >
+                          <span
+                            className="meeting-title-badge"
+                            style={{ backgroundColor: roomColor }}
+                            aria-label={m.meetingRoom}
+                          >
+                            {getRoomInitial(m.meetingRoom)}
+                          </span>
+                          <span className="meeting-title-text">{m.title}</span>
+                        </div>
+                      );
+                    })}
                   </div>
                 );
               })}

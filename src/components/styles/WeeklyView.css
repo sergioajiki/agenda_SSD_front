@@ -84,10 +84,12 @@
   box-sizing: border-box;
 }
 
-/* 🔹 Destaque da coluna do dia atual */
+/* 🔹 Destaque da coluna do dia atual: fundo azul-claro e uma faixa no topo
+   (antes era uma borda de 2px, repetida em cada célula do dia) */
 .calendar-day-col2v.today {
-  border: 2px solid #007bff !important;
   background-color: #eaf3ff;
+  color: #1d4ed8;
+  box-shadow: inset 0 3px 0 #1d4ed8;
 }
 
 /* ===========================================================
@@ -216,30 +218,70 @@
   color: #fff;
 }
 
-/* 🔹 Destaque da célula do dia atual */
-.calendar-cell2v.today {
-  border: 2px solid #007bff;
+/* 🔹 Coluna de hoje: célula livre levemente azul (a ocupada mantém a cor da sala) */
+.calendar-cell2v.today.empty {
+  background-color: #f0f5ff;
+}
+
+/* 🔹 Horário que já terminou. Vem depois do "today" de propósito: na coluna
+   de hoje, o que passou fica cinza e o que vem pela frente fica azul — a
+   divisa entre os dois marca a hora atual. */
+.calendar-cell2v.past.empty {
+  background-color: #f4f4f5;
+}
+
+.calendar-cell2v.past:not(.empty) {
+  opacity: 0.5;
 }
 
 /* ===========================================================
    🔸 TÍTULOS DAS REUNIÕES DENTRO DAS CÉLULAS
    =========================================================== */
+/* Texto escuro sobre fundo quase branco, com a cor da sala na faixa lateral
+   e no selo. Antes era branco sobre pastel escurecido (contraste ~3:1). */
 .meeting-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   font-size: 11px;
-  font-weight: bold;
-  text-align: center;
+  font-weight: 600;
+  text-align: left;
+  color: #111827;
   margin: 2px 0;
   padding: 2px 4px;
   border-radius: 4px;
-  background-color: rgba(0, 0, 0, 0.2);
+  border-left: 3px solid #6f42c1; /* cor da sala vem inline */
+  background-color: rgba(255, 255, 255, 0.9);
   width: 95%;
-  
-  /* ✅ Permite quebra automática de linha */
-  white-space: normal;       
-  word-wrap: break-word;
-  overflow-wrap: break-word;
-  text-overflow: unset;
+  box-sizing: border-box;
   line-height: 1.2;
+}
+
+/* Reunião online: contorno tracejado — não ocupa sala */
+.meeting-title--online {
+  border-top: 1px dashed #d97706;
+  border-right: 1px dashed #d97706;
+  border-bottom: 1px dashed #d97706;
+}
+
+/* Selo com a inicial da sala (A, C, W, @) — cor vem inline */
+.meeting-title-badge {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 8.5px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+
+/* ✅ Permite quebra automática de linha */
+.meeting-title-text {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 
 /* ===========================================================
