@@ -396,61 +396,113 @@ export default function WeeklyView({
     }
   };
 
+  /**
+   * 🔹 Painel de exibição (engrenagem no fim da barra): "Seg–Sex | Semana" e o
+   * intervalo de horas. São ajustes que quase nunca mudam — ficam guardados
+   * atrás de um ícone pra não competir com a navegação da semana, que se usa
+   * o tempo todo. Fecha ao clicar fora ou com Esc.
+   */
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const settingsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!settingsOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (!settingsRef.current?.contains(e.target as Node)) setSettingsOpen(false);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSettingsOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [settingsOpen]);
+
+  // O ícone não mostra o que está valendo — a dica ao passar o mouse mostra
+  const settingsSummary = `Exibição: ${weekdaysOnly ? "Seg–Sex" : "Semana inteira"} · ${startHour}–${endHour}${
+    rangeExpanded ? ` (ampliado para ${displayedHours[0]}–${displayedHours[displayedHours.length - 1]})` : ""
+  }`;
+
   const weekTools = (
-    <div className="week-tools">
-      <div className="week-days-toggle" role="group" aria-label="Dias exibidos">
-        <button
-          type="button"
-          aria-pressed={weekdaysOnly}
-          onClick={() => handleWeekdaysChange(true)}
-          title={
-            weekdaysOnly && weekendHasMeetings
-              ? "Sábado/domingo aparecem porque têm reunião marcada nesta semana"
-              : "Esconder sábado e domingo"
-          }
-        >
-          Seg–Sex
-        </button>
-        <button
-          type="button"
-          aria-pressed={!weekdaysOnly}
-          onClick={() => handleWeekdaysChange(false)}
-        >
-          Semana
-        </button>
-      </div>
+    <div className="week-settings" ref={settingsRef}>
+      <button
+        type="button"
+        className="week-settings-btn"
+        onClick={() => setSettingsOpen((open) => !open)}
+        aria-expanded={settingsOpen}
+        aria-haspopup="dialog"
+        aria-label="Exibição da semana"
+        title={settingsSummary}
+      >
+        <span aria-hidden="true">⚙</span>
+        {/* Ponto âmbar: a grade foi ampliada além do intervalo escolhido */}
+        {rangeExpanded && <span className="week-settings-flag" aria-hidden="true" />}
+      </button>
 
-      {/* 🔹 Intervalo de horas exibido */}
-      <div className="calendar-hour-range">
-        <select
-          value={startHour}
-          onChange={(e) => handleStartChange(e.target.value)}
-          aria-label="Início do intervalo de horas"
-        >
-          {allHours.map((h) => (
-            <option key={h}>{h}</option>
-          ))}
-        </select>
-        <span aria-hidden="true">–</span>
-        <select
-          value={endHour}
-          onChange={(e) => handleEndChange(e.target.value)}
-          aria-label="Fim do intervalo de horas"
-        >
-          {allHours.map((h) => (
-            <option key={h}>{h}</option>
-          ))}
-        </select>
+      {settingsOpen && (
+        <div className="week-settings-panel" role="dialog" aria-label="Exibição da semana">
+          <div className="week-settings-row">
+            <span className="week-settings-label">Dias</span>
+            <div className="week-days-toggle" role="group" aria-label="Dias exibidos">
+              <button
+                type="button"
+                aria-pressed={weekdaysOnly}
+                onClick={() => handleWeekdaysChange(true)}
+                title={
+                  weekdaysOnly && weekendHasMeetings
+                    ? "Sábado/domingo aparecem porque têm reunião marcada nesta semana"
+                    : "Esconder sábado e domingo"
+                }
+              >
+                Seg–Sex
+              </button>
+              <button
+                type="button"
+                aria-pressed={!weekdaysOnly}
+                onClick={() => handleWeekdaysChange(false)}
+              >
+                Semana
+              </button>
+            </div>
+          </div>
 
-        {rangeExpanded && (
-          <span
-            className="calendar-hour-range-note"
-            title="Há reuniões nesta semana fora do intervalo escolhido"
-          >
-            ampliado: {displayedHours[0]}–{displayedHours[displayedHours.length - 1]}
-          </span>
-        )}
-      </div>
+          {/* 🔹 Intervalo de horas exibido */}
+          <div className="week-settings-row">
+            <span className="week-settings-label">Horário exibido</span>
+            <div className="calendar-hour-range">
+              <select
+                value={startHour}
+                onChange={(e) => handleStartChange(e.target.value)}
+                aria-label="Início do intervalo de horas"
+              >
+                {allHours.map((h) => (
+                  <option key={h}>{h}</option>
+                ))}
+              </select>
+              <span aria-hidden="true">–</span>
+              <select
+                value={endHour}
+                onChange={(e) => handleEndChange(e.target.value)}
+                aria-label="Fim do intervalo de horas"
+              >
+                {allHours.map((h) => (
+                  <option key={h}>{h}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {rangeExpanded && (
+            <p className="calendar-hour-range-note">
+              A grade foi ampliada para {displayedHours[0]}–
+              {displayedHours[displayedHours.length - 1]} porque há reunião nesta
+              semana fora do horário escolhido.
+            </p>
+          )}
+        </div>
+      )}
     </div>
   );
 

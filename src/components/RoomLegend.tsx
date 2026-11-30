@@ -46,8 +46,8 @@ type RoomLegendProps = {
   // Navegação do período: mora aqui (e não numa barra própria de cada visão)
   // pra liberar altura pro calendário e manter mês e semana iguais.
   periodNav?: PeriodNav;
-  // Controles extras da visão, entre as salas e a navegação (ex.: na
-  // semanal, "Seg–Sex" e o intervalo de horas)
+  // Controles extras da visão, no fim da barra, depois da navegação (ex.: na
+  // semanal, a engrenagem com "Seg–Sex" e o intervalo de horas)
   tools?: ReactNode;
 };
 
@@ -86,48 +86,50 @@ export default function RoomLegend({ selectedRoom, onToggle, periodNav, tools }:
         })}
       </div>
 
-      {tools}
-
-      {periodNav && (
-        <div className="room-legend-month-nav">
-          <button
-            type="button"
-            onClick={periodNav.onPrev}
-            aria-label={periodNav.prevAriaLabel}
-          >
-            ◀
-          </button>
-          {/* No celular o rótulo do mês também leva pro mês atual — some o
-              botão "Hoje" separado (ver CSS) e o rótulo assume a função,
-              já que espaço é curto ali. No desktop o botão dedicado abaixo
-              continua a forma principal de fazer isso; clicar no rótulo
-              funciona nos dois tamanhos, só não é destacado visualmente
-              como clicável fora do celular. */}
-          <button
-            type="button"
-            className="room-legend-month-label"
-            onClick={periodNav.onToday}
-            aria-label={periodNav.todayAriaLabel}
-          >
-            <span className="room-legend-month-label-full">{periodNav.label}</span>
-            <span className="room-legend-month-label-short">{periodNav.shortLabel}</span>
-          </button>
-          <button
-            type="button"
-            onClick={periodNav.onNext}
-            aria-label={periodNav.nextAriaLabel}
-          >
-            ▶
-          </button>
-          <button
-            type="button"
-            className="room-legend-today"
-            onClick={periodNav.onToday}
-          >
-            Hoje
-          </button>
-        </div>
-      )}
+      {/* Grupo da direita: navegação do período e, no fim, os ajustes da visão */}
+      <div className="room-legend-right">
+        {periodNav && (
+          <div className="room-legend-month-nav">
+            <button
+              type="button"
+              onClick={periodNav.onPrev}
+              aria-label={periodNav.prevAriaLabel}
+            >
+              ◀
+            </button>
+            {/* No celular o rótulo do mês também leva pro mês atual — some o
+                botão "Hoje" separado (ver CSS) e o rótulo assume a função,
+                já que espaço é curto ali. No desktop o botão dedicado abaixo
+                continua a forma principal de fazer isso; clicar no rótulo
+                funciona nos dois tamanhos, só não é destacado visualmente
+                como clicável fora do celular. */}
+            <button
+              type="button"
+              className="room-legend-month-label"
+              onClick={periodNav.onToday}
+              aria-label={periodNav.todayAriaLabel}
+            >
+              <span className="room-legend-month-label-full">{periodNav.label}</span>
+              <span className="room-legend-month-label-short">{periodNav.shortLabel}</span>
+            </button>
+            <button
+              type="button"
+              onClick={periodNav.onNext}
+              aria-label={periodNav.nextAriaLabel}
+            >
+              ▶
+            </button>
+            <button
+              type="button"
+              className="room-legend-today"
+              onClick={periodNav.onToday}
+            >
+              Hoje
+            </button>
+          </div>
+        )}
+        {tools}
+      </div>
     </div>
   );
 }

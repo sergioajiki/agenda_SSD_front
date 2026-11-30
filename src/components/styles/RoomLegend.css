@@ -23,6 +23,16 @@
   flex-wrap: wrap;
 }
 
+/* Grupo da direita da barra: navegação do período + ajustes da visão
+   (engrenagem da semanal). Não quebra por dentro — a barra inteira é que
+   pode quebrar, só em telas estreitas. */
+.room-legend-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: nowrap;
+}
+
 /* Navegação de mês — só aparece na visão mensal */
 .room-legend-month-nav {
   display: flex;

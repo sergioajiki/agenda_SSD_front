@@ -87,7 +87,7 @@ O hook depende só de "está logado ou não" (`signedIn`), não do token: renova
   - Se alguma reunião da semana começa antes ou termina depois do intervalo, a grade se amplia para mostrá-la, com o aviso "ampliado: HH:mm–HH:mm".
 - `WeeklyView`, barra e semana (desde 30/11/2026):
   - Não tem mais barra própria. A navegação ‹ › Hoje fica no `RoomLegend`, por `periodNav`: o mesmo componente da navegação do mês, com rótulo "29 nov – 5 dez 2026" ("29/11–5/12" no celular).
-  - "Seg–Sex | Semana" e o intervalo de horas entram na mesma barra, pela prop `tools`.
+  - Barra em uma linha: salas à esquerda e, à direita (`.room-legend-right`), a navegação seguida dos ajustes da visão (prop `tools`). Na semanal, os ajustes ficam atrás de uma engrenagem ⚙ (`.week-settings`), que abre um painel com "Seg–Sex | Semana" e o horário exibido. O painel fecha ao clicar fora ou com Esc. Passando o mouse, a engrenagem mostra o que está valendo, e um ponto âmbar avisa quando a grade foi ampliada. Isso mudou em 30/11/2026: antes os ajustes ficavam entre as salas e a navegação.
   - Na semanal, quem monta o `RoomLegend` é o próprio `WeeklyView`, porque o estado da semana mora nele. Na mensal, continua sendo o `CenterPanel`.
   - Abre na semana do `selectedDate` e acompanha quando ele muda para outra semana. O dia selecionado tem um sublinhado azul no cabeçalho. "Hoje" volta para a semana atual e seleciona o dia de hoje.
   - Com "Seg–Sex" (o padrão), sábado e domingo só aparecem quando a semana tem reunião neles.
