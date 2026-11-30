@@ -96,7 +96,12 @@ O hook depende só de "está logado ou não" (`signedIn`), não do token: renova
   - Cada dia é uma coluna (`.week-day-col`, `position: relative`), e cada reunião é **um bloco do início ao fim** (`.week-block`), posicionado por minutos. Meia hora tem `SLOT_HEIGHT_PX` = 36 px.
   - O título não se repete mais a cada meia hora, e a cor da célula deixou de indicar a sala. `getCellRoomClass`, `ROOM_CELL_CLASS` e `MIXED_CELL_CLASS` foram removidos de `roomStyles.ts`, junto com as classes `*-room`/`mixed-*` do CSS.
   - `layoutDay` distribui as reuniões que se sobrepõem em faixas lado a lado. Cada uma ocupa a primeira faixa livre do grupo, e o grupo divide a largura pelo número de faixas.
-  - O bloco mostra o selo com a inicial e a cor da sala e o título. A partir de 1 h de duração, mostra também o horário. O fundo é o tom claro da sala sobre branco, com a faixa lateral na cor forte e texto escuro.
+  - O bloco mostra o selo com a inicial e a cor da sala e o título. O fundo é o tom claro da sala sobre branco, com a faixa lateral na cor forte e texto escuro.
+  - Títulos longos (solução C do runbook, desde 30/11/2026):
+    - `blockTextFit` calcula quantas **linhas inteiras** cabem na altura do bloco. O título é cortado com "…" nessa linha (`line-clamp` via `--title-lines`), em vez de a borda cortar uma linha ao meio.
+    - A palavra só é partida quando não cabe sozinha, com hífen do português (`hyphens: auto` e `lang="pt-BR"`).
+    - O horário aparece quando sobra pelo menos uma linha de título. Na prática: 30 min mostra 1 linha sem horário, 1 h mostra 3 linhas com horário e 1h30 mostra 5 linhas com horário.
+    - Ao passar o mouse, o bloco se abre por cima da grade com o título inteiro e o horário, com pelo menos 220 px de largura e nítido mesmo se já passou ou está filtrado. Na última coluna, ele abre para a esquerda (`.opens-left`). Por isso a posição e o tamanho do bloco vêm em variáveis CSS (`--block-h`, `--block-left`, `--block-w`).
   - Com o filtro da legenda, os blocos de outras salas ficam a 20%, sem sumir.
   - Linha vermelha na hora atual (`.week-now-line`) e sombreado cinza no que já passou de hoje (`.week-past-shade`). Os dias anteriores ficam com fundo cinza.
   - Ao abrir a semana atual, a grade rola até 1 h antes da hora atual. Isso acontece só na troca de semana, não a cada minuto.
@@ -106,6 +111,8 @@ O hook depende só de "está logado ou não" (`signedIn`), não do token: renova
   - O clique chama `onSlotClick(date, hora)`, que passa por `CenterPanel` e chega a `page.tsx` (`handleSlotClick`). Ali o dia é selecionado e o "+ Agendar" abre com `initialTimeStart`. O `MeetingForm` preenche o início com a hora clicada e o fim com meia hora depois, mas só dentro das opções do formulário (07:30–18:30). Fora delas, fica só a data.
   - Sem login, aparece o aviso "Faça login para agendar", igual ao botão da barra.
   - O clique num horário passado ou num bloco só seleciona o dia no painel da direita.
+  - **Faixa livre** (`WEEK_GUTTER_PX` = 18 px): os blocos nunca cobrem os 18 px da direita de cada coluna, como no Google Agenda. Num horário que já tem reunião, o "+" aparece só nessa faixa, e o clique nela abre o agendamento daquele horário. É o jeito de marcar outra sala ou uma reunião online sem usar o botão da barra.
+  - O agendamento aberto pela grade já vem com a **primeira sala física livre** naquele horário (`freeRoomInSlot` → `initialRoom` no `MeetingForm`), para não cair no conflito da sala padrão. Com as três salas ocupadas, fica a padrão e o backend recusa como sempre. Nesse caso, o caminho é escolher "Online".
 - `WeeklyView`, leitura (desde 30/11/2026):
   - A reunião online tem contorno tracejado (`.meeting-title--online`).
   - Hoje: a coluna fica azul-clara, com uma faixa no cabeçalho.

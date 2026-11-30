@@ -16,6 +16,7 @@ import {
   getRoomColor,
   getRoomInitial,
   isOnlineMeeting,
+  PHYSICAL_ROOMS,
 } from "@/utils/roomStyles";
 
 import "./styles/WeeklyView.css";
@@ -41,6 +42,33 @@ const CLOCK_TICK_MS = 60_000;
 // Altura de cada meia hora na grade. 36px cabe uma linha de título numa
 // reunião de 30 min; reuniões maiores crescem na proporção.
 const SLOT_HEIGHT_PX = 36;
+
+// Faixa livre à direita de cada coluna de dia, que os blocos nunca cobrem
+// (como no Google Agenda): é por ela que se agenda num horário que já tem
+// reunião — outra sala, ou online — sem precisar do botão "+ Agendar".
+const WEEK_GUTTER_PX = 18;
+
+// Medidas do texto do bloco (ver .week-block em WeeklyView.css): título 12px
+// com line-height 1.25, horário 11px, 3px de padding em cima e embaixo.
+const BLOCK_LINE_PX = 15;
+const BLOCK_TIME_PX = 15;
+const BLOCK_PADDING_PX = 6;
+
+/**
+ * Quantas linhas inteiras de título cabem no bloco, e se ainda sobra espaço
+ * pro horário. O título é cortado com "…" nessa última linha (line-clamp), em
+ * vez de a borda do bloco cortar uma linha no meio. O horário só entra quando
+ * o título ainda fica com pelo menos uma linha depois dele. Ao passar o mouse,
+ * o bloco se abre com tudo (ver .week-block:hover no CSS).
+ */
+function blockTextFit(blockHeight: number): { lines: number; showTime: boolean } {
+  const available = blockHeight - BLOCK_PADDING_PX;
+  const linesWithoutTime = Math.max(1, Math.floor(available / BLOCK_LINE_PX));
+  const linesWithTime = Math.floor((available - BLOCK_TIME_PX) / BLOCK_LINE_PX);
+  return linesWithTime >= 1
+    ? { lines: linesWithTime, showTime: true }
+    : { lines: linesWithoutTime, showTime: false };
+}
 
 /** "HH:mm" (ou "HH:mm:ss") → minutos desde 00:00 */
 function toMinutes(hhmm: string): number {
@@ -140,7 +168,8 @@ type WeeklyCalendarProps = {
   // Dia selecionado na agenda: a semanal abre na semana dele e o destaca
   selectedDate?: string;
   // Clique num horário livre (e ainda por vir): abre "+ Agendar" com data e hora
-  onSlotClick?: (dateStr: string, timeStart: string) => void;
+  // room = primeira sala física livre naquele horário (pré-seleciona no formulário)
+  onSlotClick?: (dateStr: string, timeStart: string, room?: string) => void;
 };
 
 export default function WeeklyView({
@@ -307,7 +336,28 @@ export default function WeeklyView({
    * 🔹 Horário livre sob o mouse (pra mostrar o "+ 14:00" antes do clique).
    * Só horários que ainda não terminaram — no passado não se agenda.
    */
-  const [hoverSlot, setHoverSlot] = useState<{ dateStr: string; index: number } | null>(null);
+  const [hoverSlot, setHoverSlot] = useState<{
+    dateStr: string;
+    index: number;
+    occupied: boolean; // o horário já tem reunião: o "+" aparece só na faixa livre
+  } | null>(null);
+
+  /** Reuniões do dia que ocupam (mesmo que em parte) a meia hora de índice `index` */
+  const meetingsInSlot = (dateStr: string, index: number) => {
+    const slotStart = toMinutes(displayedHours[index]);
+    return weekMeetings.filter(
+      (m) =>
+        m.meetingDate === dateStr &&
+        toMinutes(m.timeStart) < slotStart + 30 &&
+        toMinutes(m.timeEnd) > slotStart
+    );
+  };
+
+  /** Primeira sala física sem reunião naquele horário (undefined se todas ocupadas) */
+  const freeRoomInSlot = (dateStr: string, index: number) => {
+    const taken = new Set(meetingsInSlot(dateStr, index).map((m) => m.meetingRoom));
+    return PHYSICAL_ROOMS.find((room) => !taken.has(room));
+  };
 
   /** Índice da meia hora (em displayedHours) na altura do evento, ou null */
   const slotIndexAt = (e: React.MouseEvent<HTMLDivElement>): number | null => {
@@ -325,10 +375,14 @@ export default function WeeklyView({
     const index = overBlock ? null : slotIndexAt(e);
     const next =
       onSlotClick && index !== null && !isSlotPast(dateStr, index)
-        ? { dateStr, index }
+        ? { dateStr, index, occupied: meetingsInSlot(dateStr, index).length > 0 }
         : null;
     setHoverSlot((current) =>
-      current?.dateStr === next?.dateStr && current?.index === next?.index ? current : next
+      current?.dateStr === next?.dateStr &&
+      current?.index === next?.index &&
+      current?.occupied === next?.occupied
+        ? current
+        : next
     );
   };
 
@@ -336,7 +390,7 @@ export default function WeeklyView({
   const handleColumnClick = (e: React.MouseEvent<HTMLDivElement>, dateStr: string) => {
     const index = slotIndexAt(e);
     if (onSlotClick && index !== null && !isSlotPast(dateStr, index)) {
-      onSlotClick(dateStr, displayedHours[index]);
+      onSlotClick(dateStr, displayedHours[index], freeRoomInSlot(dateStr, index));
     } else {
       onDayClick?.(dateStr);
     }
@@ -499,13 +553,13 @@ export default function WeeklyView({
                     {/* "+ 14:00" no horário livre sob o mouse */}
                     {hoverSlot?.dateStr === dateStr && (
                       <div
-                        className="week-slot-hover"
+                        className={`week-slot-hover${hoverSlot.occupied ? " week-slot-hover--gutter" : ""}`}
                         style={{
                           top: hoverSlot.index * SLOT_HEIGHT_PX,
                           height: SLOT_HEIGHT_PX,
                         }}
                       >
-                        + {displayedHours[hoverSlot.index]}
+                        {hoverSlot.occupied ? "+" : `+ ${displayedHours[hoverSlot.index]}`}
                       </div>
                     )}
 
@@ -522,7 +576,8 @@ export default function WeeklyView({
                       const roomColor = getRoomColor(m.meetingRoom);
                       const top = ((startMin - gridStartMin) / 30) * SLOT_HEIGHT_PX;
                       const height = ((endMin - startMin) / 30) * SLOT_HEIGHT_PX;
-                      const width = 100 / lanes;
+                      const blockHeight = Math.max(height - 2, 14);
+                      const { lines, showTime } = blockTextFit(blockHeight);
                       const isPast =
                         dateStr < today ||
                         (dateStr === today && toMinutes(m.timeEnd) <= nowMin);
@@ -533,22 +588,29 @@ export default function WeeklyView({
                       // Filtro da legenda: as outras salas ficam apagadas, sem
                       // sumir — continua dando pra ver que o horário tem reunião
                       if (selectedRoom && m.meetingRoom !== selectedRoom) blockClass += " dimmed";
+                      // Na última coluna, o bloco aberto pelo mouse cresce pra
+                      // esquerda, senão sairia da grade pela direita
+                      if (dayIdx === dayIndexes[dayIndexes.length - 1]) blockClass += " opens-left";
 
                       return (
                         <div
                           key={m.id}
                           className={blockClass}
+                          // Posição e tamanho em variáveis CSS: o :hover do CSS
+                          // precisa poder trocá-los pra abrir o bloco
                           style={{
                             top: top + 1,
-                            height: Math.max(height - 2, 14),
-                            left: `calc(${lane * width}% + 2px)`,
-                            width: `calc(${width}% - 4px)`,
+                            "--block-h": `${blockHeight}px`,
+                            // As faixas dividem a largura menos a faixa livre da direita
+                            "--block-left": `calc((100% - ${WEEK_GUTTER_PX}px) * ${lane / lanes} + 2px)`,
+                            "--block-right": `calc((100% - ${WEEK_GUTTER_PX}px) * ${(lanes - lane - 1) / lanes} + ${WEEK_GUTTER_PX + 2}px)`,
+                            "--block-w": `calc((100% - ${WEEK_GUTTER_PX}px) / ${lanes} - 4px)`,
+                            "--title-lines": lines,
                             borderLeftColor: roomColor,
                             // Tom claro da sala sobre branco (sólido, pra não
                             // misturar com o cinza do passado ou o azul de hoje)
                             background: `linear-gradient(${roomColor}26, ${roomColor}26), #fff`,
-                          }}
-                          title={`${m.title} · ${m.meetingRoom} · ${m.timeStart}–${m.timeEnd}`}
+                          } as React.CSSProperties}
                           // Clique na reunião: mostra o dia no painel da direita
                           // (não abre agendamento por cima dela)
                           onClick={(e) => {
@@ -566,12 +628,10 @@ export default function WeeklyView({
                             </span>
                             <span className="week-block-title">{m.title}</span>
                           </div>
-                          {/* Horário só quando o bloco tem altura (1h ou mais) */}
-                          {endMin - startMin >= 60 && (
-                            <span className="week-block-time">
-                              {m.timeStart.slice(0, 5)}–{m.timeEnd.slice(0, 5)}
-                            </span>
-                          )}
+                          {/* Horário: visível quando cabe; senão só com o bloco aberto pelo mouse */}
+                          <span className={`week-block-time${showTime ? "" : " week-block-time--hover-only"}`}>
+                            {m.timeStart.slice(0, 5)}–{m.timeEnd.slice(0, 5)}
+                          </span>
                         </div>
                       );
                     })}

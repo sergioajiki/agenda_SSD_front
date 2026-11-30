@@ -17,6 +17,7 @@ type MeetingFormProps = {
   onCancelEdit?: () => void;           // 🔹 Função chamada ao cancelar edição
   selectedDate?: string | null;        // 🔹 Data clicada no calendário
   initialTimeStart?: string | null;    // 🔹 Horário clicado na semanal ("HH:mm") — preenche início e fim
+  initialRoom?: string | null;         // 🔹 Sala física livre naquele horário — já vem selecionada
 };
 
 export default function MeetingForm({
@@ -27,6 +28,7 @@ export default function MeetingForm({
   onCancelEdit,
   selectedDate,
   initialTimeStart,
+  initialRoom,
 }: MeetingFormProps) {
   /** 🔹 Estados controlados */
   const [title, setTitle] = useState("");           // Título da reunião
@@ -105,6 +107,13 @@ export default function MeetingForm({
     setTimeEnd(allTimes[startIndex + 1] ?? "");
     // eslint-disable-next-line react-hooks/exhaustive-deps -- allTimes é fixo
   }, [initialTimeStart, editMeeting]);
+
+  /** 🔹 Sala livre no horário clicado (semanal): evita cair no conflito da sala padrão */
+  useEffect(() => {
+    if (!initialRoom || editMeeting || !PHYSICAL_ROOMS.includes(initialRoom)) return;
+    setMeetingRoom(initialRoom);
+    setLastPhysicalRoom(initialRoom);
+  }, [initialRoom, editMeeting]);
 
   /** 🔹 Reseta o formulário após salvar (não notifica o pai) */
   const resetForm = () => {

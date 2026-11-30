@@ -7,9 +7,11 @@
   color: #000;
   border: 1px solid #ccc;
   border-radius: 6px;
+  /* Sem max-width próprio: quem limita a largura é o .calendar-layout
+     (CalendarLayout.css). Com o antigo teto de 1400px, em telas acima de
+     1800px (coluna central de 1600px) sobravam faixas em branco dos lados —
+     o mensal não tinha isso porque sobe pra 1600px nessa faixa. */
   width: 100%;
-  max-width: 1400px;
-  margin: 0 auto;
   display: flex;
   flex-direction: column;
   flex: 1;         /* 🔹 Preenche o espaço vertical restante da tela */
@@ -72,6 +74,12 @@
   border: 1px solid #ccc;
   border-radius: 4px;
   background: #fff;
+  /* Cor do texto explícita + color-scheme claro: com o Windows em modo
+     escuro, globals.css liga color-scheme: dark e o navegador pinta o texto
+     do select (e a lista que abre) em cor clara — sobre este fundo branco,
+     ficava tudo em branco. */
+  color: #333;
+  color-scheme: light;
 }
 
 /* Aviso de que a grade foi ampliada para caber reuniões fora do intervalo */
@@ -235,6 +243,18 @@
   pointer-events: none;
 }
 
+/* Horário que já tem reunião: o "+" fica só na faixa livre da direita
+   (WEEK_GUTTER_PX em WeeklyView.tsx), ao lado dos blocos */
+.week-slot-hover.week-slot-hover--gutter {
+  left: auto;
+  right: 1px;
+  width: 16px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+}
+
 /* Hoje: azul-claro (o que já passou recebe o cinza de .week-past-shade) */
 .week-day-col.today {
   background-color: #f5f8ff;
@@ -283,6 +303,10 @@
 .week-block {
   position: absolute;
   z-index: 2;
+  /* tamanho e posição vêm de variáveis definidas inline (WeeklyView.tsx) */
+  height: var(--block-h);
+  left: var(--block-left);
+  width: var(--block-w);
   box-sizing: border-box;
   border-radius: 6px;
   border-left: 4px solid #6f42c1;
@@ -295,9 +319,32 @@
   transition: opacity 0.15s, box-shadow 0.15s;
 }
 
+/* Ao passar o mouse, o bloco se abre por cima da grade com o título inteiro
+   e o horário — é o jeito de ler um título longo num bloco de 30 min ou
+   numa faixa estreita sem precisar clicar. */
 .week-block:hover {
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
-  z-index: 4;
+  height: auto;
+  min-height: var(--block-h);
+  width: max(var(--block-w), 220px);
+  overflow: visible;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+  z-index: 6;
+}
+
+/* Última coluna: abre pra esquerda, ancorado na borda direita da faixa */
+.week-block.opens-left:hover {
+  left: auto;
+  right: var(--block-right);
+}
+
+.week-block:hover .week-block-title {
+  display: block;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+}
+
+.week-block:hover .week-block-time.week-block-time--hover-only {
+  display: block;
 }
 
 /* Reunião online: contorno tracejado — não ocupa sala */
@@ -315,6 +362,12 @@
 /* Filtro da legenda ativo e o bloco é de outra sala */
 .week-block.dimmed {
   opacity: 0.2;
+}
+
+/* Aberto pelo mouse, o bloco fica nítido mesmo se já passou ou está filtrado */
+.week-block.past:hover,
+.week-block.dimmed:hover {
+  opacity: 1;
 }
 
 .week-block-head {
@@ -337,10 +390,23 @@
   place-items: center;
 }
 
+/* Só as linhas inteiras que cabem no bloco (--title-lines, calculado em
+   blockTextFit), terminando em "…". A palavra só é partida quando não cabe
+   sozinha na linha, e com hífen do português (lang="pt-BR" no <html>). */
 .week-block-title {
   min-width: 0;
   font-weight: 600;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--title-lines, 1);
+  line-clamp: var(--title-lines, 1);
+  overflow: hidden;
   overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+.week-block-time.week-block-time--hover-only {
+  display: none;
 }
 
 .week-block-time {

@@ -67,28 +67,32 @@ export default function CalendarPage() {
   const [isNewMeetingOpen, setIsNewMeetingOpen] = useState(false);
   // Horário clicado na semanal — o formulário abre com início/fim preenchidos
   const [newMeetingTime, setNewMeetingTime] = useState<string | null>(null);
+  // Sala livre naquele horário — pré-selecionada, pra não cair em conflito
+  const [newMeetingRoom, setNewMeetingRoom] = useState<string | null>(null);
   const isMeetingModalOpen = isNewMeetingOpen || !!editingMeeting;
 
   const closeMeetingModal = () => {
     setIsNewMeetingOpen(false);
     setNewMeetingTime(null);
+    setNewMeetingRoom(null);
     setEditingMeeting(null);
   };
 
   /** "+ Agendar" — pela barra (timeStart null) ou por um horário livre da semanal */
-  const openNewMeeting = (timeStart: string | null = null) => {
+  const openNewMeeting = (timeStart: string | null = null, room: string | null = null) => {
     if (!user) {
       showMessage("⚠️ Faça login para agendar uma reunião.", "warning");
       return;
     }
     setNewMeetingTime(timeStart);
+    setNewMeetingRoom(room);
     setIsNewMeetingOpen(true);
   };
 
-  /** Clique num horário livre da semanal: seleciona o dia e abre o agendamento */
-  const handleSlotClick = (dateStr: string, timeStart: string) => {
+  /** Clique num horário da semanal: seleciona o dia e abre o agendamento */
+  const handleSlotClick = (dateStr: string, timeStart: string, room?: string) => {
     handleDayClick(dateStr);
-    openNewMeeting(timeStart);
+    openNewMeeting(timeStart, room ?? null);
   };
 
   /**
@@ -159,6 +163,7 @@ export default function CalendarPage() {
             editMeeting={editingMeeting}
             selectedDate={selectedDate}
             initialTimeStart={editingMeeting ? null : newMeetingTime}
+            initialRoom={editingMeeting ? null : newMeetingRoom}
           />
         )
       }

@@ -29,7 +29,7 @@ type Props = {
   selectedRoom: string | null;
   onRoomToggle: (room: string) => void;
   selectedDate?: string;
-  onSlotClick?: (date: string, timeStart: string) => void; // horário livre clicado na semanal
+  onSlotClick?: (date: string, timeStart: string, room?: string) => void; // horário clicado na semanal (+ sala livre)
 };
 
 /**
