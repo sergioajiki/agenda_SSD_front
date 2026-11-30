@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { getMeetings, deleteMeeting } from "@/services/meetingService";
 import { MeetingResponse } from "@/models/Meetings";
 import { MessageType } from "@/hooks/useFloatingMessage";
+import { todayYmd } from "@/utils/dateUtils";
 
 /**
  * ================================================================================
@@ -33,7 +34,7 @@ export function useMeetings(
    * - inicia com o dia atual no formato YYYY-MM-DD
    */
   const [selectedDate, setSelectedDate] = useState<string>(
-    () => new Date().toISOString().split("T")[0]
+    () => todayYmd()
   );
 
   /**
@@ -71,7 +72,7 @@ export function useMeetings(
         // Define qual data usar na filtragem
         const dateToUse = keepDate
           ? selectedDate
-          : new Date().toISOString().split("T")[0];
+          : todayYmd();
 
         setSelectedDate(dateToUse);
         setSelectedMeetings(data.filter((m) => m.meetingDate === dateToUse));

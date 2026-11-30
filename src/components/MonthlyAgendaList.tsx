@@ -2,6 +2,7 @@
 
 import { MeetingResponse } from "@/models/Meetings";
 import { getRoomColor, getRoomInitial } from "@/utils/roomStyles";
+import { todayYmd, ymd } from "@/utils/dateUtils";
 import "./styles/MonthlyAgendaList.css";
 
 const WEEKDAY_NAMES = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
@@ -31,12 +32,12 @@ export default function MonthlyAgendaList({
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const today = new Date().toISOString().split("T")[0];
+  const today = todayYmd();
 
   const dayGroups = Array.from({ length: daysInMonth }, (_, i) => i + 1)
     .map((day) => {
       const dateObj = new Date(year, month, day);
-      const dateStr = dateObj.toISOString().split("T")[0];
+      const dateStr = ymd(dateObj);
       const dailyMeetings = meetings.filter((m) => m.meetingDate === dateStr);
       const roomFiltered = selectedRoom
         ? dailyMeetings.filter((m) => m.meetingRoom === selectedRoom)

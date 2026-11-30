@@ -54,6 +54,16 @@
   font-size: 0.9rem;
 }
 
+/* Aviso de que a grade foi ampliada para caber reuniões fora do intervalo */
+.calendar-hour-range-note {
+  font-size: 0.8rem;
+  color: #7a4a06;
+  background: #fdf1dc;
+  border-radius: 4px;
+  padding: 2px 6px;
+  white-space: nowrap;
+}
+
 /* ===========================================================
    🔸 CABEÇALHO DOS DIAS DA SEMANA
    =========================================================== */
@@ -97,7 +107,6 @@
   grid-template-columns: 80px repeat(7, minmax(120px, 1fr)); /* ✅ Acompanha o cabeçalho */
   border-bottom: 1px solid #eee;
   min-height: 60px;
-  height: 60;
 }
 
 /* 🔹 Coluna fixa com os horários (lado esquerdo) */
@@ -236,9 +245,19 @@
 /* ===========================================================
    🔸 EFEITO DE DESTAQUE AO PASSAR O MOUSE
    =========================================================== */
-.calendar-cell2v:hover {
-  background-color: #f3f3f3;
+/* Só a célula livre fica cinza. Na ocupada, o cinza vencia a cor da sala
+   (.calendar-cell2v:hover é mais específico que .apoio-room etc.) e apagava
+   a informação de qual sala está ali — então ela ganha só um contorno. */
+.calendar-cell2v {
   cursor: pointer;
+}
+
+.calendar-cell2v.empty:hover {
+  background-color: #f3f3f3;
+}
+
+.calendar-cell2v:not(.empty):hover {
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.35);
 }
 
 /* ===========================================================

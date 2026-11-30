@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { MeetingResponse } from "@/models/Meetings";
 
 // Funções utilitárias
@@ -9,11 +9,31 @@ import {
   startOfWeek,
   formatBR,
   ymd,
+  todayYmd,
   generateHours
 } from "@/utils/dateUtils";
 import { getCellRoomClass } from "@/utils/roomStyles";
 
 import "./styles/WeeklyView.css";
+
+// Intervalo de horas escolhido nos seletores Início/Fim — guardado no
+// navegador pra não voltar ao padrão a cada abertura da agenda.
+const HOUR_RANGE_KEY = "agenda_ssd_week_hours";
+const DEFAULT_START_HOUR = "07:00";
+const DEFAULT_END_HOUR = "18:00";
+
+/** "HH:mm" do horário de meia hora que contém o instante (ex.: "18:40" → "18:30"). */
+function floorToHalfHour(hhmm: string): string {
+  const [h, m] = hhmm.slice(0, 5).split(":").map(Number);
+  return `${String(h).padStart(2, "0")}:${m < 30 ? "00" : "30"}`;
+}
+
+/** Último horário de meia hora ocupado por uma reunião que termina em "HH:mm". */
+function lastSlotBefore(timeEnd: string): string {
+  const [h, m] = timeEnd.slice(0, 5).split(":").map(Number);
+  const minutes = Math.max(0, h * 60 + m - 1);
+  return floorToHalfHour(`${Math.floor(minutes / 60)}:${minutes % 60}`);
+}
 
 type WeeklyCalendarProps = {
   meetings: MeetingResponse[];
@@ -35,23 +55,79 @@ export default function WeeklyView({
     useState<Date>(() => startOfWeek(new Date()));
 
   /** 🔹 Estados que controlam o intervalo de horários visível na grade */
-  const [startHour, setStartHour] = useState("07:00");
-  const [endHour, setEndHour] = useState("18:00");
+  const [startHour, setStartHour] = useState(DEFAULT_START_HOUR);
+  const [endHour, setEndHour] = useState(DEFAULT_END_HOUR);
 
   /** 🔹 Dia atual em YYYY-MM-DD para comparações rápidas */
-  const today = new Date().toISOString().split("T")[0];
+  const today = todayYmd();
 
   /** 🔹 Gera a lista de horários (00:00 → 23:30) apenas uma vez */
   const allHours = useMemo(() => generateHours(), []);
 
+  // Lê o intervalo salvo depois de montar (no servidor não há localStorage, e
+  // ler no useState inicial daria diferença de hidratação).
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(HOUR_RANGE_KEY) ?? "null");
+      if (
+        saved &&
+        allHours.includes(saved.start) &&
+        allHours.includes(saved.end) &&
+        saved.start <= saved.end
+      ) {
+        setStartHour(saved.start);
+        setEndHour(saved.end);
+      }
+    } catch {
+      // armazenamento bloqueado ou valor corrompido: fica o padrão
+    }
+  }, [allHours]);
+
+  const saveHourRange = (start: string, end: string) => {
+    setStartHour(start);
+    setEndHour(end);
+    try {
+      localStorage.setItem(HOUR_RANGE_KEY, JSON.stringify({ start, end }));
+    } catch {
+      // sem armazenamento: vale só até recarregar
+    }
+  };
+
+  // Início nunca passa do fim (e vice-versa): o outro lado acompanha. Antes,
+  // "Início 15:00 / Fim 09:00" deixava a grade vazia, sem aviso.
+  const handleStartChange = (value: string) =>
+    saveHourRange(value, value > endHour ? value : endHour);
+  const handleEndChange = (value: string) =>
+    saveHourRange(value < startHour ? value : startHour, value);
+
+  /** 🔹 Reuniões da semana exibida (base do ajuste automático do intervalo) */
+  const weekMeetings = useMemo(() => {
+    const first = ymd(currentWeekStart);
+    const last = ymd(addDays(currentWeekStart, 6));
+    return meetings.filter((m) => m.meetingDate >= first && m.meetingDate <= last);
+  }, [meetings, currentWeekStart]);
+
   /**
-   * 🔹 Filtra quais horários devem ser exibidos conforme o intervalo selecionado.
+   * 🔹 Horários exibidos: o intervalo escolhido, ampliado quando alguma
+   * reunião da semana começa antes ou termina depois dele. Antes, uma
+   * reunião às 18:30 com o padrão 07:00–18:00 simplesmente não aparecia.
    */
-  const displayedHours = useMemo(() => {
-    const startIndex = allHours.indexOf(startHour);
-    const endIndex = allHours.indexOf(endHour) + 1;
-    return allHours.slice(startIndex, endIndex);
-  }, [startHour, endHour, allHours]);
+  const { displayedHours, rangeExpanded } = useMemo(() => {
+    let first = startHour;
+    let last = endHour;
+    for (const m of weekMeetings) {
+      const startSlot = floorToHalfHour(m.timeStart);
+      const endSlot = lastSlotBefore(m.timeEnd);
+      if (startSlot < first) first = startSlot;
+      if (endSlot > last) last = endSlot;
+    }
+    const startIndex = allHours.indexOf(first);
+    const endIndex = allHours.indexOf(last) + 1;
+    return {
+      displayedHours: allHours.slice(startIndex, endIndex),
+      rangeExpanded: first !== startHour || last !== endHour,
+    };
+  }, [startHour, endHour, allHours, weekMeetings]);
 
   /**
    * 🔹 Texto que aparece acima do calendário:
@@ -98,18 +174,27 @@ export default function WeeklyView({
         {/* 🔹 Seleção do intervalo de horas exibido */}
         <div className="calendar-hour-range">
           <label>Início:</label>
-          <select value={startHour} onChange={(e) => setStartHour(e.target.value)}>
+          <select value={startHour} onChange={(e) => handleStartChange(e.target.value)}>
             {allHours.map((h) => (
               <option key={h}>{h}</option>
             ))}
           </select>
 
           <label>Fim:</label>
-          <select value={endHour} onChange={(e) => setEndHour(e.target.value)}>
+          <select value={endHour} onChange={(e) => handleEndChange(e.target.value)}>
             {allHours.map((h) => (
               <option key={h}>{h}</option>
             ))}
           </select>
+
+          {rangeExpanded && (
+            <span
+              className="calendar-hour-range-note"
+              title="Há reuniões nesta semana fora do intervalo escolhido"
+            >
+              ampliado: {displayedHours[0]}–{displayedHours[displayedHours.length - 1]}
+            </span>
+          )}
         </div>
       </div>
 
@@ -160,7 +245,8 @@ export default function WeeklyView({
                 let cellClass = "calendar-cell2v";
 
                 const roomClass = getCellRoomClass(cellMeetings.map((m) => m.meetingRoom));
-                if (roomClass) cellClass += ` ${roomClass}`;
+                // "empty": só célula livre ganha o cinza do hover (ver WeeklyView.css)
+                cellClass += roomClass ? ` ${roomClass}` : " empty";
 
                 if (dateStr === today) cellClass += " today";
 

@@ -116,6 +116,18 @@ export function ymd(date: Date): string {
   )}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
+/**
+ * Hoje em YYYY-MM-DD, no fuso do navegador.
+ *
+ * Não usar new Date().toISOString().split("T")[0] pra isso: toISOString é
+ * UTC, e em MS (UTC-4) a partir das 20h ele já devolve o dia seguinte — o
+ * "hoje" pulava pra amanhã no calendário e o formulário deixava de aceitar
+ * reunião pro próprio dia.
+ */
+export function todayYmd(): string {
+  return ymd(new Date());
+}
+
 /** Junta data (yyyy-MM-dd) + hora (HH:mm) em objeto Date */
 export function combineYmdAndHHmm(dateStr: string, hhmm: string): Date {
   const dateParts = dateStr.split("-").map(Number);

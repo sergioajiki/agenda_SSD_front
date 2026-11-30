@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { createMeeting, updateMeeting } from "@/services/meetingService";
 import { MeetingRequest, MeetingResponse } from "@/models/Meetings";
 import { ONLINE_ROOM, PHYSICAL_ROOMS, isOnlineMeeting } from "@/utils/roomStyles";
+import { todayYmd } from "@/utils/dateUtils";
 import "./styles/MeetingForm.css";
 
 const DEFAULT_ROOM = PHYSICAL_ROOMS[0];
@@ -111,7 +112,7 @@ export default function MeetingForm({
   };
 
   /** 🔹 Define a data mínima possível (hoje) */
-  const todayDate = new Date().toISOString().split("T")[0];
+  const todayDate = todayYmd();
 
   /** 🔹 Filtra os horários de término para mostrar apenas opções após o início */
   const filteredEndTimes = timeStart

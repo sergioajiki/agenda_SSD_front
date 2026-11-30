@@ -29,6 +29,7 @@ Atualizado em 27/11/2026.
 |---|---|---|
 | `agenda_ssd_auth` | `localStorage` | resposta do login (`id`, `name`, `email`, `role`, `token`, `mustChangePassword`) |
 | `agenda_ssd_last_activity` | `localStorage` | última atividade do usuário (epoch ms), compartilhada entre abas |
+| `agenda_ssd_week_hours` | `localStorage` | `{start, end}`: intervalo de horas escolhido na visão semanal (Início/Fim) |
 | `agenda_ssd_session_notice` | `sessionStorage` | `{reason: "idle" \| "expired", at}`: aviso de sessão encerrada pendente, **só na aba em que a sessão caiu**. Até 27/11/2026 ficava no `localStorage` e aparecia em qualquer abertura da agenda; a chave antiga é apagada na leitura. |
 
 `getTokenExpiryMs` lê o `exp` do JWT sem validar a assinatura (só para o front saber quando vence; quem valida é o backend).
@@ -79,6 +80,12 @@ O hook depende só de "está logado ou não" (`signedIn`), não do token: renova
 - `useMeetings` busca as reuniões e repete a cada 30 s, com o aviso discreto "Atualizando...".
 - Visões: `MonthlyView` (grade), `MonthlyAgendaList` (lista por dia, abaixo de 768 px) e `WeeklyView`.
 - Cores e iniciais das salas centralizadas em `utils/roomStyles.ts`.
+- **Data de hoje: sempre `todayYmd()` (`utils/dateUtils.ts`), nunca `new Date().toISOString().split("T")[0]`.** `toISOString` usa UTC, e em MS (UTC−4) a partir das 20h ele já devolve o dia seguinte. Até 30/11/2026 isso fazia o calendário destacar amanhã e o formulário recusar reunião para hoje. Para uma data qualquer, use `ymd(date)`.
+- `WeeklyView`, intervalo de horas:
+  - Início e Fim nunca se cruzam: o outro lado acompanha.
+  - A escolha fica salva em `agenda_ssd_week_hours`.
+  - Se alguma reunião da semana começa antes ou termina depois do intervalo, a grade se amplia para mostrá-la, com o aviso "ampliado: HH:mm–HH:mm".
+  - No hover, só a célula livre fica cinza. A ocupada ganha um contorno e mantém a cor da sala.
 
 ### Reunião online (desde 27/11/2026)
 

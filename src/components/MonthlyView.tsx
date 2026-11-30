@@ -3,6 +3,7 @@
 import { MeetingResponse } from "@/models/Meetings";
 import { useEffect, useState } from "react";
 import { getRoomColor } from "@/utils/roomStyles";
+import { todayYmd, ymd } from "@/utils/dateUtils";
 import MarqueeTitle from "./MarqueeTitle";
 import "./styles/MonthlyView.css";
 
@@ -45,14 +46,14 @@ export default function MonthlyView({
   const startDay = firstDay.getDay(); // 0 = domingo, 6 = sábado
 
   // 🔹 Guarda a data de hoje no formato YYYY-MM-DD
-  const today = new Date().toISOString().split("T")[0];
+  const today = todayYmd();
 
   /**
    * 🔹 Retorna todas as reuniões que acontecem em determinado dia
    * (comparando meeting.meetingDate com a data formatada do dia)
    */
   const getMeetingsForDay = (day: number) => {
-    const dateStr = new Date(year, month, day).toISOString().split("T")[0];
+    const dateStr = ymd(new Date(year, month, day));
     return meetings.filter((m) => m.meetingDate === dateStr);
   };
 
@@ -81,7 +82,7 @@ export default function MonthlyView({
         {/* Renderização dos dias do mês */}
         {Array.from({ length: daysInMonth }).map((_, i) => {
           const day = i + 1;
-          const dateStr = new Date(year, month, day).toISOString().split("T")[0];
+          const dateStr = ymd(new Date(year, month, day));
           const dailyMeetings = getMeetingsForDay(day);
           const isToday = dateStr === today; // destaca o dia atual
 
