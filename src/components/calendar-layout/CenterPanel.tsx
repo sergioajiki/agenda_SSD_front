@@ -5,6 +5,13 @@ import MonthlyCalendar from "@/components/MonthlyView";
 import MonthlyAgendaList from "@/components/MonthlyAgendaList";
 import WeeklyView from "@/components/WeeklyView";
 import RoomLegend from "@/components/RoomLegend";
+import ViewSettings, {
+  ViewSettingsNote,
+  ViewSettingsRow,
+  WeekdaysToggle,
+} from "@/components/ViewSettings";
+import { useCalendarPrefs } from "@/hooks/useCalendarPrefs";
+import { parseDateString } from "@/utils/dateUtils";
 import { MeetingResponse } from "@/models/Meetings";
 
 import "./CenterPanel.css";
@@ -71,7 +78,42 @@ export default function CenterPanel({
       .toUpperCase() +
     currentDate.toLocaleString("pt-BR", { month: "long" }).slice(1); // "Novembro"
 
-  const formattedMonth = `${monthCapitalized} de ${currentDate.getFullYear()}`; // "Novembro de 2025"
+  const formattedMonth = `${monthCapitalized} de ${currentDate.getFullYear()}`;
+
+  // 🔹 "Seg–Sex" na mensal — a mesma preferência da semanal. Sábado e domingo
+  // voltam sozinhos se o mês exibido tiver reunião num deles (nenhuma
+  // reunião fica escondida), e a engrenagem ganha o ponto âmbar.
+  const { prefs, updatePrefs } = useCalendarPrefs();
+  const monthPrefix = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, "0")}-`;
+  const monthWeekendHasMeetings = meetings.some((m) => {
+    if (!m.meetingDate.startsWith(monthPrefix)) return false;
+    const day = parseDateString(m.meetingDate).getDay();
+    return day === 0 || day === 6;
+  });
+  const weekendForced = prefs.weekdaysOnly && monthWeekendHasMeetings;
+  const hideWeekend = prefs.weekdaysOnly && !monthWeekendHasMeetings;
+
+  const monthTools = (
+    <ViewSettings
+      label="Exibição do mês"
+      summary={`Exibição: ${prefs.weekdaysOnly ? "Seg–Sex" : "Semana inteira"}`}
+      flagged={weekendForced}
+    >
+      <ViewSettingsRow label="Dias">
+        <WeekdaysToggle
+          weekdaysOnly={prefs.weekdaysOnly}
+          onChange={(value) => updatePrefs({ weekdaysOnly: value })}
+          weekendForced={weekendForced}
+        />
+      </ViewSettingsRow>
+      {weekendForced && (
+        <ViewSettingsNote>
+          Sábado e domingo continuam visíveis porque este mês tem reunião no fim de semana.
+        </ViewSettingsNote>
+      )}
+      <p className="view-settings-hint">Vale também para a agenda semanal.</p>
+    </ViewSettings>
+  ); // "Novembro de 2025"
 
   // 🔹 Versão compacta pro celular — "Nov/25" em vez de "Novembro de 2025",
   // que não cabe ao lado da legenda de salas nessa largura (ver seção 22 do
@@ -90,6 +132,7 @@ export default function CenterPanel({
         <RoomLegend
           selectedRoom={selectedRoom}
           onToggle={onRoomToggle}
+          tools={monthTools}
           periodNav={{
             label: formattedMonth,
             shortLabel: formattedMonthShort,
@@ -117,6 +160,7 @@ export default function CenterPanel({
               onDayClick={onDayClick} // Passa a função ao clicar no dia
               selectedRoom={selectedRoom}
               currentDate={currentDate}
+              hideWeekend={hideWeekend}
             />
           </div>
           <div className="month-view-agenda">
@@ -137,6 +181,8 @@ export default function CenterPanel({
           onRoomToggle={onRoomToggle}
           selectedDate={selectedDate}
           onSlotClick={onSlotClick}
+          prefs={prefs}
+          onPrefsChange={updatePrefs}
         />
       )}
     </>

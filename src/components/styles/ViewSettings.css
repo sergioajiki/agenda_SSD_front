@@ -1,0 +1,132 @@
+/* =======================================================
+   🔹 Engrenagem de exibição (ViewSettings.tsx) — no fim da barra da
+   legenda, nas visões mensal e semanal. Cores fixas e color-scheme claro:
+   com o Windows em modo escuro, globals.css liga color-scheme: dark, e
+   controles sem cor explícita ficariam com texto claro sobre fundo branco.
+   ======================================================= */
+.view-settings {
+  position: relative;
+  color-scheme: light;
+}
+
+.view-settings-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 26px;
+  font-size: 15px;
+  line-height: 1;
+  color: #374151;
+  background: none;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.view-settings-btn:hover,
+.view-settings-btn[aria-expanded="true"] {
+  background-color: #f2f2f2;
+}
+
+/* Ponto âmbar: um ajuste foi contornado pelo conteúdo (fim de semana com
+   reunião, grade ampliada) — o painel explica */
+.view-settings-flag {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #d97706;
+  border: 2px solid #fff;
+}
+
+.view-settings-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  width: 250px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  background: #fff;
+  border: 1px solid #d5d9de;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+  font-size: 12px;
+  font-weight: normal;
+  color: #333;
+  white-space: normal;
+  text-align: left;
+}
+
+.view-settings-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.view-settings-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #6b7280;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.view-settings-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.35;
+  color: #7a4a06;
+  background: #fdf1dc;
+  border-radius: 4px;
+  padding: 6px 8px;
+}
+
+/* Observação neutra no pé do painel */
+.view-settings-hint {
+  margin: 0;
+  font-size: 11.5px;
+  color: #6b7280;
+}
+
+/* "Seg–Sex | Semana" */
+.view-settings-toggle {
+  display: inline-flex;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.view-settings-toggle button {
+  font: inherit;
+  font-size: 12px;
+  border: 0;
+  background: #fff;
+  color: #333;
+  padding: 3px 10px;
+  cursor: pointer;
+}
+
+.view-settings-toggle button + button {
+  border-left: 1px solid #ccc;
+}
+
+.view-settings-toggle button[aria-pressed="true"] {
+  background: #343a40;
+  color: #fff;
+  font-weight: 600;
+}
+
+/* Celular: a mensal vira lista por dia (MonthlyAgendaList), onde os ajustes
+   não se aplicam, e a semanal nem é oferecida nessa largura */
+@media (max-width: 768px) {
+  .view-settings {
+    display: none;
+  }
+}

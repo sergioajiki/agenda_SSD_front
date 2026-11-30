@@ -29,7 +29,7 @@ Atualizado em 27/11/2026.
 |---|---|---|
 | `agenda_ssd_auth` | `localStorage` | resposta do login (`id`, `name`, `email`, `role`, `token`, `mustChangePassword`) |
 | `agenda_ssd_last_activity` | `localStorage` | última atividade do usuário (epoch ms), compartilhada entre abas |
-| `agenda_ssd_week_prefs` | `localStorage` | `{start, end, weekdaysOnly}`: preferências da visão semanal (intervalo de horas e "Seg–Sex") |
+| `agenda_ssd_week_prefs` | `localStorage` | `{start, end, weekdaysOnly}`: preferências de exibição da agenda (`useCalendarPrefs`). `weekdaysOnly` ("Seg–Sex") vale para a mensal e a semanal. `start` e `end` (intervalo de horas) só para a semanal. |
 | `agenda_ssd_session_notice` | `sessionStorage` | `{reason: "idle" \| "expired", at}`: aviso de sessão encerrada pendente, **só na aba em que a sessão caiu**. Até 27/11/2026 ficava no `localStorage` e aparecia em qualquer abertura da agenda; a chave antiga é apagada na leitura. |
 
 `getTokenExpiryMs` lê o `exp` do JWT sem validar a assinatura (só para o front saber quando vence; quem valida é o backend).
@@ -80,6 +80,15 @@ O hook depende só de "está logado ou não" (`signedIn`), não do token: renova
 - `useMeetings` busca as reuniões e repete a cada 30 s, com o aviso discreto "Atualizando...".
 - Visões: `MonthlyView` (grade), `MonthlyAgendaList` (lista por dia, abaixo de 768 px) e `WeeklyView`.
 - Cores e iniciais das salas centralizadas em `utils/roomStyles.ts`.
+- **Engrenagem de exibição** (`components/ViewSettings.tsx`, desde 30/11/2026): fica no fim da barra da legenda, nas duas visões, e abre um painel que fecha ao clicar fora ou com Esc.
+  - A dica ao passar o mouse mostra o que está valendo. O ponto âmbar aparece quando um ajuste foi contornado pelo conteúdo.
+  - Some abaixo de 768 px.
+  - As preferências vêm de `hooks/useCalendarPrefs.ts`, numa **instância só, no `CenterPanel`**, que as passa ao `WeeklyView` (`prefs`/`onPrefsChange`). Duas instâncias não se enxergariam: mudar na semanal não chegaria à mensal.
+- `MonthlyView` com "Seg–Sex" (`hideWeekend`):
+  - A grade tem 5 colunas, e cada dia ganha cerca de 40% de largura.
+  - Somem as semanas sem nenhum dia do mês de segunda a sexta. Exemplo: em agosto/2026, a linha que só teria os dias 1 e 2.
+  - Se o mês exibido tiver reunião num sábado ou domingo, o `CenterPanel` mantém as 7 colunas, e a engrenagem ganha o ponto âmbar e uma explicação no painel.
+  - A lista do celular (`MonthlyAgendaList`) não muda.
 - **Data de hoje: sempre `todayYmd()` (`utils/dateUtils.ts`), nunca `new Date().toISOString().split("T")[0]`.** `toISOString` usa UTC, e em MS (UTC−4) a partir das 20h ele já devolve o dia seguinte. Até 30/11/2026 isso fazia o calendário destacar amanhã e o formulário recusar reunião para hoje. Para uma data qualquer, use `ymd(date)`.
 - `WeeklyView`, intervalo de horas:
   - Início e Fim nunca se cruzam: o outro lado acompanha.

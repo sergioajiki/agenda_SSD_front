@@ -24,110 +24,10 @@
 }
 
 /* ===========================================================
-   🔸 CONTROLES DA SEMANAL — ficam na barra da legenda (RoomLegend "tools"),
-   entre as salas e a navegação da semana. Até 30/11/2026 havia uma barra
-   própria, com botões azuis "← Semana Anterior / Próxima Semana →".
+   🔸 AJUSTES DA SEMANAL — ficam no painel da engrenagem no fim da barra
+   (ViewSettings.tsx / ViewSettings.css, o mesmo da mensal). Até 30/11/2026
+   havia uma barra própria, com botões azuis "← Semana Anterior".
    =========================================================== */
-/* Engrenagem no fim da barra + painel suspenso com os ajustes de exibição */
-.week-settings {
-  position: relative;
-}
-
-.week-settings-btn {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 26px;
-  font-size: 15px;
-  line-height: 1;
-  color: #374151;
-  background: none;
-  border: 1px solid #ccc;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.week-settings-btn:hover,
-.week-settings-btn[aria-expanded="true"] {
-  background-color: #f2f2f2;
-}
-
-.week-settings-flag {
-  position: absolute;
-  top: -4px;
-  right: -4px;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #d97706;
-  border: 2px solid #fff;
-}
-
-.week-settings-panel {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  z-index: 30;
-  width: 250px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px;
-  background: #fff;
-  border: 1px solid #d5d9de;
-  border-radius: 8px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
-  font-weight: normal;
-  white-space: normal;
-}
-
-.week-settings-row {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.week-settings-label {
-  font-size: 11px;
-  font-weight: 700;
-  color: #6b7280;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-.week-days-toggle {
-  align-self: flex-start;
-}
-
-/* "Seg–Sex | Semana" */
-.week-days-toggle {
-  display: inline-flex;
-  border: 1px solid #ccc;
-  border-radius: 6px;
-  overflow: hidden;
-}
-
-.week-days-toggle button {
-  font: inherit;
-  font-size: 12px;
-  border: 0;
-  background: #fff;
-  color: #333;
-  padding: 3px 10px;
-  cursor: pointer;
-}
-
-.week-days-toggle button + button {
-  border-left: 1px solid #ccc;
-}
-
-.week-days-toggle button[aria-pressed="true"] {
-  background: #343a40;
-  color: #fff;
-  font-weight: 600;
-}
-
 /* 🔹 Intervalo de horas (início – fim) */
 .calendar-hour-range {
   display: flex;
@@ -149,17 +49,6 @@
      ficava tudo em branco. */
   color: #333;
   color-scheme: light;
-}
-
-/* Aviso de que a grade foi ampliada para caber reuniões fora do intervalo */
-.calendar-hour-range-note {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.35;
-  color: #7a4a06;
-  background: #fdf1dc;
-  border-radius: 4px;
-  padding: 6px 8px;
 }
 
 /* ===========================================================

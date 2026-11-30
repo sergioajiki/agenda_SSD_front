@@ -3,6 +3,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MeetingResponse } from "@/models/Meetings";
 import RoomLegend from "@/components/RoomLegend";
+import ViewSettings, {
+  ViewSettingsNote,
+  ViewSettingsRow,
+  WeekdaysToggle,
+} from "@/components/ViewSettings";
+import { CalendarPrefs, DEFAULT_START_HOUR } from "@/hooks/useCalendarPrefs";
 
 // Funções utilitárias
 import {
@@ -21,13 +27,8 @@ import {
 
 import "./styles/WeeklyView.css";
 
-// Preferências da visão semanal guardadas no navegador, pra não voltarem ao
-// padrão a cada abertura: intervalo de horas (Início/Fim) e "Seg–Sex".
-const WEEK_PREFS_KEY = "agenda_ssd_week_prefs";
-const DEFAULT_START_HOUR = "07:00";
-const DEFAULT_END_HOUR = "18:00";
-
-type WeekPrefs = { start: string; end: string; weekdaysOnly: boolean };
+// Preferências (intervalo de horas e "Seg–Sex") ficam em useCalendarPrefs,
+// compartilhadas com a visão mensal.
 
 const DAY_NAMES = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const MONTH_SHORT = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
@@ -170,6 +171,10 @@ type WeeklyCalendarProps = {
   // Clique num horário livre (e ainda por vir): abre "+ Agendar" com data e hora
   // room = primeira sala física livre naquele horário (pré-seleciona no formulário)
   onSlotClick?: (dateStr: string, timeStart: string, room?: string) => void;
+  // Preferências de exibição (useCalendarPrefs no CenterPanel — uma instância
+  // só, pra mensal e semanal enxergarem a mesma escolha)
+  prefs: CalendarPrefs;
+  onPrefsChange: (changes: Partial<CalendarPrefs>) => void;
 };
 
 export default function WeeklyView({
@@ -179,6 +184,8 @@ export default function WeeklyView({
   onRoomToggle,
   selectedDate,
   onSlotClick,
+  prefs,
+  onPrefsChange,
 }: WeeklyCalendarProps) {
 
   /**
@@ -199,10 +206,9 @@ export default function WeeklyView({
     );
   }, [selectedDate]);
 
-  /** 🔹 Preferências: intervalo de horas e "Seg–Sex" */
-  const [startHour, setStartHour] = useState(DEFAULT_START_HOUR);
-  const [endHour, setEndHour] = useState(DEFAULT_END_HOUR);
-  const [weekdaysOnly, setWeekdaysOnly] = useState(true);
+  /** 🔹 Preferências (vêm do CenterPanel, compartilhadas com a mensal) */
+  const updatePrefs = onPrefsChange;
+  const { start: startHour, end: endHour, weekdaysOnly } = prefs;
 
   /** 🔹 Agora (atualizado a cada minuto): dia de hoje e horário atual */
   const [now, setNow] = useState(() => new Date());
@@ -215,47 +221,12 @@ export default function WeeklyView({
   /** 🔹 Gera a lista de horários (00:00 → 23:30) apenas uma vez */
   const allHours = useMemo(() => generateHours(), []);
 
-  // Lê as preferências salvas depois de montar (no servidor não há
-  // localStorage, e ler no useState inicial daria diferença de hidratação).
-  useEffect(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(WEEK_PREFS_KEY) ?? "null") as Partial<WeekPrefs> | null;
-      if (!saved) return;
-      if (
-        typeof saved.start === "string" &&
-        typeof saved.end === "string" &&
-        allHours.includes(saved.start) &&
-        allHours.includes(saved.end) &&
-        saved.start <= saved.end
-      ) {
-        setStartHour(saved.start);
-        setEndHour(saved.end);
-      }
-      if (typeof saved.weekdaysOnly === "boolean") setWeekdaysOnly(saved.weekdaysOnly);
-    } catch {
-      // armazenamento bloqueado ou valor corrompido: fica o padrão
-    }
-  }, [allHours]);
-
-  const savePrefs = (prefs: WeekPrefs) => {
-    setStartHour(prefs.start);
-    setEndHour(prefs.end);
-    setWeekdaysOnly(prefs.weekdaysOnly);
-    try {
-      localStorage.setItem(WEEK_PREFS_KEY, JSON.stringify(prefs));
-    } catch {
-      // sem armazenamento: vale só até recarregar
-    }
-  };
-
   // Início nunca passa do fim (e vice-versa): o outro lado acompanha. Antes,
   // "Início 15:00 / Fim 09:00" deixava a grade vazia, sem aviso.
   const handleStartChange = (value: string) =>
-    savePrefs({ start: value, end: value > endHour ? value : endHour, weekdaysOnly });
+    updatePrefs({ start: value, end: value > endHour ? value : endHour });
   const handleEndChange = (value: string) =>
-    savePrefs({ start: value < startHour ? value : startHour, end: value, weekdaysOnly });
-  const handleWeekdaysChange = (value: boolean) =>
-    savePrefs({ start: startHour, end: endHour, weekdaysOnly: value });
+    updatePrefs({ start: value < startHour ? value : startHour, end: value });
 
   /** 🔹 Reuniões da semana exibida (base dos ajustes automáticos abaixo) */
   const weekMeetings = useMemo(() => {
@@ -396,114 +367,64 @@ export default function WeeklyView({
     }
   };
 
-  /**
-   * 🔹 Painel de exibição (engrenagem no fim da barra): "Seg–Sex | Semana" e o
-   * intervalo de horas. São ajustes que quase nunca mudam — ficam guardados
-   * atrás de um ícone pra não competir com a navegação da semana, que se usa
-   * o tempo todo. Fecha ao clicar fora ou com Esc.
-   */
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const settingsRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!settingsOpen) return;
-    const onPointerDown = (e: MouseEvent) => {
-      if (!settingsRef.current?.contains(e.target as Node)) setSettingsOpen(false);
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setSettingsOpen(false);
-    };
-    document.addEventListener("mousedown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [settingsOpen]);
-
   // O ícone não mostra o que está valendo — a dica ao passar o mouse mostra
   const settingsSummary = `Exibição: ${weekdaysOnly ? "Seg–Sex" : "Semana inteira"} · ${startHour}–${endHour}${
     rangeExpanded ? ` (ampliado para ${displayedHours[0]}–${displayedHours[displayedHours.length - 1]})` : ""
   }`;
+  const weekendForced = weekdaysOnly && weekendHasMeetings;
 
   const weekTools = (
-    <div className="week-settings" ref={settingsRef}>
-      <button
-        type="button"
-        className="week-settings-btn"
-        onClick={() => setSettingsOpen((open) => !open)}
-        aria-expanded={settingsOpen}
-        aria-haspopup="dialog"
-        aria-label="Exibição da semana"
-        title={settingsSummary}
-      >
-        <span aria-hidden="true">⚙</span>
-        {/* Ponto âmbar: a grade foi ampliada além do intervalo escolhido */}
-        {rangeExpanded && <span className="week-settings-flag" aria-hidden="true" />}
-      </button>
+    <ViewSettings
+      label="Exibição da semana"
+      summary={settingsSummary}
+      flagged={rangeExpanded || weekendForced}
+    >
+      <ViewSettingsRow label="Dias">
+        <WeekdaysToggle
+          weekdaysOnly={weekdaysOnly}
+          onChange={(value) => updatePrefs({ weekdaysOnly: value })}
+          weekendForced={weekendForced}
+        />
+      </ViewSettingsRow>
 
-      {settingsOpen && (
-        <div className="week-settings-panel" role="dialog" aria-label="Exibição da semana">
-          <div className="week-settings-row">
-            <span className="week-settings-label">Dias</span>
-            <div className="week-days-toggle" role="group" aria-label="Dias exibidos">
-              <button
-                type="button"
-                aria-pressed={weekdaysOnly}
-                onClick={() => handleWeekdaysChange(true)}
-                title={
-                  weekdaysOnly && weekendHasMeetings
-                    ? "Sábado/domingo aparecem porque têm reunião marcada nesta semana"
-                    : "Esconder sábado e domingo"
-                }
-              >
-                Seg–Sex
-              </button>
-              <button
-                type="button"
-                aria-pressed={!weekdaysOnly}
-                onClick={() => handleWeekdaysChange(false)}
-              >
-                Semana
-              </button>
-            </div>
-          </div>
-
-          {/* 🔹 Intervalo de horas exibido */}
-          <div className="week-settings-row">
-            <span className="week-settings-label">Horário exibido</span>
-            <div className="calendar-hour-range">
-              <select
-                value={startHour}
-                onChange={(e) => handleStartChange(e.target.value)}
-                aria-label="Início do intervalo de horas"
-              >
-                {allHours.map((h) => (
-                  <option key={h}>{h}</option>
-                ))}
-              </select>
-              <span aria-hidden="true">–</span>
-              <select
-                value={endHour}
-                onChange={(e) => handleEndChange(e.target.value)}
-                aria-label="Fim do intervalo de horas"
-              >
-                {allHours.map((h) => (
-                  <option key={h}>{h}</option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {rangeExpanded && (
-            <p className="calendar-hour-range-note">
-              A grade foi ampliada para {displayedHours[0]}–
-              {displayedHours[displayedHours.length - 1]} porque há reunião nesta
-              semana fora do horário escolhido.
-            </p>
-          )}
+      {/* 🔹 Intervalo de horas exibido */}
+      <ViewSettingsRow label="Horário exibido">
+        <div className="calendar-hour-range">
+          <select
+            value={startHour}
+            onChange={(e) => handleStartChange(e.target.value)}
+            aria-label="Início do intervalo de horas"
+          >
+            {allHours.map((h) => (
+              <option key={h}>{h}</option>
+            ))}
+          </select>
+          <span aria-hidden="true">–</span>
+          <select
+            value={endHour}
+            onChange={(e) => handleEndChange(e.target.value)}
+            aria-label="Fim do intervalo de horas"
+          >
+            {allHours.map((h) => (
+              <option key={h}>{h}</option>
+            ))}
+          </select>
         </div>
+      </ViewSettingsRow>
+
+      {weekendForced && (
+        <ViewSettingsNote>
+          Sábado e domingo continuam visíveis porque esta semana tem reunião no fim de semana.
+        </ViewSettingsNote>
       )}
-    </div>
+      {rangeExpanded && (
+        <ViewSettingsNote>
+          A grade foi ampliada para {displayedHours[0]}–
+          {displayedHours[displayedHours.length - 1]} porque há reunião nesta semana fora do
+          horário escolhido.
+        </ViewSettingsNote>
+      )}
+    </ViewSettings>
   );
 
   return (

@@ -7,6 +7,10 @@ import { todayYmd, ymd } from "@/utils/dateUtils";
 import MarqueeTitle from "./MarqueeTitle";
 import "./styles/MonthlyView.css";
 
+const DAY_NAMES = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+const WEEKDAY_COLUMNS = [1, 2, 3, 4, 5];
+const ALL_COLUMNS = [0, 1, 2, 3, 4, 5, 6];
+
 /** Quantas reuniões mostrar direto na célula antes de resumir em "+N" */
 const MAX_VISIBLE_MEETINGS = 4;
 
@@ -16,6 +20,7 @@ type MonthlyCalendarProps = {
   selectedDate?: string;                   // Data atualmente selecionada (para destacar visualmente)
   selectedRoom?: string | null;            // Filtro de sala ativo (via legenda) — só afeta a lista de itens, não as bolinhas
   currentDate: Date;                       // Mês atualmente exibido — controlado pelo CenterPanel (nav mora na legenda)
+  hideWeekend?: boolean;                   // "Seg–Sex" (engrenagem): esconde as colunas de sábado e domingo
 };
 
 export default function MonthlyView({
@@ -24,6 +29,7 @@ export default function MonthlyView({
   selectedDate,
   selectedRoom = null,
   currentDate,
+  hideWeekend = false,
 }: MonthlyCalendarProps) {
   // 🔹 Estado interno para armazenar a data clicada (para destacar visualmente)
   const [localSelectedDate, setLocalSelectedDate] = useState<string | null>(null);
@@ -63,25 +69,41 @@ export default function MonthlyView({
     if (onDayClick) onDayClick(dateStr);
   };
 
+  // 🔹 Semanas do mês (linhas de 7, com null fora do mês). Com "Seg–Sex", só
+  // as colunas de segunda a sexta aparecem, e some a linha que não teria
+  // nenhum dia do mês nelas (ex.: agosto/2026, cuja 1ª semana só tem o
+  // sábado 1 e o domingo 2) — senão sobraria uma linha inteira vazia.
+  const columns = hideWeekend ? WEEKDAY_COLUMNS : ALL_COLUMNS;
+  const slots: (number | null)[] = [
+    ...Array.from({ length: startDay }, () => null),
+    ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
+  ];
+  while (slots.length % 7 !== 0) slots.push(null);
+  const weeks: (number | null)[][] = [];
+  for (let i = 0; i < slots.length; i += 7) weeks.push(slots.slice(i, i + 7));
+  const cells = weeks
+    .filter((week) => columns.some((col) => week[col] !== null))
+    .flatMap((week) => columns.map((col) => week[col]));
+
   return (
     <div className="calendar-container">
-      {/* ===== Estrutura de grade 7xN ===== */}
-      <div className="calendar-grid">
+      {/* ===== Estrutura de grade (7 ou 5 colunas) x N semanas ===== */}
+      <div
+        className="calendar-grid"
+        style={{ gridTemplateColumns: `repeat(${columns.length}, 1fr)` }}
+      >
         {/* Cabeçalho com dias da semana */}
-        {["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"].map((d) => (
-          <div key={d} className="calendar-day-header">
-            {d}
+        {columns.map((col) => (
+          <div key={DAY_NAMES[col]} className="calendar-day-header">
+            {DAY_NAMES[col]}
           </div>
         ))}
 
-        {/* Espaços vazios antes do 1º dia do mês */}
-        {Array.from({ length: startDay }).map((_, i) => (
-          <div key={`empty-${i}`} className="calendar-cell empty"></div>
-        ))}
-
-        {/* Renderização dos dias do mês */}
-        {Array.from({ length: daysInMonth }).map((_, i) => {
-          const day = i + 1;
+        {/* Dias do mês (e espaços vazios antes do 1º / depois do último) */}
+        {cells.map((day, i) => {
+          if (day === null) {
+            return <div key={`empty-${i}`} className="calendar-cell empty"></div>;
+          }
           const dateStr = ymd(new Date(year, month, day));
           const dailyMeetings = getMeetingsForDay(day);
           const isToday = dateStr === today; // destaca o dia atual
