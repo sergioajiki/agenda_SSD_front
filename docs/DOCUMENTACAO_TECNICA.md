@@ -85,7 +85,7 @@ O hook depende só de "está logado ou não" (`signedIn`), não do token: renova
 - O local vai no mesmo campo `meetingRoom`, com o valor `"ONLINE"` (`ONLINE_ROOM`). Ela não ocupa sala, e o backend não checa conflito de horário para ela.
 - **`SALA WEB` é uma sala física** e continua bloqueando horário.
 - `roomStyles.ts` exporta `ONLINE_ROOM`, `PHYSICAL_ROOMS` (ordem do formulário e da legenda) e `isOnlineMeeting()`.
-- Online tem cor âmbar `#d97706`, inicial "O" e as classes `online-border` (`MeetingCard.css`) e `online-room` (`WeeklyView.css`).
+- Online tem cor âmbar `#d97706`, inicial "@" (desde 30/11/2026; antes "O", que de longe se confundia com zero) e as classes `online-border` (`MeetingCard.css`) e `online-room` (`WeeklyView.css`).
 - `MeetingForm` tem o seletor **Presencial | Online** (`.location-toggle`, botões com `aria-pressed`).
   - Em Online, o select de sala some e aparece o aviso `.location-hint`.
   - Ao voltar para Presencial, o select reabre na última sala escolhida (`lastPhysicalRoom`).

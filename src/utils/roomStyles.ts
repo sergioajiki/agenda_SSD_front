@@ -53,7 +53,8 @@ const ROOM_INITIAL: Record<string, string> = {
   APOIO: "A",
   CIEGES: "C",
   "SALA WEB": "W",
-  [ONLINE_ROOM]: "O",
+  // "@" e não "O": de longe, na TV, o "O" se confunde com zero.
+  [ONLINE_ROOM]: "@",
 };
 
 export function getRoomInitial(room: string): string {
