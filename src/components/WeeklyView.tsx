@@ -500,7 +500,8 @@ export default function WeeklyView({
                   className={headClass}
                   onClick={() => onDayClick?.(dateStr)}
                 >
-                  {DAY_NAMES[dayIdx]} <br />
+                  {/* Numa linha só ("Seg 30/11"): libera ~15px de altura pra grade */}
+                  {DAY_NAMES[dayIdx]}{" "}
                   {String(date.getDate()).padStart(2, "0")}/{String(date.getMonth() + 1).padStart(2, "0")}
                 </div>
               );

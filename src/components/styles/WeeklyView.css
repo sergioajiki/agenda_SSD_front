@@ -2,6 +2,10 @@
    🔹 CONTÊINER PRINCIPAL DA AGENDA SEMANAL
    =========================================================== */
 .weekly-calendar2v {
+  /* Largura da coluna de horas, igual no cabeçalho e no corpo. Era 80px com
+     números de 12px; 56px com 14px ficou mais legível e devolve 24px aos dias
+     (proposta A do runbook, 30/11/2026). */
+  --time-col-width: 56px;
   font-family: inherit;
   background: #fff;
   color: #000;
@@ -97,7 +101,7 @@
    =========================================================== */
 .calendar-header2v {
   display: grid;
-  grid-template-columns: 80px repeat(var(--week-days, 7), minmax(120px, 1fr)); /* ✅ Colunas flexíveis, com piso mínimo */
+  grid-template-columns: var(--time-col-width) repeat(var(--week-days, 7), minmax(120px, 1fr)); /* ✅ Colunas flexíveis, com piso mínimo */
   background: #f1f3f5;
   font-weight: bold;
   text-align: center;
@@ -110,6 +114,10 @@
   border-left: 1px solid #ccc;
   padding: 6px;
   box-sizing: border-box;
+  /* "Seg 30/11" numa linha só; numa coluna estreita demais, corta com "…" */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* 🔹 Dia selecionado na agenda (painel da direita): sublinhado azul */
@@ -168,7 +176,7 @@
 
 .week-columns {
   display: grid;
-  grid-template-columns: 80px repeat(var(--week-days, 7), minmax(120px, 1fr));
+  grid-template-columns: var(--time-col-width) repeat(var(--week-days, 7), minmax(120px, 1fr));
   padding: 8px 0; /* folga pro rótulo da primeira/última hora não cortar */
 }
 
@@ -188,9 +196,9 @@
 
 .week-time-label {
   position: absolute;
-  right: 8px;
+  right: 7px;
   transform: translateY(-50%);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   color: #374151;
   font-variant-numeric: tabular-nums;
@@ -198,7 +206,7 @@
 }
 
 .week-time-label.half {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 400;
   color: #9ca3af;
 }

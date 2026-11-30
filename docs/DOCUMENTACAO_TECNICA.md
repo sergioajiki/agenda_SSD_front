@@ -106,6 +106,7 @@ O hook depende só de "está logado ou não" (`signedIn`), não do token: renova
   - Linha vermelha na hora atual (`.week-now-line`) e sombreado cinza no que já passou de hoje (`.week-past-shade`). Os dias anteriores ficam com fundo cinza.
   - Ao abrir a semana atual, a grade rola até 1 h antes da hora atual. Isso acontece só na troca de semana, não a cada minuto.
   - O cabeçalho usa `scrollbar-gutter: stable`, para alinhar as colunas com o corpo, que tem barra de rolagem.
+  - Cabeçalho do dia numa linha ("Seg 30/11"), com reticências se a coluna for estreita demais. A coluna de horas tem 56 px (`--time-col-width`, a mesma no cabeçalho e no corpo), com a hora cheia em 14 px e a meia hora em 11 px. Era 80 px, com 12 e 10,5 px, e mudou em 30/11/2026 (proposta A do runbook).
 - `WeeklyView`, agendar pelo horário (desde 30/11/2026):
   - Com o mouse num horário livre que ainda não terminou, aparece "+ 14:00" (`.week-slot-hover`).
   - O clique chama `onSlotClick(date, hora)`, que passa por `CenterPanel` e chega a `page.tsx` (`handleSlotClick`). Ali o dia é selecionado e o "+ Agendar" abre com `initialTimeStart`. O `MeetingForm` preenche o início com a hora clicada e o fim com meia hora depois, mas só dentro das opções do formulário (07:30–18:30). Fora delas, fica só a data.
