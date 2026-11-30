@@ -18,6 +18,10 @@ type Props = {
  * linha só, sem tirar da tela a lista das salas, que é o que o visitante da
  * recepção procura (alternativa B do runbook de reunião online).
  *
+ * Só aparece quando salas + online não cabem juntas nas 6 linhas da lista —
+ * quando cabem, as online entram como linhas normais embaixo das salas (ver
+ * onlineInRows em page.tsx) e esta faixa recebe uma lista vazia.
+ *
  * Mede se o texto cabe na largura. Se cabe, fica parada. Se não cabe, vira
  * letreiro contínuo com a mesma técnica do CarouselMarquee: a lista aparece
  * duas vezes lado a lado e a animação desliza exatamente uma cópia (-50%),

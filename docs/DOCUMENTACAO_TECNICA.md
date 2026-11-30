@@ -147,7 +147,7 @@ O hook depende só de "está logado ou não" (`signedIn`), não do token: renova
   - Em Online, o select de sala some e aparece o aviso `.location-hint`.
   - Ao voltar para Presencial, o select reabre na última sala escolhida (`lastPhysicalRoom`).
 - `RoomLegend` mostra `PHYSICAL_ROOMS` + Online, e Online também filtra.
-- Os carrosséis do `/display` leem cor e inicial de `roomStyles.ts`. Na lista de hoje, as reuniões online saem da lista das salas e vão para a faixa "Online" (ver [Conteúdo](#conteúdo) da tela de recepção).
+- Os carrosséis do `/display` leem cor e inicial de `roomStyles.ts`. Na lista de hoje, as reuniões online entram nas linhas livres abaixo das salas, ou vão todas para a faixa "Online" quando não cabem (ver [Conteúdo](#conteúdo) da tela de recepção).
 
 ---
 
@@ -165,8 +165,14 @@ O `.display-card` se desloca até 2 px num ciclo de 10 minutos (`display-pixel-s
 
 ### Conteúdo
 
-- Lista de hoje: **só as reuniões das salas**, até 6 (`MAX_VISIBLE_MEETINGS`), priorizando as que ainda vão acontecer; "+N mais tarde" quando não cabem.
-- Faixa "Online" (`OnlineStrip.tsx`, desde 30/11/2026):
+- Lista de hoje: até 6 linhas (`MAX_VISIBLE_MEETINGS`). **Salas primeiro**, priorizando as que ainda vão acontecer, e "+N mais tarde" quando não cabem.
+- Online nas linhas livres (`onlineInRows`, desde 30/11/2026):
+  - Se as reuniões das salas que ainda vão acontecer, somadas às online que ainda não terminaram, cabem em 6, as online entram como linhas normais **embaixo das salas**, com selo "@", cor âmbar e "ONLINE". Não há faixa.
+  - A primeira linha online tem um tracejado âmbar em cima (`.display-row--first-online`), separando-a das salas.
+  - As salas encerradas só ocupam as linhas que sobrarem.
+  - Se não cabem, **todas** as online vão para a faixa abaixo. Nunca ficam metade em linhas e metade na faixa.
+  - Como só conta o que ainda não terminou, ao longo do dia a TV pode passar da faixa para as linhas sozinha.
+- Faixa "Online" (`OnlineStrip.tsx`), usada só quando salas + online não cabem em 6:
   - Fica entre a lista e o "Próximos dias" e mostra as reuniões online de hoje que **ainda não terminaram**.
   - Cada uma sai quando termina, e a faixa some com a última.
   - Quando o texto cabe, a faixa fica parada. Quando não cabe, vira letreiro a 40 px/s, com a mesma técnica de lista duplicada e `-50%` do `CarouselMarquee`.

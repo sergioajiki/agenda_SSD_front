@@ -143,22 +143,17 @@ export default function DisplayPage() {
     .filter((m) => m.meetingDate === today)
     .sort((a, b) => a.timeStart.localeCompare(b.timeStart));
 
-  // A lista principal mostra só as reuniões das salas — é o que o visitante
-  // da recepção procura. As online vão pra faixa "Online", e só enquanto
-  // ainda não terminaram: reunião online encerrada não leva ninguém a lugar
-  // nenhum, então simplesmente sai da faixa (e a faixa some com a última).
+  // As salas vêm primeiro na lista — é o que o visitante da recepção procura.
+  // As online só contam enquanto ainda não terminaram: reunião online
+  // encerrada não leva ninguém a lugar nenhum, então simplesmente sai da tela.
   const todaysMeetings = allTodaysMeetings.filter(
     (m) => !isOnlineMeeting(m.meetingRoom)
   );
-  const onlineStripMeetings = allTodaysMeetings.filter(
+  const upcomingOnline = allTodaysMeetings.filter(
     (m) =>
       isOnlineMeeting(m.meetingRoom) &&
       combineYmdAndHHmm(m.meetingDate, m.timeEnd) > now
   );
-  const maxVisible =
-    onlineStripMeetings.length > 0
-      ? MAX_VISIBLE_MEETINGS_WITH_ONLINE_STRIP
-      : MAX_VISIBLE_MEETINGS;
 
   // Reunião já encerrada não precisa de aviso quando sai da lista — ninguém
   // sente falta de algo que já passou. Só quem ainda vai acontecer conta pro
@@ -171,17 +166,42 @@ export default function DisplayPage() {
     (m) => combineYmdAndHHmm(m.meetingDate, m.timeEnd) <= now
   );
 
-  let visibleMeetings: MeetingResponse[];
+  // Online nas linhas livres: se as salas (que ainda vão acontecer) mais as
+  // online cabem nas 6 linhas, as online entram como linhas normais embaixo
+  // das salas e não há faixa. Se não cabem, TODAS as online vão pra faixa
+  // "Online" — nunca metade em linha e metade na faixa, que obrigaria quem
+  // procura uma reunião online a olhar em dois lugares. Como só conta o que
+  // ainda não terminou, ao longo do dia a TV pode passar da faixa pras
+  // linhas sozinha.
+  const onlineInRows =
+    upcomingOnline.length > 0 &&
+    upcomingToday.length + upcomingOnline.length <= MAX_VISIBLE_MEETINGS;
+  const onlineStripMeetings = onlineInRows ? [] : upcomingOnline;
+  const onlineRows = onlineInRows ? upcomingOnline : [];
+
+  // Linhas disponíveis pras salas: 6; 5 com a faixa "Online" na tela (ela
+  // ocupa mais ou menos a altura de uma linha); ou 6 menos as online que
+  // entraram como linha (aí as encerradas das salas só ocupam o que sobrar).
+  const maxRoomRows = onlineInRows
+    ? MAX_VISIBLE_MEETINGS - onlineRows.length
+    : onlineStripMeetings.length > 0
+      ? MAX_VISIBLE_MEETINGS_WITH_ONLINE_STRIP
+      : MAX_VISIBLE_MEETINGS;
+  const maxVisible = onlineInRows ? MAX_VISIBLE_MEETINGS : maxRoomRows;
+
+  let roomRows: MeetingResponse[];
   let hiddenFutureCount = 0;
 
-  if (upcomingToday.length >= maxVisible) {
-    visibleMeetings = upcomingToday.slice(0, maxVisible);
-    hiddenFutureCount = upcomingToday.length - maxVisible;
+  if (upcomingToday.length >= maxRoomRows) {
+    roomRows = upcomingToday.slice(0, maxRoomRows);
+    hiddenFutureCount = upcomingToday.length - maxRoomRows;
   } else {
-    const pastSlots = maxVisible - upcomingToday.length;
-    const recentPast = pastToday.slice(-pastSlots);
-    visibleMeetings = [...recentPast, ...upcomingToday];
+    const pastSlots = maxRoomRows - upcomingToday.length;
+    const recentPast = pastSlots > 0 ? pastToday.slice(-pastSlots) : [];
+    roomRows = [...recentPast, ...upcomingToday];
   }
+
+  const visibleMeetings = [...roomRows, ...onlineRows];
 
   // Só ao bater o teto é que a lista precisa das linhas compactas — abaixo
   // dele, o espaçamento normal sobra folgado. O teto é 6, ou 5 com a faixa
@@ -278,11 +298,13 @@ export default function DisplayPage() {
           {visibleMeetings.map((m, i) => {
             const isPast = combineYmdAndHHmm(m.meetingDate, m.timeEnd) <= now;
             const roomColor = getRoomColor(m.meetingRoom);
+            // Linha tracejada separando as salas das online que vêm embaixo.
+            const isFirstOnline = i > 0 && i === roomRows.length && onlineRows.length > 0;
 
             return (
               <li
                 key={m.id}
-                className={`display-row${isPast ? " display-row--past" : ""}`}
+                className={`display-row${isPast ? " display-row--past" : ""}${isFirstOnline ? " display-row--first-online" : ""}`}
                 style={{ borderLeftColor: roomColor }}
               >
                 <span className="display-row-time">{m.timeStart}</span>

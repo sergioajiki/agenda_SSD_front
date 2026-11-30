@@ -29,6 +29,7 @@ Detalhes de arquitetura, fluxos e decisões de implementação: [`docs/DOCUMENTA
 ### Tela de recepção (`/display`)
 
 - Tela pública, só de leitura, para uma TV/monitor na recepção: agenda de hoje, relógio e uma faixa de **"Próximos dias"** (letreiro contínuo ou carrossel paginado).
+- **Reuniões online**: quando cabem junto com as das salas nas 6 linhas, entram como linhas normais embaixo das salas. Quando não cabem, vão todas para uma faixa "Online" própria.
 - **Ocupa a tela inteira** em qualquer aparelho: o layout é desenhado em 900×575 e escalado para a janela (smart TV, monitor, notebook).
 - **Proteção contra marca na tela** (pixel shift): a tela inteira se desloca 2px num ciclo de 10 minutos.
 - **Banner da recepção** alternando com a agenda — imagem enviada pelo painel, com tamanho, canto, efeito, duração e intervalo configuráveis (ver abaixo).

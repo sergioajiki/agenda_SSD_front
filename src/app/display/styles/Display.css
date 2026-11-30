@@ -147,6 +147,12 @@
   opacity: 0.5;
 }
 
+/* Primeira reunião online quando elas entram como linha (cabe tudo nas 6
+   linhas): tracejado âmbar separando das salas, que ficam em cima. */
+.display-row--first-online {
+  border-top: 2px dashed #e7b36a;
+}
+
 .display-row-time {
   font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-weight: 600;
