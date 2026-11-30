@@ -89,6 +89,12 @@ export default function CalendarPage() {
     setIsNewMeetingOpen(true);
   };
 
+  /** "+" num dia da mensal: seleciona o dia e abre o agendamento com a data */
+  const handleAddOnDay = (dateStr: string) => {
+    handleDayClick(dateStr);
+    openNewMeeting();
+  };
+
   /** Clique num horário da semanal: seleciona o dia e abre o agendamento */
   const handleSlotClick = (dateStr: string, timeStart: string, room?: string) => {
     handleDayClick(dateStr);
@@ -137,6 +143,8 @@ export default function CalendarPage() {
           onRoomToggle={toggleRoomFilter}
           selectedDate={selectedDate}
           onSlotClick={handleSlotClick}
+          // Sem login o "+" nem aparece (o botão "Agendar" da barra avisa)
+          onAddMeeting={user ? handleAddOnDay : undefined}
         />
       }
       right={

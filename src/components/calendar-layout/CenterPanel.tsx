@@ -37,6 +37,7 @@ type Props = {
   onRoomToggle: (room: string) => void;
   selectedDate?: string;
   onSlotClick?: (date: string, timeStart: string, room?: string) => void; // horário clicado na semanal (+ sala livre)
+  onAddMeeting?: (date: string) => void; // "+" no dia da mensal (só com usuário logado)
 };
 
 /**
@@ -54,6 +55,7 @@ export default function CenterPanel({
   onRoomToggle,
   selectedDate,
   onSlotClick,
+  onAddMeeting,
 }: Props) {
   // 🔹 Mês exibido no calendário mensal — mora aqui pra poder ser controlado
   // pela navegação que agora vive na barra da legenda.
@@ -161,6 +163,7 @@ export default function CenterPanel({
               selectedRoom={selectedRoom}
               currentDate={currentDate}
               hideWeekend={hideWeekend}
+              onAddMeeting={onAddMeeting}
             />
           </div>
           <div className="month-view-agenda">

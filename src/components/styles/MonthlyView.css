@@ -139,6 +139,57 @@
   font-weight: bold;
 }
 
+/* Número do dia + "+" de agendar, juntos à esquerda (as bolinhas das salas
+   ficam à direita) */
+.calendar-day-start {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* "+" de agendar no dia (MonthlyView, opção B do runbook): atalho que abre o
+   agendamento com a data. Aparece ao passar o mouse na célula; no dia de
+   hoje fica sempre meio visível; em tela de toque (sem mouse) fica sempre
+   visível, senão não haveria como descobri-lo. */
+.calendar-day-add {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #28a745;
+  color: #fff;
+  font: bold 14px/18px Arial, sans-serif;
+  text-align: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s, transform 0.12s;
+}
+
+.calendar-cell:hover .calendar-day-add,
+.calendar-day-add:focus-visible {
+  opacity: 1;
+}
+
+.calendar-cell.today .calendar-day-add {
+  opacity: 0.55;
+}
+
+.calendar-cell.today:hover .calendar-day-add {
+  opacity: 1;
+}
+
+.calendar-day-add:hover {
+  background: #218838;
+  transform: scale(1.12);
+}
+
+@media (hover: none) {
+  .calendar-day-add {
+    opacity: 0.7;
+  }
+}
+
 .day-room-dots {
   display: flex;
   flex-wrap: wrap;

@@ -89,6 +89,10 @@ O hook depende só de "está logado ou não" (`signedIn`), não do token: renova
   - Somem as semanas sem nenhum dia do mês de segunda a sexta. Exemplo: em agosto/2026, a linha que só teria os dias 1 e 2.
   - Se o mês exibido tiver reunião num sábado ou domingo, o `CenterPanel` mantém as 7 colunas, e a engrenagem ganha o ponto âmbar e uma explicação no painel.
   - A lista do celular (`MonthlyAgendaList`) não muda.
+- `MonthlyView`, **"+" no dia** (desde 30/11/2026): é um atalho que abre o agendamento com a data. O botão "Agendar" da barra continua, porque o celular não tem célula e serve para quem ainda não sabe o dia.
+  - Só aparece de hoje em diante e só com usuário logado. A `page.tsx` passa `onAddMeeting` apenas quando há `user`.
+  - Aparece ao passar o mouse. No dia de hoje fica meio visível, e em tela de toque (`hover: none`) fica sempre visível.
+  - O clique para a propagação, para não disparar também o clique da célula, e chama `handleAddOnDay`: seleciona o dia e abre o modal, que pega a data do `selectedDate`.
 - **Data de hoje: sempre `todayYmd()` (`utils/dateUtils.ts`), nunca `new Date().toISOString().split("T")[0]`.** `toISOString` usa UTC, e em MS (UTC−4) a partir das 20h ele já devolve o dia seguinte. Até 30/11/2026 isso fazia o calendário destacar amanhã e o formulário recusar reunião para hoje. Para uma data qualquer, use `ymd(date)`.
 - `WeeklyView`, intervalo de horas:
   - Início e Fim nunca se cruzam: o outro lado acompanha.

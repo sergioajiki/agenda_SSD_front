@@ -21,6 +21,9 @@ type MonthlyCalendarProps = {
   selectedRoom?: string | null;            // Filtro de sala ativo (via legenda) — só afeta a lista de itens, não as bolinhas
   currentDate: Date;                       // Mês atualmente exibido — controlado pelo CenterPanel (nav mora na legenda)
   hideWeekend?: boolean;                   // "Seg–Sex" (engrenagem): esconde as colunas de sábado e domingo
+  // "+" no dia: abre o agendamento com a data. Só é passado com usuário
+  // logado — sem ele, o "+" não aparece (em vez de mostrar e depois avisar).
+  onAddMeeting?: (dateStr: string) => void;
 };
 
 export default function MonthlyView({
@@ -30,6 +33,7 @@ export default function MonthlyView({
   selectedRoom = null,
   currentDate,
   hideWeekend = false,
+  onAddMeeting,
 }: MonthlyCalendarProps) {
   // 🔹 Estado interno para armazenar a data clicada (para destacar visualmente)
   const [localSelectedDate, setLocalSelectedDate] = useState<string | null>(null);
@@ -147,7 +151,26 @@ export default function MonthlyView({
               onClick={() => handleDayClick(dateStr)}
             >
               <div className="calendar-day-head">
-                <span className="calendar-day-number">{day}</span>
+                <span className="calendar-day-start">
+                  <span className="calendar-day-number">{day}</span>
+                  {/* Atalho de agendamento (o botão "Agendar" da barra continua):
+                      de hoje em diante, aparece ao passar o mouse */}
+                  {onAddMeeting && dateStr >= today && (
+                    <button
+                      type="button"
+                      className="calendar-day-add"
+                      aria-label={`Agendar reunião em ${dateStr.split("-").reverse().join("/")}`}
+                      title="Agendar neste dia"
+                      onClick={(e) => {
+                        e.stopPropagation(); // não dispara também o clique da célula
+                        setLocalSelectedDate(dateStr);
+                        onAddMeeting(dateStr);
+                      }}
+                    >
+                      +
+                    </button>
+                  )}
+                </span>
                 {meetingDotsToday.length > 0 && (
                   <span className="day-room-dots">
                     {meetingDotsToday.map((m) => (
