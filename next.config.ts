@@ -20,6 +20,11 @@ function gitCommit(): string {
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // Só para o `next dev`: o Next 16 bloqueia, por padrão, os arquivos de
+  // desenvolvimento (/_next/*) pedidos por outro endereço que não localhost.
+  // A máquina de desenvolvimento abre a agenda pelo IP. Não afeta o build de
+  // produção do notebook.
+  allowedDevOrigins: ["10.26.57.174"],
   // Versão (package.json), hora do build e commit, fixados no momento do
   // `npm run build` — lidos em utils/appInfo.ts.
   env: {

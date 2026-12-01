@@ -46,7 +46,7 @@ Detalhes de arquitetura, fluxos e decisões de implementação: [`docs/DOCUMENTA
 
 ## Stack
 
-- [Next.js 15](https://nextjs.org) (App Router, Turbopack) + React 19 + TypeScript
+- [Next.js 16](https://nextjs.org) (App Router, Turbopack) + React 19 + TypeScript
 - [Axios](https://axios-http.com) para chamadas à API
 - CSS puro por componente (sem Tailwind/CSS Modules) — cada componente importa seu próprio arquivo `.css`
 

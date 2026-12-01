@@ -8,7 +8,7 @@ Atualizado em 27/11/2026.
 
 ## 1. Visão geral
 
-- **Next.js 15 (App Router) + React 19 + TypeScript**. As páginas são componentes de cliente (`"use client"`): todo o dado vem da API em tempo de execução, nada é renderizado no servidor com dado do backend.
+- **Next.js 16 (App Router) + React 19 + TypeScript**. Até a 1.3.0 o repositório usava o 15.4.6, enquanto o notebook já rodava o 16 desde 28/10. Em 01/12/2026 o repositório passou para o 16.4.6, a mesma versão do notebook. Desde então: `npm run lint` roda `eslint .`, porque o `next lint` saiu no 16; o `eslint.config.mjs` usa o flat config nativo do `eslint-config-next`; e as regras novas `react-hooks/set-state-in-effect` e `react-hooks/refs` (React Compiler) ficam como aviso até uma revisão própria. O Next 16 exige Node 20.9 ou mais novo. As páginas são componentes de cliente (`"use client"`): todo o dado vem da API em tempo de execução, nada é renderizado no servidor com dado do backend.
 - **CSS puro por componente** (`components/styles/*.css`, `app/*/styles/*.css`), sem Tailwind nem CSS Modules.
 - Textos visíveis em português. A tela da recepção é chamada de **"tela de recepção"** nos textos — não "TV" — porque roda em smart TV, monitor ou notebook.
 
