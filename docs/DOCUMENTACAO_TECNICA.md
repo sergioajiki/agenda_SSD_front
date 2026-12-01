@@ -98,6 +98,7 @@ O hook depende só de "está logado ou não" (`signedIn`), não do token: renova
   - Só aparece de hoje em diante e só com usuário logado. A `page.tsx` passa `onAddMeeting` apenas quando há `user`.
   - Aparece ao passar o mouse. No dia de hoje fica meio visível, e em tela de toque (`hover: none`) fica sempre visível.
   - O clique para a propagação, para não disparar também o clique da célula, e chama `handleAddOnDay`: seleciona o dia e abre o modal, que pega a data do `selectedDate`.
+- **Só tema claro (desde 01/12/2026):** o `globals.css` não reage mais ao modo escuro do sistema. Fica fixo `color-scheme: light`, e o texto padrão é `#171717`. Antes, com o Windows em modo escuro, o texto sem cor própria virava `#ededed` sobre fundo claro (por exemplo, o título do painel "Reuniões de dd/mm"), e os campos de formulário ficavam escuros. Não use `prefers-color-scheme` sem desenhar um tema escuro de verdade.
 - **Data de hoje: sempre `todayYmd()` (`utils/dateUtils.ts`), nunca `new Date().toISOString().split("T")[0]`.** `toISOString` usa UTC, e em MS (UTC−4) a partir das 20h ele já devolve o dia seguinte. Até 30/11/2026 isso fazia o calendário destacar amanhã e o formulário recusar reunião para hoje. Para uma data qualquer, use `ymd(date)`.
 - `WeeklyView`, intervalo de horas:
   - Início e Fim nunca se cruzam: o outro lado acompanha.

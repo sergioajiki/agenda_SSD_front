@@ -4,6 +4,10 @@
 .calendar-right-column {
   min-height: 0;
   background: #f8f9fa;
+  /* Cor fixa: sem ela o título e o "Sem reuniões" herdam o --foreground do
+     globals.css, que no modo escuro do sistema vira #ededed — quase a cor
+     deste fundo claro. */
+  color: #1f2933;
   border-radius: 8px;
   padding: 10px;
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);

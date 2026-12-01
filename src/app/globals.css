@@ -3,11 +3,13 @@
   --foreground: #171717;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* O app só tem tema claro. Até 01/12/2026 havia aqui um bloco de
+   prefers-color-scheme: dark (resto do modelo do Next) que trocava o texto
+   padrão para #ededed e ligava color-scheme: dark nos campos — com o Windows
+   em modo escuro, títulos sem cor própria e campos de formulário ficavam
+   claro sobre claro. Agora o modo escuro do sistema não muda nada aqui. */
+html {
+  color-scheme: light;
 }
 
 html,
@@ -35,8 +37,3 @@ a {
   text-decoration: none;
 }
 
-@media (prefers-color-scheme: dark) {
-  html {
-    color-scheme: dark;
-  }
-}
