@@ -264,7 +264,7 @@ Só ADMIN (checado ao montar; sem sessão ou sem role, volta para `/calendar`). 
   - O front vem de `utils/appInfo.ts`: `NEXT_PUBLIC_APP_VERSION` (do `package.json`), `NEXT_PUBLIC_BUILD_TIME` e `NEXT_PUBLIC_GIT_COMMIT`, fixados pelo `next.config.ts` no `npm run build`.
   - O back vem de `GET /api/admin/about` (só ADMIN).
   - Se as versões forem diferentes, aparece um aviso de que um dos dois não foi atualizado.
-- **Servidor:** API, banco, há quanto tempo está no ar, memória e versão do Java. Sem resposta, mostra "Fora do ar" e a última resposta.
+- **Servidor:** API, banco, há quanto tempo está no ar e versão do Java. A memória foi deixada de fora de propósito: oscila o tempo todo e não ajuda a ler o dia a dia. Sem resposta, mostra "Fora do ar" e a última resposta.
 - **Dados:** reuniões (total e as que ainda vão acontecer), usuários ativos, tamanho do banco e último backup da pasta do servidor. O alerta aparece com mais de 7 dias ou sem nenhum backup.
 - **Novidades por versão:** vêm de `data/changelog.ts`. A versão atual fica aberta e marcada.
 - Atualiza a cada minuto.

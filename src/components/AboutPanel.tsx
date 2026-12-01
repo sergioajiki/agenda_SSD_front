@@ -82,8 +82,6 @@ export default function AboutPanel() {
   const uptime = about ? about.uptimeSeconds + Math.max(0, (now - fetchedAt) / 1000) : 0;
   const backupAgeMs = about?.lastBackupAt ? now - new Date(about.lastBackupAt).getTime() : null;
   const backupLate = !about?.lastBackupAt || (backupAgeMs ?? 0) > BACKUP_MAX_AGE_DAYS * DAY_MS;
-  const memoryPct = about && about.memoryTotalMb > 0 ? Math.round((about.memoryUsedMb / about.memoryTotalMb) * 100) : 0;
-
   return (
     <div className="about-panel">
       {/* 🔹 Versão */}
@@ -159,15 +157,6 @@ export default function AboutPanel() {
                 <li>
                   <span>No ar há</span>
                   <span>{formatDuration(uptime)}</span>
-                </li>
-                <li className="about-row-stack">
-                  <span>Memória</span>
-                  <span>
-                    {about.memoryUsedMb} de {about.memoryTotalMb} MB
-                  </span>
-                  <span className="about-bar" aria-hidden="true">
-                    <i style={{ width: `${memoryPct}%` }} />
-                  </span>
                 </li>
                 <li>
                   <span>Java</span>

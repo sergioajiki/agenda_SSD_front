@@ -7,9 +7,6 @@ export interface AboutData {
   javaVersion: string;
   startedAt: string;
   uptimeSeconds: number;
-  memoryUsedMb: number;
-  memoryTotalMb: number;
-  memoryMaxMb: number;
   databaseUp: boolean;
   databaseSizeBytes: number | null;
   meetingsTotal: number;
