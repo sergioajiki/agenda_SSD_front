@@ -1,0 +1,58 @@
+/**
+ * Novidades de cada versão, mostradas na aba "Sobre" do monitoramento.
+ *
+ * A cada deploy: suba a versão no package.json (front) e no pom.xml (back),
+ * sempre o mesmo número, e acrescente a versão nova NO TOPO desta lista.
+ * Formato MAIOR.MENOR.CORREÇÃO — deploy com novidades sobe o número do meio,
+ * deploy só de correções sobe o último.
+ */
+export type ChangelogEntry = {
+  version: string;
+  /** Mês/ano do deploy, como aparece na tela (ex.: "dez/2026"). */
+  date: string;
+  changes: string[];
+};
+
+export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.3.0",
+    date: "dez/2026",
+    changes: [
+      "Reunião online: não ocupa sala e aparece em âmbar com “@”",
+      "Agenda semanal revisada: títulos longos, agendar em horário já ocupado, barra com engrenagem de exibição",
+      "Agenda mensal: “Seg–Sex”, “+” no dia para agendar e título limitado a 2 ou 3 linhas",
+      "Novo formulário de agendamento: salas livres e ocupadas antes de salvar e linha do tempo do dia",
+      "Tela de recepção: reuniões online nas linhas livres ou numa faixa própria",
+      "Aviso de atualização discreto, no canto da tela",
+      "Tema claro fixo: textos legíveis com o Windows em modo escuro",
+      "Aba “Sobre” no monitoramento",
+    ],
+  },
+  {
+    version: "1.2.0",
+    date: "out/2026",
+    changes: [
+      "Sessão encerrada após 15 minutos sem uso, com aviso",
+      "Banner da recepção alternando com a agenda, com tamanho, posição e efeito configuráveis",
+    ],
+  },
+  {
+    version: "1.1.0",
+    date: "ago/2026",
+    changes: [
+      "Tela de recepção (/display) para a TV, configurável no monitoramento",
+      "Proteção contra marca na tela da TV",
+      "Agenda adaptada para celular e telas grandes",
+      "Backup do banco: automático, manual e download",
+    ],
+  },
+  {
+    version: "1.0.0",
+    date: "jul/2026",
+    changes: [
+      "Primeira implantação na rede local",
+      "Cores por sala, com a Sala Web, legenda que filtra e letreiro nos títulos",
+      "Login e gerenciamento de usuários e senhas",
+    ],
+  },
+];

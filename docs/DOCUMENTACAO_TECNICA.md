@@ -256,7 +256,19 @@ Com `prefers-reduced-motion`, as trocas são instantâneas.
 
 ## 5. Painel administrativo (`/monitoring`)
 
-Só ADMIN (checado ao montar; sem sessão ou sem role, volta para `/calendar`). Abas: Logs, Usuários (`UserManagement`), Exibição (`DisplaySettingsPanel`) e Backup (`BackupPanel`). Usa o mesmo `useSessionActivity` da agenda.
+Só ADMIN (checado ao montar; sem sessão ou sem role, volta para `/calendar`). Abas: Logs, Usuários (`UserManagement`), Exibição (`DisplaySettingsPanel`), Backup (`BackupPanel`) e Sobre (`AboutPanel`). Usa o mesmo `useSessionActivity` da agenda.
+
+### Aba Sobre (`components/AboutPanel.tsx`, desde 01/12/2026)
+
+- **Versão:** "Agenda SSD X.Y.Z", implantada em (data do build do back), mais versão, hora do build e commit do front e do back.
+  - O front vem de `utils/appInfo.ts`: `NEXT_PUBLIC_APP_VERSION` (do `package.json`), `NEXT_PUBLIC_BUILD_TIME` e `NEXT_PUBLIC_GIT_COMMIT`, fixados pelo `next.config.ts` no `npm run build`.
+  - O back vem de `GET /api/admin/about` (só ADMIN).
+  - Se as versões forem diferentes, aparece um aviso de que um dos dois não foi atualizado.
+- **Servidor:** API, banco, há quanto tempo está no ar, memória e versão do Java. Sem resposta, mostra "Fora do ar" e a última resposta.
+- **Dados:** reuniões (total e as que ainda vão acontecer), usuários ativos, tamanho do banco e último backup da pasta do servidor. O alerta aparece com mais de 7 dias ou sem nenhum backup.
+- **Novidades por versão:** vêm de `data/changelog.ts`. A versão atual fica aberta e marcada.
+- Atualiza a cada minuto.
+- A rota pública `/about` mostra só a versão da tela, a do servidor e se ele está no ar.
 
 ### Aba Exibição (`components/DisplaySettingsPanel.tsx`)
 
@@ -301,6 +313,10 @@ A prévia usa o mesmo fundo claro da tela de recepção, para um logo transparen
 
 ## 6. Build e deploy
 
+- **Versão (desde 1.3.0, 01/12/2026):** MAIOR.MENOR.CORREÇÃO, com o **mesmo número** no `package.json` do front e no `pom.xml` do back.
+  - Deploy com novidades sobe o número do meio; deploy só de correções sobe o último.
+  - A cada deploy, acrescente a versão no topo de `src/data/changelog.ts`.
+  - Histórico: 1.0.0 (jul/2026), 1.1.0 (ago/2026), 1.2.0 (out/2026) e 1.3.0 (dez/2026).
 - `npm run build` + `npm run start` na máquina de hospedagem (ver o runbook de hospedagem).
 - Antes do build, conferir os quatro `.env*` por uma `NEXT_PUBLIC_API_URL` esquecida.
 - Subir o **backend primeiro** quando a versão nova do front depende de rotas ou valores novos (ex.: banner, renovação de token, local `ONLINE`). Com o backend antigo, o local `ONLINE` dá "Sala inválida: ONLINE".
