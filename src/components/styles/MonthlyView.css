@@ -234,10 +234,18 @@
   align-items: flex-start;
 }
 
+/* Título quebrando em linhas, mas limitado (--title-lines: 3 com uma
+   reunião, 2 com duas — ver MonthlyView.tsx), com reticências no fim */
 .meeting-title-wrap {
+  min-width: 0;
   white-space: normal;
   overflow-wrap: break-word;
   line-height: 1.3;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--title-lines, 2);
+  line-clamp: var(--title-lines, 2);
+  overflow: hidden;
 }
 
 .meeting-time {

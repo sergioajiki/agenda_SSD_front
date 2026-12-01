@@ -143,6 +143,11 @@ export default function MonthlyView({
           // várias linhas. Com 3 (o limite antes do "+N"), cada uma fica numa
           // linha só com letreiro, senão não caberiam as três.
           const useWrapMode = visibleMeetings.length <= 2;
+          // Mas sem passar de 3 linhas (1 reunião) ou 2 (2 reuniões): um título
+          // longo ocupava a célula inteira e escondia a 2ª reunião abaixo da
+          // dobra (opção C do runbook). O título inteiro fica no title (dica
+          // ao passar o mouse) e no painel da direita.
+          const titleLines = visibleMeetings.length === 1 ? 3 : 2;
 
           return (
             <div
@@ -191,10 +196,16 @@ export default function MonthlyView({
                     key={m.id}
                     className={`meeting-item${useWrapMode ? " meeting-item--wrap" : ""}`}
                     style={{ backgroundColor: getRoomColor(m.meetingRoom) }}
+                    title={`${m.timeStart} · ${m.title}`}
                   >
                     <span className="meeting-time">{m.timeStart}</span>
                     {useWrapMode ? (
-                      <span className="meeting-title-wrap">{m.title}</span>
+                      <span
+                        className="meeting-title-wrap"
+                        style={{ ["--title-lines" as string]: titleLines }}
+                      >
+                        {m.title}
+                      </span>
                     ) : (
                       <MarqueeTitle text={m.title} />
                     )}

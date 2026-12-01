@@ -94,6 +94,11 @@ O hook depende só de "está logado ou não" (`signedIn`), não do token: renova
   - Somem as semanas sem nenhum dia do mês de segunda a sexta. Exemplo: em agosto/2026, a linha que só teria os dias 1 e 2.
   - Se o mês exibido tiver reunião num sábado ou domingo, o `CenterPanel` mantém as 7 colunas, e a engrenagem ganha o ponto âmbar e uma explicação no painel.
   - A lista do celular (`MonthlyAgendaList`) não muda.
+- `MonthlyView`, **título das reuniões na célula** (desde 01/12/2026):
+  - Com 1 ou 2 reuniões, o título quebra em linhas (`.meeting-title-wrap`), limitado por `-webkit-line-clamp` a **3 linhas com uma reunião e 2 com duas** (`--title-lines`), com reticências.
+  - Antes, sem limite, um título longo enchia a célula e escondia a 2ª reunião abaixo da dobra.
+  - O título inteiro fica no `title` do item, que aparece ao passar o mouse, e no painel da direita.
+  - Com 3 ou 4 reuniões, nada muda: uma linha cada, com letreiro. A partir da 5ª, aparece "+N".
 - `MonthlyView`, **"+" no dia** (desde 30/11/2026): é um atalho que abre o agendamento com a data. O botão "Agendar" da barra continua, porque o celular não tem célula e serve para quem ainda não sabe o dia.
   - Só aparece de hoje em diante e só com usuário logado. A `page.tsx` passa `onAddMeeting` apenas quando há `user`.
   - Aparece ao passar o mouse. No dia de hoje fica meio visível, e em tela de toque (`hover: none`) fica sempre visível.
