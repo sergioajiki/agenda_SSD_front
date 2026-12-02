@@ -6,6 +6,7 @@ import api from "@/services/api"; // ⬅️ Usa a API configurada no axios
 import UserManagement from "@/components/UserManagement";
 import DisplaySettingsPanel from "@/components/DisplaySettingsPanel";
 import BackupPanel from "@/components/BackupPanel";
+import ReportPanel from "@/components/ReportPanel";
 import AboutPanel from "@/components/AboutPanel";
 import FloatingMessage from "@/components/FloatingMessage";
 import { getStoredAuth } from "@/utils/authStorage";
@@ -90,7 +91,7 @@ export default function Monitoring() {
 
   // 🔹 Aba ativa: logs de auditoria, gestão de acessos, config. da tela de
   // recepção, ou backup avulso do banco
-  const [activeTab, setActiveTab] = useState<"logs" | "users" | "display" | "backup" | "about">("logs");
+  const [activeTab, setActiveTab] = useState<"logs" | "users" | "display" | "backup" | "reports" | "about">("logs");
 
   // Lista de logs retornada pela API
   const [logs, setLogs] = useState<LogUpdateDto[]>([]);
@@ -207,6 +208,12 @@ export default function Monitoring() {
           Backup
         </button>
         <button
+          className={activeTab === "reports" ? "active" : ""}
+          onClick={() => setActiveTab("reports")}
+        >
+          Relatórios
+        </button>
+        <button
           className={activeTab === "about" ? "active" : ""}
           onClick={() => setActiveTab("about")}
         >
@@ -220,6 +227,8 @@ export default function Monitoring() {
         <DisplaySettingsPanel />
       ) : activeTab === "backup" ? (
         <BackupPanel />
+      ) : activeTab === "reports" ? (
+        <ReportPanel />
       ) : activeTab === "about" ? (
         <AboutPanel />
       ) : (

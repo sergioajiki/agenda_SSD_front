@@ -15,6 +15,14 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.4.0",
+    date: "dez/2026",
+    changes: [
+      "Relatório da agenda em Excel (aba Relatórios, só ADMIN): mensal ou semanal, com resumo de ocupação das salas, lista das reuniões e grade de cada semana",
+      "Escolha das abas do relatório e das opções: quem agendou, reuniões online e cor por local",
+    ],
+  },
+  {
     version: "1.3.1",
     date: "dez/2026",
     changes: [

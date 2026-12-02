@@ -43,11 +43,13 @@ Detalhes de arquitetura, fluxos e decisões de implementação: [`docs/DOCUMENTA
   - modo e velocidade da faixa "Próximos dias";
   - **banner**: envio da imagem (PNG ou JPG, até 1 MB), prévia antes de confirmar a troca, **Pausar/Retomar exibição** (vale na hora), tamanho (**tela cheia**, **1/4**, **1/9** ou **1/16 para logo**), canto, efeito (**fade** ou **subir de baixo**), duração na tela (5–60 s) e intervalo entre exibições (1–30 min).
 - **Backup** — backup avulso do banco e download.
+- **Relatórios** — relatório da agenda em Excel, mensal ou semanal, com a escolha das abas (Resumo, Reuniões, semanas) e das opções (quem agendou, reuniões online, cor por local).
 
 ## Stack
 
 - [Next.js 16](https://nextjs.org) (App Router, Turbopack) + React 19 + TypeScript
 - [Axios](https://axios-http.com) para chamadas à API
+- [ExcelJS](https://github.com/exceljs/exceljs) para o relatório em Excel, carregado só quando o relatório é gerado
 - CSS puro por componente (sem Tailwind/CSS Modules) — cada componente importa seu próprio arquivo `.css`
 
 ## Como rodar localmente
@@ -93,7 +95,7 @@ Pré-requisito: uma instância da API backend acessível (este repositório é s
 |---|---|---|
 | `/calendar` | Público (agendar exige login) | A agenda |
 | `/display` | Público | Tela de recepção (TV/monitor) |
-| `/monitoring` | ADMIN | Logs, usuários, exibição e backup |
+| `/monitoring` | ADMIN | Logs, usuários, exibição, backup, relatórios e sobre |
 | `/about` | Público | Status/health da API |
 
 ## Estrutura do projeto
@@ -103,7 +105,7 @@ src/
 ├─ app/
 │  ├─ calendar/     # página principal — a agenda em si
 │  ├─ display/      # tela de recepção: página, carrosséis, BannerOverlay, useDisplayScale
-│  ├─ monitoring/   # painel administrativo (logs, usuários, exibição, backup)
+│  ├─ monitoring/   # painel administrativo (logs, usuários, exibição, backup, relatórios, sobre)
 │  └─ about/        # status/health da API
 ├─ components/
 │  ├─ calendar-layout/        # TopBar, CenterPanel, RightPanel, modal de reunião
@@ -113,7 +115,8 @@ src/
 │  ├─ SessionEndedNotice.tsx  # aviso fixo de sessão encerrada
 │  ├─ UserManagement.tsx      # aba Usuários do /monitoring
 │  ├─ DisplaySettingsPanel.tsx # aba Exibição (letreiro + banner)
-│  └─ BackupPanel.tsx         # aba Backup
+│  ├─ BackupPanel.tsx         # aba Backup
+│  └─ ReportPanel.tsx         # aba Relatórios (Excel; monta em utils/agendaReport.ts)
 ├─ hooks/           # useAuth, useSessionActivity (sessão por inatividade), useMeetings, useFloatingMessage
 ├─ services/        # chamadas à API (api, authService, meetingService, userService, displaySettingsService, backupService, healthService)
 ├─ models/          # tipos TypeScript compartilhados

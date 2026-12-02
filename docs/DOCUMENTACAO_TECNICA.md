@@ -256,7 +256,21 @@ Com `prefers-reduced-motion`, as trocas são instantâneas.
 
 ## 5. Painel administrativo (`/monitoring`)
 
-Só ADMIN (checado ao montar; sem sessão ou sem role, volta para `/calendar`). Abas: Logs, Usuários (`UserManagement`), Exibição (`DisplaySettingsPanel`), Backup (`BackupPanel`) e Sobre (`AboutPanel`). Usa o mesmo `useSessionActivity` da agenda.
+Só ADMIN (checado ao montar; sem sessão ou sem role, volta para `/calendar`). Abas: Logs, Usuários (`UserManagement`), Exibição (`DisplaySettingsPanel`), Backup (`BackupPanel`), Relatórios (`ReportPanel`) e Sobre (`AboutPanel`). Usa o mesmo `useSessionActivity` da agenda.
+
+### Aba Relatórios (`components/ReportPanel.tsx`, desde a 1.4.0)
+
+Relatório da agenda em `.xlsx`, montado no navegador por `utils/agendaReport.ts` com o ExcelJS. A biblioteca é importada com `import()` só no clique em **Gerar Excel**, então fica num pedaço separado (~930 KB) que não pesa na abertura da agenda. Os dados vêm do mesmo `GET /api/meeting`; nada muda no back.
+
+- **Mensal:** abas Resumo · Reuniões · uma por semana do mês (`Sem dd-mm`; dias fora do mês ficam cinza). **Semanal:** Resumo · Grade · Reuniões. Cada grupo de abas é opcional; sem nenhum, o botão fica desativado. O arquivo abre na primeira aba gerada.
+- **Opções:** quem agendou, reuniões online e cor por local.
+- **Resumo:** totais, ocupação de cada sala, reuniões por dia da semana e destaques (horário de pico, duração média, dia mais cheio, quem mais agendou).
+  - Ocupação = minutos de reunião na sala ÷ (dias úteis × 660 min, das 07:00 às 18:00). Dias úteis são de segunda a sexta, sem descontar feriados, que a agenda não conhece. Reunião online conta nas contagens, mas não ocupa sala.
+  - Com a aba Reuniões no arquivo, contagens e horas por sala são fórmulas (`COUNTIFS`/`SUMIFS`) sobre ela. Sem ela, vão como valores.
+  - As barras são texto (`REPT("█")`) e não "barra de dados" do Excel: o ExcelJS 4.4 grava essa regra com um bloco `x14` incompleto, que faz o Excel pedir reparo do arquivo.
+- **Reuniões:** data e horas gravadas como data/hora do Excel, duração por fórmula, filtro, cabeçalho fixo e total com `SUBTOTAL(109)`, que acompanha o filtro.
+- **Impressão:** A4 paisagem, uma página de largura (Resumo e semanas numa página), cabeçalho da lista repetido e rodapé com período e "Página X de N".
+- Nome do arquivo: `Agenda SSD - Relatório Dezembro 2026.xlsx` ou `Agenda SSD - Relatório Semana 07-12 a 11-12-2026.xlsx`.
 
 ### Aba Sobre (`components/AboutPanel.tsx`, desde 01/12/2026)
 
@@ -316,7 +330,7 @@ A prévia usa o mesmo fundo claro da tela de recepção, para um logo transparen
 - **Versão (desde 1.3.0, 01/12/2026):** MAIOR.MENOR.CORREÇÃO, com o **mesmo número** no `package.json` do front e no `pom.xml` do back.
   - Deploy com novidades sobe o número do meio; deploy só de correções sobe o último.
   - A cada deploy, acrescente a versão no topo de `src/data/changelog.ts`.
-  - Histórico: 1.0.0 (jul/2026), 1.1.0 (ago/2026), 1.2.0 (out/2026), 1.3.0 (dez/2026) e 1.3.1 (dez/2026, Next 16 e ajustes de deploy).
+  - Histórico: 1.0.0 (jul/2026), 1.1.0 (ago/2026), 1.2.0 (out/2026), 1.3.0 (dez/2026) 1.3.1 (dez/2026, Next 16 e ajustes de deploy) e 1.4.0 (dez/2026, relatório em Excel).
 - `npm run build` + `npm run start` na máquina de hospedagem (ver o runbook de hospedagem).
 - Antes do build, conferir os quatro `.env*` por uma `NEXT_PUBLIC_API_URL` esquecida.
 - Subir o **backend primeiro** quando a versão nova do front depende de rotas ou valores novos (ex.: banner, renovação de token, local `ONLINE`). Com o backend antigo, o local `ONLINE` dá "Sala inválida: ONLINE".
