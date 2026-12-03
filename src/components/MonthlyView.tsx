@@ -1,7 +1,7 @@
 "use client";
 
 import { MeetingResponse } from "@/models/Meetings";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getRoomColor } from "@/utils/roomStyles";
 import { todayYmd, ymd } from "@/utils/dateUtils";
 import MarqueeTitle from "./MarqueeTitle";
@@ -11,8 +11,19 @@ const DAY_NAMES = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const WEEKDAY_COLUMNS = [1, 2, 3, 4, 5];
 const ALL_COLUMNS = [0, 1, 2, 3, 4, 5, 6];
 
-/** Quantas reuniões mostrar direto na célula antes de resumir em "+N" */
-const MAX_VISIBLE_MEETINGS = 4;
+/**
+ * Quantas linhas de reunião cabem na célula. Desde 1.5.0 a grade ocupa a
+ * altura toda da tela (as linhas dividem o espaço), então a conta sai da
+ * altura real da célula, medida com ResizeObserver: tela maior, mais
+ * reuniões antes do "+N". Medidas de .meeting-item e .calendar-day-head em
+ * MonthlyView.css.
+ */
+const DEFAULT_FIT_LINES = 4; // antes da primeira medida
+const CELL_CHROME_PX = 34;   // padding da célula + linha do número do dia
+const ITEM_LINE_PX = 23;     // uma reunião numa linha (altura + margem)
+const MIN_FIT_LINES = 2;
+/** Altura mínima de cada semana: abaixo disso a grade rola em vez de espremer */
+const MIN_ROW_PX = 90;
 
 type MonthlyCalendarProps = {
   meetings: MeetingResponse[];             // Lista de todas as reuniões recebidas do backend
@@ -37,6 +48,22 @@ export default function MonthlyView({
 }: MonthlyCalendarProps) {
   // 🔹 Estado interno para armazenar a data clicada (para destacar visualmente)
   const [localSelectedDate, setLocalSelectedDate] = useState<string | null>(null);
+
+  // 🔹 Linhas de reunião que cabem numa célula (ver DEFAULT_FIT_LINES)
+  const gridRef = useRef<HTMLDivElement>(null);
+  const [fitLines, setFitLines] = useState(DEFAULT_FIT_LINES);
+  useEffect(() => {
+    const grid = gridRef.current;
+    if (!grid || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      const cell = grid.querySelector<HTMLElement>(".calendar-cell");
+      if (!cell) return;
+      const lines = Math.max(MIN_FIT_LINES, Math.floor((cell.clientHeight - CELL_CHROME_PX) / ITEM_LINE_PX));
+      setFitLines((current) => (current === lines ? current : lines));
+    });
+    observer.observe(grid);
+    return () => observer.disconnect();
+  }, []);
 
   // 🔹 Sincroniza o estado local com a prop recebida do componente pai
   useEffect(() => {
@@ -94,7 +121,12 @@ export default function MonthlyView({
       {/* ===== Estrutura de grade (7 ou 5 colunas) x N semanas ===== */}
       <div
         className="calendar-grid"
-        style={{ gridTemplateColumns: `repeat(${columns.length}, 1fr)` }}
+        ref={gridRef}
+        style={{
+          gridTemplateColumns: `repeat(${columns.length}, 1fr)`,
+          // Cabeçalho + uma linha por semana, dividindo a altura da tela
+          gridTemplateRows: `auto repeat(${cells.length / columns.length}, minmax(${MIN_ROW_PX}px, 1fr))`,
+        }}
       >
         {/* Cabeçalho com dias da semana */}
         {columns.map((col) => (
@@ -136,18 +168,30 @@ export default function MonthlyView({
           const sortedMeetings = [...roomFilteredMeetings].sort((a, b) =>
             a.timeStart.localeCompare(b.timeStart)
           );
-          const visibleMeetings = sortedMeetings.slice(0, MAX_VISIBLE_MEETINGS);
+          // Cabe tudo? Mostra tudo. Senão, uma linha fica para o "+N".
+          const visibleMeetings =
+            sortedMeetings.length <= fitLines
+              ? sortedMeetings
+              : sortedMeetings.slice(0, fitLines - 1);
           const hiddenCount = sortedMeetings.length - visibleMeetings.length;
 
-          // 🔹 Com 1 ou 2 reuniões sobra espaço na célula: o título quebra em
-          // várias linhas. Com 3 (o limite antes do "+N"), cada uma fica numa
-          // linha só com letreiro, senão não caberiam as três.
-          const useWrapMode = visibleMeetings.length <= 2;
+          // 🔹 Quando sobra espaço na célula, o título quebra em várias linhas;
+          // senão cada reunião fica numa linha só, com letreiro. Desde que a
+          // grade ocupa a tela (1.5.0), a regra depende da altura medida:
+          // quebra quando sobram pelo menos duas linhas por reunião — vale
+          // para célula alta com várias reuniões e evita estourar a célula
+          // baixa (notebook pequeno, tablet) com uma ou duas.
+          // (A linha do "+N", quando aparece, também conta.)
+          const linesForTitles = fitLines - (hiddenCount > 0 ? 1 : 0);
+          const useWrapMode = visibleMeetings.length * 2 <= linesForTitles;
           // Mas sem passar de 3 linhas (1 reunião) ou 2 (2 reuniões): um título
           // longo ocupava a célula inteira e escondia a 2ª reunião abaixo da
           // dobra (opção C do runbook). O título inteiro fica no title (dica
           // ao passar o mouse) e no painel da direita.
-          const titleLines = visibleMeetings.length === 1 ? 3 : 2;
+          const titleLines = Math.min(
+            visibleMeetings.length === 1 ? 3 : 2,
+            Math.floor(linesForTitles / Math.max(1, visibleMeetings.length))
+          );
 
           return (
             <div
@@ -156,8 +200,20 @@ export default function MonthlyView({
               onClick={() => handleDayClick(dateStr)}
             >
               <div className="calendar-day-head">
-                <span className="calendar-day-start">
-                  <span className="calendar-day-number">{day}</span>
+                <span className="calendar-day-number">{day}</span>
+                {/* À direita: bolinhas das salas e, no canto, o "+" */}
+                <span className="calendar-day-end">
+                  {meetingDotsToday.length > 0 && (
+                    <span className="day-room-dots">
+                      {meetingDotsToday.map((m) => (
+                        <span
+                          key={m.id}
+                          className="day-room-dot"
+                          style={{ backgroundColor: getRoomColor(m.meetingRoom) }}
+                        />
+                      ))}
+                    </span>
+                  )}
                   {/* Atalho de agendamento (o botão "Agendar" da barra continua):
                       de hoje em diante, aparece ao passar o mouse */}
                   {onAddMeeting && dateStr >= today && (
@@ -176,17 +232,6 @@ export default function MonthlyView({
                     </button>
                   )}
                 </span>
-                {meetingDotsToday.length > 0 && (
-                  <span className="day-room-dots">
-                    {meetingDotsToday.map((m) => (
-                      <span
-                        key={m.id}
-                        className="day-room-dot"
-                        style={{ backgroundColor: getRoomColor(m.meetingRoom) }}
-                      />
-                    ))}
-                  </span>
-                )}
               </div>
 
               {/* Lista resumida das reuniões do dia */}

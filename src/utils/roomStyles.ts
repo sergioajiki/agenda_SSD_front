@@ -12,17 +12,6 @@ export function isOnlineMeeting(room: string): boolean {
   return room === ONLINE_ROOM;
 }
 
-/**
- * Mapeamento central de sala -> classes CSS.
- * Adicionar uma nova sala exige apenas uma entrada aqui (e a cor correspondente no CSS).
- */
-const ROOM_BORDER_CLASS: Record<string, string> = {
-  APOIO: "apoio-border",
-  CIEGES: "cieges-border",
-  "SALA WEB": "web-border",
-  [ONLINE_ROOM]: "online-border",
-};
-
 /** Cor sólida de cada sala — usada em elementos que não podem depender de classe CSS (ex.: bolinha da legenda). */
 const ROOM_COLOR: Record<string, string> = {
   APOIO: "#dc2626",
@@ -30,11 +19,6 @@ const ROOM_COLOR: Record<string, string> = {
   "SALA WEB": "#0d9488",
   [ONLINE_ROOM]: "#d97706", // âmbar — distinto das 3 salas e do roxo de "mistura"
 };
-
-/** Classe de borda para um card de reunião (uma única sala). */
-export function getRoomBorderClass(room: string): string {
-  return ROOM_BORDER_CLASS[room] ?? "mixed-border";
-}
 
 /** Cor sólida para a sala (bolinha de legenda, cartões). */
 export function getRoomColor(room: string): string {
@@ -53,3 +37,18 @@ const ROOM_INITIAL: Record<string, string> = {
 export function getRoomInitial(room: string): string {
   return ROOM_INITIAL[room] ?? room.trim().charAt(0).toUpperCase() ?? "?";
 }
+
+/** Nome da sala como aparece na tela ("SALA WEB" → "Sala Web"). */
+const ROOM_LABEL: Record<string, string> = {
+  APOIO: "Apoio",
+  CIEGES: "CIEGES",
+  "SALA WEB": "Sala Web",
+  [ONLINE_ROOM]: "Online",
+};
+
+export function getRoomLabel(room: string): string {
+  return ROOM_LABEL[room] ?? room;
+}
+
+/** Salas e "Online", na ordem da legenda e do filtro. */
+export const FILTER_ROOMS = [...PHYSICAL_ROOMS, ONLINE_ROOM];

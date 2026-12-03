@@ -1,0 +1,93 @@
+/* =======================================================
+   🔹 Filtro por sala (legenda) — topo do painel do dia
+   ======================================================= */
+.room-filter {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+  gap: 4px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.room-filter-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 4px 7px;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  background: #fff;
+  color: #333;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s, opacity 0.15s, border-color 0.15s;
+}
+
+.room-filter-item:hover {
+  background-color: #f2f2f2;
+}
+
+/* Sala escolhida — a agenda está filtrada por ela */
+.room-filter-item.selected {
+  background-color: #eef2ff;
+  border-color: #c7d2fe;
+}
+
+/* Demais salas, enquanto o filtro está ativo */
+.room-filter-item.dimmed {
+  opacity: 0.45;
+}
+
+.room-filter-dot {
+  position: relative;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.room-filter-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.room-filter-count {
+  margin-left: auto;
+  color: #888;
+  font-size: 11.5px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Anel pulsando ao redor da bolinha da sala com filtro ativo */
+.room-filter-item.selected .room-filter-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: inherit;
+  animation: room-filter-pulse 1.6s ease-out infinite;
+}
+
+@keyframes room-filter-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .room-filter-item.selected .room-filter-dot::after {
+    animation: none;
+  }
+}

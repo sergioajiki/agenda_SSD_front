@@ -15,22 +15,6 @@
   overflow-x: auto;
   overflow-y: auto;
   padding: 6px 8px 8px;
-  /* Altura da célula do mês como variável — permite encolher em telas
-     estreitas sem perder as linhas uniformes do grid (min-height "solto"
-     deixaria uma linha crescer mais que as outras quando um dia tem mais
-     reuniões que os vizinhos).
-     clamp() em vez de valor fixo: acompanha a altura da janela entre um
-     piso e um teto, em vez de ficar sempre em 147px mesmo sobrando muito
-     espaço vertical num monitor grande. 16vh é ponto de partida — ajustar
-     depois de ver numa tela real. */
-  --month-cell-height: clamp(112px, 16vh, 190px);
-}
-
-@media (max-width: 1024px) {
-  /* Nesta faixa a coluna de detalhes já empilha embaixo do calendário
-     (CalendarLayout.css) — a prioridade aqui é compactar pela largura, não
-     aproveitar altura, então mantém um valor fixo em vez do clamp(). */
-  .calendar-container { --month-cell-height: 112px; }
 }
 
 /* Monitor grande: a grade é o conteúdo principal (7 colunas, é o que se
@@ -46,10 +30,15 @@
    patamar de altura aqui. */
 
 /* ===== Grade de 7 colunas (dias da semana) ===== */
+/* Desde 1.5.0 a grade ocupa a altura toda do contêiner: as semanas
+   dividem o espaço (grid-template-rows em MonthlyView.tsx, com um mínimo
+   por semana — abaixo dele a grade rola). Antes, cada célula tinha altura
+   fixa (16% da tela) e sobrava uma faixa vazia embaixo em monitor grande. */
 .calendar-grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   gap: 4px;
+  height: 100%;
 }
 
 /* Cabeçalho dos dias da semana */
@@ -64,8 +53,7 @@
 /* ===== Células ===== */
 .calendar-cell {
   border: 1px solid #ddd;
-  min-height: var(--month-cell-height, 147px);
-  height: var(--month-cell-height, 147px);
+  min-height: 0;
   padding: 4px;
   display: flex;
   flex-direction: column;
@@ -139,12 +127,15 @@
   font-weight: bold;
 }
 
-/* Número do dia + "+" de agendar, juntos à esquerda (as bolinhas das salas
-   ficam à direita) */
-.calendar-day-start {
+/* Lado direito do cabeçalho: bolinhas das salas e, no canto superior
+   direito, o "+" de agendar (desde 03/12/2026; antes ficava colado ao
+   número do dia, à esquerda) */
+.calendar-day-end {
   display: inline-flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 5px;
+  max-width: 70%;
 }
 
 /* "+" de agendar no dia (MonthlyView, opção B do runbook): atalho que abre o
@@ -163,6 +154,7 @@
   text-align: center;
   cursor: pointer;
   opacity: 0;
+  flex-shrink: 0;
   transition: opacity 0.12s, transform 0.12s;
 }
 
@@ -195,7 +187,7 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 3px;
-  max-width: 65%;
+  min-width: 0;
 }
 
 .day-room-dot {

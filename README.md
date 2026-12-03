@@ -10,15 +10,15 @@ Detalhes de arquitetura, fluxos e decisões de implementação: [`docs/DOCUMENTA
 
 - **Calendário mensal e semanal**, alternados por um controle segmentado na barra superior.
 - **Semanal em blocos:** cada reunião é um bloco do início ao fim, com selo da sala, e as que acontecem ao mesmo tempo ficam lado a lado. Tem linha da hora atual, “Seg–Sex” (o fim de semana aparece sozinho se tiver reunião) e intervalo de horas que se amplia para mostrar as reuniões fora dele. A semanal abre na semana do dia selecionado, e clicar num horário livre abre o agendamento já com a data e a hora.
-- **Três salas com cor própria** (vermelho / azul / teal) e **reunião online** (âmbar), com legenda fixa acima do calendário.
+- **Três salas com cor própria** (vermelho / azul / teal) e **reunião online** (âmbar), com legenda no painel do dia, que também serve de filtro.
 - **Formulário de agendamento:** data e horário na mesma linha. As salas mostram "Livre" ou "Ocupada" no horário escolhido, e a sala ocupada não pode ser escolhida. A linha do tempo do dia fica num botão e abre sozinha quando há conflito.
 - **Reunião online:** no formulário, o seletor "Presencial | Online". A reunião online não ocupa sala, então pode coincidir com outras reuniões. A Sala Web continua sendo uma sala física.
-- **Filtro por sala** (ou só as online) — clicar numa sala da legenda mostra só as reuniões dela, mantendo indicadores visuais de que há reuniões em outras salas naquele dia/horário.
+- **Filtro por sala** (ou só as online) — clicar numa sala no topo do painel do dia mostra só as reuniões dela, mantendo indicadores visuais de que há reuniões em outras salas naquele dia/horário.
 - **Agendamento em modal** ("+ Agendar"), com validação de horário e bloqueio para usuários não autenticados.
 - **Edição e exclusão de reunião**, restritas ao dono da reunião ou a administradores, com confirmação antes de excluir.
 - **Densidade adaptativa nas células do mês**: com 1–2 reuniões no dia o título quebra em várias linhas; com 3 ou mais, cada uma fica numa linha só com efeito de letreiro (desliza ao passar o mouse quando o texto não cabe).
 - **Atualização automática** das reuniões a cada 30s. No canto inferior direito, uma bolinha verde mostra que a agenda está em dia (o horário aparece ao passar o mouse). Ela só mostra texto quando há algo a dizer: "1 alteração", "Sem conexão" ou "Conectado".
-- **Responsivo em três faixas de largura**: ≥1024px mantém o layout de duas colunas lado a lado (com a grade e a coluna de detalhes crescendo em telas grandes, acima de 1800px); entre 768–1024px a coluna de detalhes empilha abaixo do calendário; abaixo de 768px a grade do mês vira uma lista de agenda por dia, o cabeçalho vira um menu compacto e a legenda de sala vira bolinha + inicial.
+- **Responsivo em três faixas de largura**: ≥1024px mantém o layout de duas colunas lado a lado (com a grade e a coluna de detalhes crescendo em telas grandes, acima de 1800px); entre 768–1024px a coluna de detalhes empilha abaixo do calendário; abaixo de 768px a grade do mês vira uma lista de agenda por dia, e a navegação do mês desce para uma segunda linha da barra.
 
 ### Login e sessão
 
@@ -110,8 +110,9 @@ src/
 ├─ components/
 │  ├─ calendar-layout/        # TopBar, CenterPanel, RightPanel, modal de reunião
 │  ├─ MonthlyView / WeeklyView / MonthlyAgendaList   # visões do calendário
-│  ├─ MeetingCard / MeetingForm                       # cartão e formulário de reunião
-│  ├─ LoginForm / AccountModal / ForcedPasswordChangeModal
+│  ├─ MeetingRow / MeetingForm                        # linha da lista do dia e formulário de reunião
+│  ├─ PeriodNav / RoomFilter                          # navegação do período (na barra) e filtro por sala (no painel)
+│  ├─ AccountMenu / LoginForm / AccountModal / ForcedPasswordChangeModal
 │  ├─ SessionEndedNotice.tsx  # aviso fixo de sessão encerrada
 │  ├─ UserManagement.tsx      # aba Usuários do /monitoring
 │  ├─ DisplaySettingsPanel.tsx # aba Exibição (letreiro + banner)
@@ -128,7 +129,7 @@ src/
 O mapeamento entre sala e cor fica centralizado em `src/utils/roomStyles.ts`. Para adicionar uma nova sala:
 
 - uma entrada ali e em `PHYSICAL_ROOMS`;
-- a classe de borda do cartão em `MeetingCard.css` (a semanal e a TV usam a cor direto de `roomStyles.ts`);
+- o nome de exibição em `getRoomLabel()` (mesmo arquivo);
 - o valor novo no enum `MeetingRoom` do backend.
 
 O local `ONLINE` também está ali, mas não é sala física. Ele não entra em `PHYSICAL_ROOMS`. Na semanal, o bloco da reunião online tem contorno tracejado.

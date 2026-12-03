@@ -1,0 +1,88 @@
+/* =======================================================
+   🔹 Navegação do período (mês/semana) — na barra de cima
+   ======================================================= */
+.period-nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: nowrap;
+  font-size: 13px;
+  color: #333;
+}
+
+.period-nav-arrows {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.period-nav-arrows button {
+  background: none;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  padding: 3px 8px;
+  cursor: pointer;
+  color: #333;
+  font-family: inherit;
+  transition: background-color 0.15s;
+}
+
+.period-nav-arrows button:hover {
+  background-color: #f2f2f2;
+}
+
+/* O rótulo é um botão (leva ao período atual), mas no desktop parece texto */
+.period-nav-arrows .period-nav-label {
+  min-width: 165px;
+  text-align: center;
+  font-size: 16px;
+  font-weight: bold;
+  border: none;
+  padding: 0;
+  cursor: default;
+}
+
+.period-nav-arrows .period-nav-label:hover {
+  background: none;
+}
+
+.period-nav-label-short {
+  display: none;
+}
+
+.period-nav-today {
+  margin-left: 2px;
+}
+
+/* =======================================================
+   🔹 Celular (≤768px): rótulo curto ("Dez/26"), e ele mesmo volta ao
+   período atual — o botão "Hoje" some para caber
+   ======================================================= */
+@media (max-width: 768px) {
+  .period-nav-today {
+    display: none;
+  }
+
+  .period-nav-arrows .period-nav-label {
+    min-width: 0;
+    font-size: 14px;
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+
+  .period-nav-arrows .period-nav-label:hover,
+  .period-nav-arrows .period-nav-label:active {
+    background-color: #f2f2f2;
+  }
+
+  .period-nav-label-full {
+    display: none;
+  }
+
+  .period-nav-label-short {
+    display: inline;
+  }
+}

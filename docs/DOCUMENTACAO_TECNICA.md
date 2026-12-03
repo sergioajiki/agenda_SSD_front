@@ -84,8 +84,14 @@ O hook depende só de "está logado ou não" (`signedIn`), não do token: renova
   - `fetchMeetings` é estável (lê a data selecionada por `ref`), então o timer de 30 s não reinicia mais a cada clique num dia.
   - Leitor de tela: na rotina ouve um texto fixo ("Agenda atualizada"), sem o horário, para não haver um anúncio a cada 30 s.
 - Visões: `MonthlyView` (grade), `MonthlyAgendaList` (lista por dia, abaixo de 768 px) e `WeeklyView`.
+- **Layout da página (desde a 1.5.0, opção C do estudo de layout):**
+  - **Barra única** (`TopBar`): logo, Mensal/Semanal, navegação do período, “+ Agendar” e a conta. Antes eram duas barras; a segunda (`RoomLegend`, removido) tinha a legenda, a navegação e a engrenagem.
+  - **Navegação do período** (`PeriodNav`): o estado continua onde estava (mês no `CenterPanel`, semana no `WeeklyView`); só o desenho vai para a barra, por `createPortal` no `div.topbar-period`. A `page.tsx` guarda esse elemento em estado (`periodSlot`, via ref de callback) e o passa ao `CenterPanel` e ao `WeeklyView`. Abaixo de 768 px, a navegação desce para uma segunda linha da barra.
+  - **Conta** (`AccountMenu`): logado, mostra as iniciais e o primeiro nome com menu (Minha conta e, para ADMIN, Monitoramento ↗) e o botão Sair à vista. Sem login, um botão **Entrar** abre o `LoginForm` num painel. O `TopBar` monta o `AccountMenu` com `key` pelo usuário, para o menu começar fechado a cada login ou saída. O `LoginForm` agora só tem o formulário.
+  - **Painel do dia** (`RightPanel`): no topo, o **filtro por sala** (`RoomFilter`, a antiga legenda), com quantas reuniões cada sala tem no dia selecionado. Embaixo, a **lista compacta** (`MeetingRow`, no lugar do `MeetingCard`, removido): horário, faixa na cor da sala, título em até 2 linhas e “sala · quem marcou”. O que já terminou fica apagado e o que está acontecendo ganha “agora” (relógio de 1 min). Depois vem o **próximo dia com reunião**, até 7 dias depois; clicar no título dele seleciona o dia. Editar e excluir seguem as regras de antes: dono ou ADMIN, e não se edita o que já começou.
+  - **Grade do mês até o fim da tela:** a `.calendar-grid` tem `height: 100%` e `grid-template-rows: auto repeat(semanas, minmax(90px, 1fr))`. Antes cada célula tinha altura fixa (`clamp(112px, 16vh, 190px)`) e sobrava faixa vazia em monitor grande. Quantas reuniões aparecem antes do “+N” sai da altura real da célula (`ResizeObserver`, `fitLines` em `MonthlyView.tsx`), e o título só quebra em linhas quando sobram duas linhas por reunião.
 - Cores e iniciais das salas centralizadas em `utils/roomStyles.ts`.
-- **Engrenagem de exibição** (`components/ViewSettings.tsx`, desde 30/11/2026): fica no fim da barra da legenda, nas duas visões, e abre um painel que fecha ao clicar fora ou com Esc.
+- **Engrenagem de exibição** (`components/ViewSettings.tsx`, desde 30/11/2026): fica logo depois da navegação do período, na barra de cima (desde a 1.5.0), nas duas visões, e abre um painel que fecha ao clicar fora ou com Esc.
   - A dica ao passar o mouse mostra o que está valendo. O ponto âmbar aparece quando um ajuste foi contornado pelo conteúdo.
   - Some abaixo de 768 px.
   - As preferências vêm de `hooks/useCalendarPrefs.ts`, numa **instância só, no `CenterPanel`**, que as passa ao `WeeklyView` (`prefs`/`onPrefsChange`). Duas instâncias não se enxergariam: mudar na semanal não chegaria à mensal.
@@ -98,7 +104,7 @@ O hook depende só de "está logado ou não" (`signedIn`), não do token: renova
   - Com 1 ou 2 reuniões, o título quebra em linhas (`.meeting-title-wrap`), limitado por `-webkit-line-clamp` a **3 linhas com uma reunião e 2 com duas** (`--title-lines`), com reticências.
   - Antes, sem limite, um título longo enchia a célula e escondia a 2ª reunião abaixo da dobra.
   - O título inteiro fica no `title` do item, que aparece ao passar o mouse, e no painel da direita.
-  - Com 3 ou 4 reuniões, nada muda: uma linha cada, com letreiro. A partir da 5ª, aparece "+N".
+  - Com mais reuniões, uma linha cada, com letreiro, e “+N” quando não cabem. Desde a 1.5.0, o limite e a quebra dependem da altura medida da célula (ver “Layout da página”).
 - `MonthlyView`, **"+" no dia** (desde 30/11/2026): é um atalho que abre o agendamento com a data. O botão "Agendar" da barra continua, porque o celular não tem célula e serve para quem ainda não sabe o dia.
   - Só aparece de hoje em diante e só com usuário logado. A `page.tsx` passa `onAddMeeting` apenas quando há `user`.
   - Aparece ao passar o mouse. No dia de hoje fica meio visível, e em tela de toque (`hover: none`) fica sempre visível.
@@ -110,9 +116,9 @@ O hook depende só de "está logado ou não" (`signedIn`), não do token: renova
   - A escolha fica salva em `agenda_ssd_week_prefs`.
   - Se alguma reunião da semana começa antes ou termina depois do intervalo, a grade se amplia para mostrá-la, com o aviso "ampliado: HH:mm–HH:mm".
 - `WeeklyView`, barra e semana (desde 30/11/2026):
-  - Não tem mais barra própria. A navegação ‹ › Hoje fica no `RoomLegend`, por `periodNav`: o mesmo componente da navegação do mês, com rótulo "29 nov – 5 dez 2026" ("29/11–5/12" no celular).
-  - Barra em uma linha: salas à esquerda e, à direita (`.room-legend-right`), a navegação seguida dos ajustes da visão (prop `tools`). Na semanal, os ajustes ficam atrás de uma engrenagem ⚙ (`.week-settings`), que abre um painel com "Seg–Sex | Semana" e o horário exibido. O painel fecha ao clicar fora ou com Esc. Passando o mouse, a engrenagem mostra o que está valendo, e um ponto âmbar avisa quando a grade foi ampliada. Isso mudou em 30/11/2026: antes os ajustes ficavam entre as salas e a navegação.
-  - Na semanal, quem monta o `RoomLegend` é o próprio `WeeklyView`, porque o estado da semana mora nele. Na mensal, continua sendo o `CenterPanel`.
+  - Não tem barra própria. A navegação ‹ › Hoje é o `PeriodNav` (o mesmo da mensal), desenhado na barra de cima, com rótulo "29 nov – 5 dez 2026" ("29/11–5/12" no celular).
+  - Os ajustes da semanal ficam atrás da engrenagem ⚙ (prop `tools` do `PeriodNav`), com "Seg–Sex | Semana" e o horário exibido. Passando o mouse, ela mostra o que está valendo, e um ponto âmbar avisa quando a grade foi ampliada.
+  - Na semanal, quem monta o `PeriodNav` é o próprio `WeeklyView`, porque o estado da semana mora nele. Na mensal, é o `CenterPanel`.
   - Abre na semana do `selectedDate` e acompanha quando ele muda para outra semana. O dia selecionado tem um sublinhado azul no cabeçalho. "Hoje" volta para a semana atual e seleciona o dia de hoje.
   - Com "Seg–Sex" (o padrão), sábado e domingo só aparecem quando a semana tem reunião neles.
   - `components/WeeklyCalendar.tsx` (versão antiga, não importada em lugar nenhum) e o `styles/WeeklyCalendar.css` dele foram removidos em 30/11/2026.
@@ -148,7 +154,7 @@ O hook depende só de "está logado ou não" (`signedIn`), não do token: renova
 - O local vai no mesmo campo `meetingRoom`, com o valor `"ONLINE"` (`ONLINE_ROOM`). Ela não ocupa sala, e o backend não checa conflito de horário para ela.
 - **`SALA WEB` é uma sala física** e continua bloqueando horário.
 - `roomStyles.ts` exporta `ONLINE_ROOM`, `PHYSICAL_ROOMS` (ordem do formulário e da legenda) e `isOnlineMeeting()`.
-- Online tem cor âmbar `#d97706`, inicial "@" (desde 30/11/2026; antes "O", que de longe se confundia com zero) e a classe `online-border` (`MeetingCard.css`). Na semanal, o bloco online tem contorno tracejado (`.week-block.online`).
+- Online tem cor âmbar `#d97706` e inicial "@" (desde 30/11/2026; antes "O", que de longe se confundia com zero). Na semanal, o bloco online tem contorno tracejado (`.week-block.online`).
 - `MeetingForm` tem o seletor **Presencial | Online** (`.location-toggle`, botões com `aria-pressed`).
   - Em Online, os cartões das salas somem e aparece o aviso `.location-hint`.
   - Ao voltar para Presencial, volta a última sala escolhida (`lastPhysicalRoom`).
@@ -178,7 +184,7 @@ O hook depende só de "está logado ou não" (`signedIn`), não do token: renova
 - **Atalhos e janela:**
   - Ctrl+Enter salva, sem aviso na tela. Os botões ficam alinhados à direita do rodapé.
   - A janela tem 560 px. Abaixo de 600 px, ocupa a tela inteira, os cartões ficam um embaixo do outro, e o rodapé fica fixo.
-- `RoomLegend` mostra `PHYSICAL_ROOMS` + Online, e Online também filtra.
+- O filtro por sala (`RoomFilter`, no painel do dia) mostra `FILTER_ROOMS` (`PHYSICAL_ROOMS` + Online), e Online também filtra. Os nomes vêm de `getRoomLabel()`.
 - Os carrosséis do `/display` leem cor e inicial de `roomStyles.ts`. Na lista de hoje, as reuniões online entram nas linhas livres abaixo das salas, ou vão todas para a faixa "Online" quando não cabem (ver [Conteúdo](#conteúdo) da tela de recepção).
 
 ---
@@ -330,7 +336,7 @@ A prévia usa o mesmo fundo claro da tela de recepção, para um logo transparen
 - **Versão (desde 1.3.0, 01/12/2026):** MAIOR.MENOR.CORREÇÃO, com o **mesmo número** no `package.json` do front e no `pom.xml` do back.
   - Deploy com novidades sobe o número do meio; deploy só de correções sobe o último.
   - A cada deploy, acrescente a versão no topo de `src/data/changelog.ts`.
-  - Histórico: 1.0.0 (jul/2026), 1.1.0 (ago/2026), 1.2.0 (out/2026), 1.3.0 (dez/2026) 1.3.1 (dez/2026, Next 16 e ajustes de deploy) e 1.4.0 (dez/2026, relatório em Excel).
+  - Histórico: 1.0.0 (jul/2026), 1.1.0 (ago/2026), 1.2.0 (out/2026), 1.3.0 (dez/2026), 1.3.1 (dez/2026, Next 16 e ajustes de deploy), 1.4.0 (dez/2026, relatório em Excel) e 1.5.0 (dez/2026, layout com barra única e painel do dia).
 - `npm run build` + `npm run start` na máquina de hospedagem (ver o runbook de hospedagem).
 - Antes do build, conferir os quatro `.env*` por uma `NEXT_PUBLIC_API_URL` esquecida.
 - Subir o **backend primeiro** quando a versão nova do front depende de rotas ou valores novos (ex.: banner, renovação de token, local `ONLINE`). Com o backend antigo, o local `ONLINE` dá "Sala inválida: ONLINE".

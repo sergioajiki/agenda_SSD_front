@@ -15,6 +15,17 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.5.0",
+    date: "dez/2026",
+    changes: [
+      "Barra de cima numa linha só: navegação do mês/semana junto de Mensal/Semanal, e Minha conta e Monitoramento no menu do nome",
+      "Sem login, o formulário fica atrás do botão Entrar",
+      "Legenda das salas virou filtro no painel do dia, com quantas reuniões cada sala tem",
+      "Lista do dia mais compacta, com o que está acontecendo agora e o próximo dia com reunião",
+      "Agenda mensal ocupa a tela toda e mostra mais reuniões por dia em telas grandes",
+    ],
+  },
+  {
     version: "1.4.0",
     date: "dez/2026",
     changes: [

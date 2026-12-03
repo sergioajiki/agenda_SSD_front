@@ -4,7 +4,7 @@ import { useState } from "react";
 import MonthlyCalendar from "@/components/MonthlyView";
 import MonthlyAgendaList from "@/components/MonthlyAgendaList";
 import WeeklyView from "@/components/WeeklyView";
-import RoomLegend from "@/components/RoomLegend";
+import PeriodNav from "@/components/PeriodNav";
 import ViewSettings, {
   ViewSettingsNote,
   ViewSettingsRow,
@@ -24,7 +24,8 @@ import "./CenterPanel.css";
  *   calendário decide o que exibir com base em `selectedRoom`, pra manter
  *   os indicadores de "tem outra reunião aqui" mesmo com o filtro ativo.
  * - onDayClick: função disparada quando um dia é clicado no calendário.
- * - selectedRoom / onRoomToggle: filtro por sala, controlado via clique na legenda.
+ * - selectedRoom: filtro por sala (escolhido no painel do dia, RoomFilter).
+ * - periodSlot: espaço na barra de cima onde vai a navegação do período.
  * - selectedDate: dia atualmente selecionado — usado só pela agenda de celular,
  *   pra destacar o grupo correspondente (a grade de mês já cuida disso sozinha
  *   com estado local).
@@ -34,7 +35,7 @@ type Props = {
   meetings: MeetingResponse[];  // Lista de reuniões
   onDayClick: (date: string) => void; // Callback acionado ao clicar em um dia
   selectedRoom: string | null;
-  onRoomToggle: (room: string) => void;
+  periodSlot: HTMLElement | null; // barra de cima: navegação do período (PeriodNav)
   selectedDate?: string;
   onSlotClick?: (date: string, timeStart: string, room?: string) => void; // horário clicado na semanal (+ sala livre)
   onAddMeeting?: (date: string) => void; // "+" no dia da mensal (só com usuário logado)
@@ -52,13 +53,13 @@ export default function CenterPanel({
   meetings,
   onDayClick,
   selectedRoom,
-  onRoomToggle,
+  periodSlot,
   selectedDate,
   onSlotClick,
   onAddMeeting,
 }: Props) {
-  // 🔹 Mês exibido no calendário mensal — mora aqui pra poder ser controlado
-  // pela navegação que agora vive na barra da legenda.
+  // 🔹 Mês exibido no calendário mensal — mora aqui; a navegação é desenhada
+  // na barra de cima (PeriodNav, por portal).
   const [currentDate, setCurrentDate] = useState(new Date());
 
   const handlePrevMonth = () => {
@@ -124,18 +125,17 @@ export default function CenterPanel({
     currentDate.getFullYear()
   ).slice(-2)}`; // "Nov/25"
 
-  // 🔹 A legenda de salas fica fixa acima do calendário, nas duas visões.
-  // Na mensal ela é montada aqui (o mês mora neste componente); na semanal,
-  // o próprio WeeklyView a monta com a navegação da semana e os controles
-  // dele ("Seg–Sex", intervalo de horas), que dependem do estado de lá.
+  // 🔹 A navegação do período vai para a barra de cima, nas duas visões. Na
+  // mensal ela é montada aqui (o mês mora neste componente); na semanal, o
+  // próprio WeeklyView a monta, com os controles dele ("Seg–Sex", intervalo
+  // de horas), que dependem do estado de lá.
   return (
     <>
       {view === "monthly" && (
-        <RoomLegend
-          selectedRoom={selectedRoom}
-          onToggle={onRoomToggle}
+        <PeriodNav
+          target={periodSlot}
           tools={monthTools}
-          periodNav={{
+          nav={{
             label: formattedMonth,
             shortLabel: formattedMonthShort,
             onPrev: handlePrevMonth,
@@ -181,7 +181,7 @@ export default function CenterPanel({
           meetings={meetings}     // Mesmo props, mas agora para o calendário semanal
           onDayClick={onDayClick}
           selectedRoom={selectedRoom}
-          onRoomToggle={onRoomToggle}
+          periodSlot={periodSlot}
           selectedDate={selectedDate}
           onSlotClick={onSlotClick}
           prefs={prefs}

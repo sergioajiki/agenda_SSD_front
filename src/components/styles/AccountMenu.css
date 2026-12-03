@@ -1,0 +1,159 @@
+/* =======================================================
+   🔹 Conta na barra de cima (AccountMenu.tsx)
+   ======================================================= */
+.account-menu {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  color-scheme: light;
+}
+
+.account-menu-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 10px 3px 3px;
+  border: 1px solid #ddd;
+  border-radius: 999px;
+  background: #fff;
+  color: #003366;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.account-menu-btn:hover,
+.account-menu-btn[aria-expanded="true"] {
+  background: #f2f5f9;
+}
+
+.account-avatar {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #003366;
+  color: #fff;
+  font-size: 11.5px;
+  letter-spacing: 0.3px;
+}
+
+.account-name {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-caret {
+  font-size: 11px;
+  color: #6b7280;
+}
+
+.account-logout {
+  padding: 6px 12px;
+  border: 1px solid #e5b3b3;
+  border-radius: 6px;
+  background: #fff;
+  color: #c00;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.account-logout:hover {
+  background: #fdf0f0;
+}
+
+.account-login-btn {
+  padding: 7px 16px;
+  border: none;
+  border-radius: 6px;
+  background: #0066cc;
+  color: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.account-login-btn:hover {
+  background: #004a99;
+}
+
+/* Menu / formulário suspenso */
+.account-menu-pop {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 50;
+  min-width: 220px;
+  max-width: calc(100vw - 24px);
+  display: flex;
+  flex-direction: column;
+  padding: 6px 0;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+}
+
+.account-menu-pop--login {
+  width: 280px;
+  padding: 0;
+}
+
+.account-menu-pop--login .login-form-container-vertical {
+  border: none;
+  background: #fff;
+}
+
+.account-menu-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 14px 8px;
+  border-bottom: 1px solid #eee;
+  color: #003366;
+  font-size: 13.5px;
+  font-weight: bold;
+}
+
+.account-menu-head small {
+  color: #6b7280;
+  font-weight: 400;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.account-menu-pop button[role="menuitem"] {
+  padding: 8px 14px;
+  border: none;
+  background: none;
+  color: #333;
+  font-family: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.account-menu-pop button[role="menuitem"]:hover {
+  background: #f2f2f2;
+}
+
+/* Celular: só a inicial no botão do menu */
+@media (max-width: 768px) {
+  .account-name,
+  .account-caret {
+    display: none;
+  }
+
+  .account-menu-btn {
+    padding: 3px;
+  }
+}

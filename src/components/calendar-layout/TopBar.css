@@ -1,22 +1,26 @@
 /* =======================================================
-   🔹 Barra superior — logo, alternância mês/semana e login
+   🔹 Barra de cima (uma linha): logo, Mensal/Semanal, navegação do
+   período, Agendar e conta
    ======================================================= */
 .calendar-topbar {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 16px;
   width: 100%;
   max-width: 1650px;
-  padding: 6px 20px;
+  min-height: 50px;
+  padding: 5px 16px;
   background: #ffffff;
   border-radius: 8px;
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-  flex-wrap: wrap;
+  /* Acima do calendário: os painéis suspensos (engrenagem, conta) abrem
+     por cima dele */
+  position: relative;
+  z-index: 10;
 }
 
 /* Mesmo teto de .calendar-layout (CalendarLayout.css) — os dois precisam
-   crescer juntos, senão o cabeçalho fica mais estreito que a soma das
-   colunas abaixo dele e as bordas param de alinhar. */
+   crescer juntos, senão as bordas do cabeçalho e do conteúdo desalinham. */
 @media (min-width: 1800px) {
   .calendar-topbar {
     max-width: 1920px;
@@ -24,9 +28,10 @@
 }
 
 .topbar-logo {
-  height: 48px;
+  height: 38px;
   width: auto;
   object-fit: contain;
+  flex-shrink: 0;
 }
 
 /* Alternância entre visões (mensal / semanal) — controle segmentado */
@@ -77,9 +82,16 @@
   color: #fff;
 }
 
+/* Onde a navegação do período é desenhada (PeriodNav, por portal) */
+.topbar-period {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
 /* Botão que abre o modal de nova reunião */
 .btn-new-meeting {
-  padding: 9px 14px;
+  padding: 8px 14px;
   background: #28a745;
   color: #fff;
   border: none;
@@ -88,6 +100,7 @@
   font-weight: bold;
   font-size: 13px;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .btn-new-meeting:hover {
@@ -98,158 +111,35 @@
   flex: 1;
 }
 
-/* Ícone de menu — só aparece abaixo de 768px (ver regra no final do arquivo) */
-.topbar-hamburger {
-  display: none;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  flex-shrink: 0;
-  border: 1px solid #ccc;
-  border-radius: 6px;
-  background: #fff;
-  font-size: 15px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-/* =======================================================
-   🔹 Login compacto (uma linha, sem rótulos)
-   ======================================================= */
-.topbar-auth .login-form-container-vertical {
-  flex-direction: row;
-  align-items: center;
-  gap: 10px;
-  width: auto;
-  padding: 0;
-  border: none;
-  background: transparent;
-}
-
-.topbar-auth .form-title {
-  display: none;
-}
-
-.topbar-auth .login-form-vertical {
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-  width: auto;
-}
-
-.topbar-auth .login-form-vertical label {
-  display: none;
-}
-
-.topbar-auth .login-form-vertical input {
-  width: 150px;
-}
-
-.topbar-auth .login-form-vertical button {
-  margin-top: 0;
-  white-space: nowrap;
-}
-
-.topbar-auth .logged-user-info {
-  flex-direction: row;
-  width: auto;
-  gap: 12px;
-}
-
-@media (max-width: 900px) {
-  .topbar-spacer {
-    display: none;
-  }
-
-  .topbar-auth {
-    width: 100%;
-  }
-
-  .topbar-auth .login-form-vertical {
+/* Notebook estreito: sem folga, o espaçador some e a barra pode quebrar */
+@media (max-width: 1100px) {
+  .calendar-topbar {
     flex-wrap: wrap;
+    gap: 10px;
   }
 }
 
 /* =======================================================
-   🔹 Celular (≤768px) — sem alternância Mensal/Semanal (não sobra "Semana"
-   pra alternar nessa largura, ver seção 22 do doc de sugestões), Agendar
-   fica visível, e conta/login viram um menu que abre sob demanda.
+   🔹 Celular (≤768px) — sem alternância Mensal/Semanal (a semanal não se
+   sustenta nessa largura), e a navegação do período desce para uma
+   segunda linha, inteira, abaixo da logo, Agendar e conta.
    ======================================================= */
 @media (max-width: 768px) {
+  .calendar-topbar {
+    padding: 5px 10px;
+  }
+
+  .topbar-logo {
+    height: 32px;
+  }
+
   .seg-toggle {
     display: none;
   }
 
-  /* Sem a alternância nem o spacer visíveis, o botão de agendar ficaria
-     colado na logo — empurra ele (e o ☰ logo depois dele no DOM) pro
-     lado direito da barra. */
-  .btn-new-meeting {
-    margin-left: auto;
-  }
-
-  .calendar-topbar {
-    position: relative;
-  }
-
-  .topbar-hamburger {
-    display: flex;
-  }
-
-  /* Escondido por padrão nessa largura; some visível só com .mobile-open */
-  .topbar-auth {
-    display: none;
-  }
-
-  .topbar-auth.mobile-open {
-    display: block;
-    position: absolute;
-    top: 100%;
-    right: 0;
-    left: 0;
-    margin-top: 6px;
-    padding: 0 4px;
-    z-index: 20;
-  }
-
-  /* Dentro do menu aberto sobra espaço de sobra — volta pro formulário
-     empilhado normal do LoginForm em vez do formato compacto de uma
-     linha só, pensado pra caber ao lado da logo na barra. */
-  .topbar-auth.mobile-open .login-form-container-vertical {
-    flex-direction: column;
-    align-items: stretch;
+  .topbar-period {
+    order: 10;
     width: 100%;
-    /* A versão compacta de desktop (regra no topo do arquivo) zera fundo,
-       borda e padding pra caber numa linha só ao lado da logo — sem
-       repor isso aqui o cartão fica transparente, sem borda, colado no
-       conteúdo do calendário atrás dele. */
-    background-color: #f8f9fa;
-    border: 1px solid #ddd;
-    border-radius: 8px;
-    padding: 14px;
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
-  }
-
-  .topbar-auth.mobile-open .form-title {
-    display: block;
-  }
-
-  .topbar-auth.mobile-open .login-form-vertical {
-    flex-direction: column;
-    align-items: stretch;
-    width: auto;
-  }
-
-  .topbar-auth.mobile-open .login-form-vertical label {
-    display: block;
-  }
-
-  .topbar-auth.mobile-open .login-form-vertical input {
-    width: 100%;
-  }
-
-  .topbar-auth.mobile-open .logged-user-info {
-    flex-direction: column;
-    width: auto;
+    justify-content: center;
   }
 }

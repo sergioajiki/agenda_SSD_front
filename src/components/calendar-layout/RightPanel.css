@@ -1,47 +1,98 @@
 /* =======================================================
-   🔹 Coluna Direita — Cards das Reuniões
+   🔹 Coluna Direita — painel do dia (filtro por sala + lista compacta)
    ======================================================= */
 .calendar-right-column {
   min-height: 0;
-  background: #f8f9fa;
-  /* Cor fixa: sem ela o título e o "Sem reuniões" herdam o --foreground do
-     globals.css, que no modo escuro do sistema vira #ededed — quase a cor
-     deste fundo claro. */
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  /* Cor fixa: sem ela o texto herda o --foreground do globals.css, que no
+     modo escuro do sistema vira #ededed — quase a cor deste fundo claro. */
   color: #1f2933;
   border-radius: 8px;
   padding: 10px;
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-  overflow-y: auto;
+  /* Quem rola é só a lista (.day-panel-list): o filtro fica sempre à vista */
+  overflow: hidden;
 }
 
-/* Título da data */
-.calendar-right-column h3 {
-  text-align: center;
-  font-size: 16px;
-  margin-bottom: 10px;
-}
-
-/* Abaixo de 1024px as colunas empilham (CalendarLayout.css) — aí sim faz
-   sentido separar visualmente: fundo branco (em vez do cinza quase igual
-   ao da lista acima) + borda de destaque + sombra voltada pra cima. Lado a
-   lado no desktop, a posição já deixa claro que são coisas diferentes —
-   a cor extra não teria função, só decoração. Azul é a mesma cor já usada
-   em "hoje"/"selecionado" no resto do app, não é uma cor nova a aprender. */
-@media (max-width: 1024px) {
-  .calendar-right-column {
-    background: #ffffff;
-    border-top: 3px solid #007bff;
-    box-shadow: 0 -3px 8px rgba(0, 0, 0, 0.1);
-  }
-
-  .calendar-right-column h3 {
-    color: #007bff;
-  }
-}
-
-/* Container dos cards */
-.meeting-cards-grid {
+.day-panel {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  flex: 1;
+  min-height: 0;
+}
+
+.day-panel-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+/* Título de cada dia: "Hoje · Qua 02/12" + quantas reuniões */
+.day-panel-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 4px 0 2px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: #003366;
+}
+
+.day-panel-title span {
+  color: #888;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+/* O dia seguinte vem separado e o título leva a ele no calendário */
+.day-panel-title--next {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px dashed #d6dbe0;
+  color: #6b7280;
+}
+
+.day-panel-title--next button {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.day-panel-title--next button:hover {
+  color: #007bff;
+  text-decoration: underline;
+}
+
+.day-panel-rows {
+  margin: 0;
+  padding: 0;
+}
+
+.day-panel-empty {
+  margin: 6px 0;
+  font-size: 13px;
+  color: #6b7280;
+}
+
+/* Abaixo de 1024px as colunas empilham (CalendarLayout.css): borda de
+   destaque e sombra voltada para cima separam o painel do calendário. */
+@media (max-width: 1024px) {
+  .calendar-right-column {
+    border-top: 3px solid #007bff;
+    box-shadow: 0 -3px 8px rgba(0, 0, 0, 0.1);
+  }
 }

@@ -28,7 +28,6 @@ export default function CalendarPage() {
   const {
     meetings,
     selectedDate,
-    selectedMeetings,
     editingMeeting,
     syncStatus,
     setEditingMeeting,
@@ -55,14 +54,16 @@ export default function CalendarPage() {
     return () => mq.removeEventListener("change", syncViewToWidth);
   }, []);
 
-  /* 🔹 Filtro por sala — ativado clicando numa sala da legenda */
+  /* 🔹 Filtro por sala — ativado no painel do dia (RoomFilter) */
   const [selectedRoom, setSelectedRoom] = useState<string | null>(null);
   const toggleRoomFilter = (room: string) => {
     setSelectedRoom((prev) => (prev === room ? null : room));
   };
-  const displayedSelectedMeetings = selectedRoom
-    ? selectedMeetings.filter((m) => m.meetingRoom === selectedRoom)
-    : selectedMeetings;
+
+  /* 🔹 Espaço da barra de cima onde o mês/semana desenham a navegação
+   * (PeriodNav, por portal). Estado, e não ref, para o calendário redesenhar
+   * quando a barra montar. */
+  const [periodSlot, setPeriodSlot] = useState<HTMLElement | null>(null);
 
   /* 🔹 Controla a abertura do modal de nova reunião (edição abre via editingMeeting) */
   const [isNewMeetingOpen, setIsNewMeetingOpen] = useState(false);
@@ -133,6 +134,7 @@ export default function CalendarPage() {
           setView={setView}
           onNewMeeting={() => openNewMeeting()}
           showMessage={showMessage}
+          periodSlotRef={setPeriodSlot}
         />
       }
       center={
@@ -141,7 +143,7 @@ export default function CalendarPage() {
           meetings={meetings}
           onDayClick={handleDayClick}
           selectedRoom={selectedRoom}
-          onRoomToggle={toggleRoomFilter}
+          periodSlot={periodSlot}
           selectedDate={selectedDate}
           onSlotClick={handleSlotClick}
           // Sem login o "+" nem aparece (o botão "Agendar" da barra avisa)
@@ -150,8 +152,11 @@ export default function CalendarPage() {
       }
       right={
         <RightPanel
+          meetings={meetings}
           selectedDate={selectedDate}
-          selectedMeetings={displayedSelectedMeetings}
+          selectedRoom={selectedRoom}
+          onRoomToggle={toggleRoomFilter}
+          onDayClick={handleDayClick}
           userId={user?.id}
           userRole={user?.role}
           onDelete={handleDelete}

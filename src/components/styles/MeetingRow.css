@@ -1,0 +1,125 @@
+/* =======================================================
+   🔹 Reunião na lista compacta do painel do dia
+   ======================================================= */
+.meeting-row {
+  display: grid;
+  grid-template-columns: 40px 4px minmax(0, 1fr) auto;
+  gap: 7px;
+  align-items: start;
+  padding: 6px 4px;
+  border-bottom: 1px solid #eef0f2;
+  list-style: none;
+  color: #1f2933;
+}
+
+.meeting-row:last-child {
+  border-bottom: none;
+}
+
+/* Já terminou */
+.meeting-row--past {
+  opacity: 0.5;
+}
+
+/* Acontecendo agora */
+.meeting-row--now {
+  background: #fffbea;
+  border-radius: 6px;
+}
+
+.meeting-row-time {
+  display: flex;
+  flex-direction: column;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+
+.meeting-row-time small {
+  color: #888;
+  font-size: 11.5px;
+  font-weight: 400;
+}
+
+.meeting-row-bar {
+  align-self: stretch;
+  border-radius: 2px;
+  background: var(--room-color, #6f42c1);
+}
+
+.meeting-row-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.meeting-row-title {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: break-word;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+.meeting-row-meta {
+  font-size: 12px;
+  color: #6b7280;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meeting-row-now {
+  display: inline-block;
+  margin-right: 5px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: #fff1cc;
+  color: #b45309;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.meeting-row-actions {
+  display: flex;
+  gap: 2px;
+}
+
+.meeting-row-actions button {
+  border: none;
+  background: none;
+  padding: 2px 3px;
+  font-size: 13px;
+  line-height: 1;
+  border-radius: 4px;
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity 0.15s, background-color 0.15s;
+}
+
+.meeting-row:hover .meeting-row-actions button:not(:disabled),
+.meeting-row-actions button:focus-visible {
+  opacity: 1;
+}
+
+.meeting-row-actions button:hover:not(:disabled) {
+  background-color: #f2f2f2;
+}
+
+.meeting-row-actions button:disabled {
+  opacity: 0.25;
+  cursor: not-allowed;
+}
+
+/* Tela de toque: sem hover, os ícones ficam sempre visíveis */
+@media (hover: none) {
+  .meeting-row-actions button:not(:disabled) {
+    opacity: 1;
+  }
+}

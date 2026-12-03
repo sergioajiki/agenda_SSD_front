@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MeetingResponse } from "@/models/Meetings";
-import RoomLegend from "@/components/RoomLegend";
+import PeriodNav from "@/components/PeriodNav";
 import ViewSettings, {
   ViewSettingsNote,
   ViewSettingsRow,
@@ -165,7 +165,8 @@ type WeeklyCalendarProps = {
   onDayClick?: (dateStr: string) => void;
   // Filtro de sala ativo (via legenda) — só afeta os títulos exibidos, não a cor da célula
   selectedRoom?: string | null;
-  onRoomToggle: (room: string) => void;
+  // Barra de cima: onde a navegação da semana é desenhada (PeriodNav)
+  periodSlot: HTMLElement | null;
   // Dia selecionado na agenda: a semanal abre na semana dele e o destaca
   selectedDate?: string;
   // Clique num horário livre (e ainda por vir): abre "+ Agendar" com data e hora
@@ -181,7 +182,7 @@ export default function WeeklyView({
   meetings,
   onDayClick,
   selectedRoom = null,
-  onRoomToggle,
+  periodSlot,
   selectedDate,
   onSlotClick,
   prefs,
@@ -269,7 +270,7 @@ export default function WeeklyView({
   const dayIndexes =
     weekdaysOnly && !weekendHasMeetings ? WEEKDAY_INDEXES : ALL_DAY_INDEXES;
 
-  /** 🔹 Navegação semanal (fica na barra da legenda, como a do mês) */
+  /** 🔹 Navegação semanal (desenhada na barra de cima, como a do mês) */
   const prevWeek = () => setCurrentWeekStart((p) => addDays(p, -7));
   const nextWeek = () => setCurrentWeekStart((p) => addDays(p, +7));
   // "Hoje" volta pra semana atual e seleciona o dia de hoje no painel da direita
@@ -429,11 +430,10 @@ export default function WeeklyView({
 
   return (
     <>
-      <RoomLegend
-        selectedRoom={selectedRoom}
-        onToggle={onRoomToggle}
+      <PeriodNav
+        target={periodSlot}
         tools={weekTools}
-        periodNav={{
+        nav={{
           label: weekLabel,
           shortLabel: weekShortLabel,
           onPrev: prevWeek,
