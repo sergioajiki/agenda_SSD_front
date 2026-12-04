@@ -37,8 +37,12 @@ export type SyncStatus = {
   lastChange: { count: number; at: Date } | null; // alterações trazidas pela última busca automática que trouxe alguma
 };
 
-/** Quantas reuniões entraram, saíram ou mudaram entre duas buscas */
-function countChanges(previous: MeetingResponse[], next: MeetingResponse[]): number {
+/**
+ * Quantas reuniões entraram, saíram ou mudaram entre duas buscas (o "N
+ * alterações" da bolinha de sincronização). Exportada para os testes
+ * (useMeetings.test.ts).
+ */
+export function countChanges(previous: MeetingResponse[], next: MeetingResponse[]): number {
   const signature = (m: MeetingResponse) =>
     [m.title, m.meetingDate, m.timeStart, m.timeEnd, m.meetingRoom].join("|");
   const before = new Map(previous.map((m) => [m.id, signature(m)]));

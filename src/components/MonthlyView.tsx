@@ -4,6 +4,7 @@ import { MeetingResponse } from "@/models/Meetings";
 import { useEffect, useRef, useState } from "react";
 import { getRoomColor } from "@/utils/roomStyles";
 import { todayYmd, ymd } from "@/utils/dateUtils";
+import { DEFAULT_FIT_LINES, cellLayout, fitLinesFor } from "@/utils/monthCell";
 import MarqueeTitle from "./MarqueeTitle";
 import "./styles/MonthlyView.css";
 
@@ -11,17 +12,6 @@ const DAY_NAMES = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const WEEKDAY_COLUMNS = [1, 2, 3, 4, 5];
 const ALL_COLUMNS = [0, 1, 2, 3, 4, 5, 6];
 
-/**
- * Quantas linhas de reunião cabem na célula. Desde 1.5.0 a grade ocupa a
- * altura toda da tela (as linhas dividem o espaço), então a conta sai da
- * altura real da célula, medida com ResizeObserver: tela maior, mais
- * reuniões antes do "+N". Medidas de .meeting-item e .calendar-day-head em
- * MonthlyView.css.
- */
-const DEFAULT_FIT_LINES = 4; // antes da primeira medida
-const CELL_CHROME_PX = 34;   // padding da célula + linha do número do dia
-const ITEM_LINE_PX = 23;     // uma reunião numa linha (altura + margem)
-const MIN_FIT_LINES = 2;
 /** Altura mínima de cada semana: abaixo disso a grade rola em vez de espremer */
 const MIN_ROW_PX = 90;
 
@@ -58,7 +48,7 @@ export default function MonthlyView({
     const observer = new ResizeObserver(() => {
       const cell = grid.querySelector<HTMLElement>(".calendar-cell");
       if (!cell) return;
-      const lines = Math.max(MIN_FIT_LINES, Math.floor((cell.clientHeight - CELL_CHROME_PX) / ITEM_LINE_PX));
+      const lines = fitLinesFor(cell.clientHeight);
       setFitLines((current) => (current === lines ? current : lines));
     });
     observer.observe(grid);
@@ -168,30 +158,14 @@ export default function MonthlyView({
           const sortedMeetings = [...roomFilteredMeetings].sort((a, b) =>
             a.timeStart.localeCompare(b.timeStart)
           );
-          // Cabe tudo? Mostra tudo. Senão, uma linha fica para o "+N".
-          const visibleMeetings =
-            sortedMeetings.length <= fitLines
-              ? sortedMeetings
-              : sortedMeetings.slice(0, fitLines - 1);
-          const hiddenCount = sortedMeetings.length - visibleMeetings.length;
-
-          // 🔹 Quando sobra espaço na célula, o título quebra em várias linhas;
-          // senão cada reunião fica numa linha só, com letreiro. Desde que a
-          // grade ocupa a tela (1.5.0), a regra depende da altura medida:
-          // quebra quando sobram pelo menos duas linhas por reunião — vale
-          // para célula alta com várias reuniões e evita estourar a célula
-          // baixa (notebook pequeno, tablet) com uma ou duas.
-          // (A linha do "+N", quando aparece, também conta.)
-          const linesForTitles = fitLines - (hiddenCount > 0 ? 1 : 0);
-          const useWrapMode = visibleMeetings.length * 2 <= linesForTitles;
-          // Mas sem passar de 3 linhas (1 reunião) ou 2 (2 reuniões): um título
-          // longo ocupava a célula inteira e escondia a 2ª reunião abaixo da
-          // dobra (opção C do runbook). O título inteiro fica no title (dica
-          // ao passar o mouse) e no painel da direita.
-          const titleLines = Math.min(
-            visibleMeetings.length === 1 ? 3 : 2,
-            Math.floor(linesForTitles / Math.max(1, visibleMeetings.length))
-          );
+          // Quantas aparecem, quantas vão para o "+N", e se o título quebra
+          // em linhas (regras e motivos em utils/monthCell.ts). O título
+          // inteiro fica no title (dica ao passar o mouse) e no painel do dia.
+          const layout = cellLayout(sortedMeetings.length, fitLines);
+          const visibleMeetings = sortedMeetings.slice(0, layout.visible);
+          const hiddenCount = layout.hidden;
+          const useWrapMode = layout.wrap;
+          const titleLines = layout.titleLines;
 
           return (
             <div

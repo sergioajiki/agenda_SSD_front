@@ -57,27 +57,30 @@ export function parseDateString(value: string): Date {
   // Se vier como yyyy-MM-dd
   if (/^\d{4}$/.test(parts[0])) {
     const [yearStr, monthStr, dayStr] = parts;
-    const year = Number(yearStr);
-    const month = Number(monthStr);
-    const day = Number(dayStr);
-
-    validateDateParts(day, month, year);
-
-    const date = new Date(year, month - 1, day);
-    if (isNaN(date.getTime())) throw new Error("Data inválida.");
-    return date;
+    return buildDate(Number(dayStr), Number(monthStr), Number(yearStr));
   }
 
   // Caso contrário assume dd-MM-yyyy
   const [dayStr, monthStr, yearStr] = parts;
-  const day = Number(dayStr);
-  const month = Number(monthStr);
-  const year = Number(yearStr);
+  return buildDate(Number(dayStr), Number(monthStr), Number(yearStr));
+}
 
+/**
+ * Monta a data e confere se dia, mês e ano continuam os mesmos: o Date do
+ * JavaScript "transborda" em vez de recusar (31/02 viraria 03/03).
+ */
+function buildDate(day: number, month: number, year: number): Date {
   validateDateParts(day, month, year);
 
   const date = new Date(year, month - 1, day);
-  if (isNaN(date.getTime())) throw new Error("Data inválida.");
+  if (
+    isNaN(date.getTime()) ||
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day
+  ) {
+    throw new Error("Data inválida: dia não existe no mês.");
+  }
   return date;
 }
 
