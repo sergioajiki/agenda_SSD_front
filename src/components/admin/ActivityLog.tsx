@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { getLogs } from "@/services/logService";
 import { LogUpdateDto } from "@/models/Log";
 
@@ -26,7 +27,13 @@ const timeLabel = (d: Date) => d.toLocaleTimeString("pt-BR", { hour: "2-digit", 
  * - o filtro é pelo nome de quem fez (antes era o ID numérico do usuário) e
  *   pela ação, aplicado aqui mesmo, sem nova chamada ao servidor.
  */
-export default function ActivityLog() {
+type ActivityLogProps = {
+  // Topo fixo do monitoramento: os filtros vão para lá (por portal) e ficam
+  // à vista enquanto a lista rola. Sem ele, ficam acima da tabela.
+  toolbarSlot?: HTMLElement | null;
+};
+
+export default function ActivityLog({ toolbarSlot }: ActivityLogProps) {
   const [logs, setLogs] = useState<LogUpdateDto[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [lastUpdate, setLastUpdate] = useState<Date | null>(null);
@@ -62,8 +69,7 @@ export default function ActivityLog() {
     (l) => (!person || String(l.updatedBy?.id) === person) && (!action || l.action === action)
   );
 
-  return (
-    <div className="admin-activity">
+  const toolbar = (
       <div className="admin-toolbar">
         <select value={person} onChange={(e) => setPerson(e.target.value)} aria-label="Filtrar por pessoa">
           <option value="">Todas as pessoas</option>
@@ -97,6 +103,11 @@ export default function ActivityLog() {
           Atualizar
         </button>
       </div>
+  );
+
+  return (
+    <div className="admin-activity">
+      {toolbarSlot ? createPortal(toolbar, toolbarSlot) : toolbar}
 
       {logs === null ? (
         <p className="admin-muted">{failed ? "❌ Falha ao carregar os registros do servidor." : "Carregando registros…"}</p>

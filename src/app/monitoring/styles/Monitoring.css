@@ -1,11 +1,18 @@
 /* =======================================================
    🔹 Painel administrativo (/monitoring) — desde 1.6.0: menu lateral com
-   as seções em grupos + área de conteúdo com título e subtítulo
+   as seções em grupos + área de conteúdo com título e subtítulo.
+
+   A página tem a altura da tela e não rola: quem rola é só .admin-main
+   (opção B do runbook, como a agenda faz). Assim o menu nunca sai do
+   lugar. Não dá para usar position: sticky na página inteira porque o
+   globals.css tem html, body { overflow-x: hidden }, que transforma o body
+   num contêiner de rolagem e desliga o sticky em relação à janela.
    ======================================================= */
 .admin-shell {
   display: grid;
   grid-template-columns: 232px minmax(0, 1fr);
-  min-height: 100dvh;
+  height: 100dvh;
+  overflow: hidden;
   background: #f4f6f8;
   font-family: "Segoe UI", Arial, sans-serif;
   color: #1f2933;
@@ -22,9 +29,7 @@
 
 /* ---------- Menu lateral ---------- */
 .admin-side {
-  position: sticky;
-  top: 0;
-  height: 100dvh;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -174,10 +179,31 @@
 /* ---------- Conteúdo ---------- */
 .admin-main {
   min-width: 0;
-  padding: 22px 28px 40px;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+/* Título da seção + filtros (toolbarSlot): presos no topo do conteúdo
+   enquanto a lista rola; a sombra aparece quando há algo rolado embaixo */
+.admin-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 5;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
+  padding: 20px 28px 12px;
+  background: #f4f6f8;
+  transition: box-shadow 0.15s;
+}
+
+.admin-sticky.scrolled {
+  box-shadow: 0 8px 12px -10px rgba(15, 42, 71, 0.45);
+}
+
+.admin-toolbar-slot:empty {
+  display: none;
 }
 
 .admin-head h1 {
@@ -194,6 +220,7 @@
 
 .admin-content {
   min-width: 0;
+  padding: 4px 28px 40px;
 }
 
 /* Os painéis antigos centralizavam a si mesmos (margin: 0 auto); no layout
@@ -206,6 +233,7 @@
   margin-right: 0;
 }
 
+.admin-toolbar-slot .user-management-toolbar,
 .admin-content .user-management-toolbar {
   justify-content: flex-start;
 }
@@ -559,10 +587,10 @@
 @media (max-width: 900px) {
   .admin-shell {
     grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
   }
 
   .admin-side {
-    position: static;
     height: auto;
     flex-direction: row;
     flex-wrap: wrap;
@@ -598,7 +626,16 @@
     border: none;
   }
 
-  .admin-main {
-    padding: 16px 14px 32px;
+  .admin-sticky {
+    padding: 14px 14px 10px;
   }
+
+  .admin-content {
+    padding: 4px 14px 32px;
+  }
+}
+
+/* Dentro do topo fixo, a barra de Usuários não precisa da margem de baixo */
+.admin-toolbar-slot .user-management-toolbar {
+  margin-bottom: 0;
 }

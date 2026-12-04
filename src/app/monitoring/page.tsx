@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import UserManagement from "@/components/UserManagement";
@@ -121,6 +121,17 @@ export default function Monitoring() {
     const interval = setInterval(loadAbout, ABOUT_REFRESH_MS);
     return () => clearInterval(interval);
   }, [isAuthorized, loadAbout]);
+  // 🔹 Topo fixo (opção B do runbook): a página tem a altura da tela, o menu
+  // fica parado e só o conteúdo rola. Título e filtros da seção ficam presos
+  // no topo do conteúdo; os filtros entram no "toolbarSlot" por portal.
+  const mainRef = useRef<HTMLElement>(null);
+  const [toolbarSlot, setToolbarSlot] = useState<HTMLElement | null>(null);
+  const [scrolled, setScrolled] = useState(false);
+  // Trocar de seção volta o conteúdo ao topo
+  useEffect(() => {
+    if (mainRef.current) mainRef.current.scrollTop = 0;
+  }, [section.key]);
+
   const backupLate =
     !!about && (!about.lastBackupAt || now - new Date(about.lastBackupAt).getTime() > BACKUP_MAX_AGE_MS);
 
@@ -196,19 +207,26 @@ export default function Monitoring() {
         </div>
       </aside>
 
-      <main className="admin-main">
-        <header className="admin-head">
-          <h1>{section.title}</h1>
-          <p>{section.subtitle}</p>
-        </header>
+      <main
+        className="admin-main"
+        ref={mainRef}
+        onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 4)}
+      >
+        <div className={`admin-sticky${scrolled ? " scrolled" : ""}`}>
+          <header className="admin-head">
+            <h1>{section.title}</h1>
+            <p>{section.subtitle}</p>
+          </header>
+          <div className="admin-toolbar-slot" ref={setToolbarSlot} />
+        </div>
 
         <div className="admin-content">
           {section.key === "overview" ? (
             <AdminOverview about={about} aboutFailed={aboutFailed} backupLate={backupLate} onNavigate={goTo} />
           ) : section.key === "logs" ? (
-            <ActivityLog />
+            <ActivityLog toolbarSlot={toolbarSlot} />
           ) : section.key === "users" ? (
-            <UserManagement />
+            <UserManagement toolbarSlot={toolbarSlot} />
           ) : section.key === "display" ? (
             <DisplaySettingsPanel />
           ) : section.key === "backup" ? (

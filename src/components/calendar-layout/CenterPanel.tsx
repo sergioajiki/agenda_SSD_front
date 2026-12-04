@@ -18,7 +18,7 @@ import "./CenterPanel.css";
 
 /** "2026-12" → 1º de dezembro de 2026; vazio ou inválido → mês atual. */
 function monthFromKey(key: string): Date {
-  const match = /^(d{4})-(d{2})$/.exec(key);
+  const match = /^(\d{4})-(\d{2})$/.exec(key);
   if (!match) {
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), 1);

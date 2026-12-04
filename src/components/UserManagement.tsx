@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   getUsers,
   searchUsers,
@@ -19,7 +20,14 @@ import "./styles/UserManagement.css";
  * Lista, busca, cadastra, troca role e desativa/reativa quem tem acesso à
  * agenda. Não existe autocadastro — é tudo decidido aqui pelo admin.
  */
-export default function UserManagement() {
+type UserManagementProps = {
+  // Topo fixo do monitoramento (desde 1.6.0): a busca e o "Novo usuário"
+  // vão para lá, por portal, e ficam à vista enquanto a lista rola. Sem
+  // ele, a barra fica no lugar de sempre.
+  toolbarSlot?: HTMLElement | null;
+};
+
+export default function UserManagement({ toolbarSlot }: UserManagementProps = {}) {
   const [users, setUsers] = useState<UserResponse[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -143,6 +151,34 @@ export default function UserManagement() {
     }
   };
 
+  // Busca e "Novo usuário": no topo fixo do monitoramento, quando houver
+  const toolbar = (
+    <div className="user-management-toolbar">
+      <form className="user-management-search" onSubmit={handleSearchSubmit}>
+        <input
+          type="text"
+          placeholder="Buscar por nome ou email"
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+        />
+        <button type="submit">🔍 Buscar</button>
+        {searchTerm && (
+          <button type="button" onClick={handleClearSearch}>
+            Limpar
+          </button>
+        )}
+      </form>
+
+      <button
+        type="button"
+        className="user-management-toggle-form"
+        onClick={() => setShowRegisterForm((prev) => !prev)}
+      >
+        {showRegisterForm ? "✖ Fechar" : "➕ Novo usuário"}
+      </button>
+    </div>
+  );
+
   return (
     <div className="user-management">
       {resetCredentials && (
@@ -177,30 +213,7 @@ export default function UserManagement() {
         </div>
       )}
 
-      <div className="user-management-toolbar">
-        <form className="user-management-search" onSubmit={handleSearchSubmit}>
-          <input
-            type="text"
-            placeholder="Buscar por nome ou email"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-          <button type="submit">🔍 Buscar</button>
-          {searchTerm && (
-            <button type="button" onClick={handleClearSearch}>
-              Limpar
-            </button>
-          )}
-        </form>
-
-        <button
-          type="button"
-          className="user-management-toggle-form"
-          onClick={() => setShowRegisterForm((prev) => !prev)}
-        >
-          {showRegisterForm ? "✖ Fechar" : "➕ Novo usuário"}
-        </button>
-      </div>
+      {toolbarSlot ? createPortal(toolbar, toolbarSlot) : toolbar}
 
       {showRegisterForm && (
         <RegisterForm
