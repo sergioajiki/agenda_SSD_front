@@ -155,3 +155,25 @@ export function generateHours(): string[] {
     return `${h}:${m}`;
   });
 }
+
+/**
+ * Mês guardado como "AAAA-MM" (ex.: na sessão da aba, para a agenda voltar
+ * do monitoramento no mesmo mês) → 1º dia desse mês. Texto vazio ou
+ * inválido → 1º dia do mês de `today`.
+ *
+ * Tem teste (dateUtils.test.ts): em 04/12/2026 as barras invertidas desta
+ * expressão se perderam e a navegação do mês parou de funcionar.
+ */
+export function monthFromKey(key: string, today: Date = new Date()): Date {
+  const match = /^(\d{4})-(\d{2})$/.exec(key);
+  const month = match ? Number(match[2]) : 0;
+  if (!match || month < 1 || month > 12) {
+    return new Date(today.getFullYear(), today.getMonth(), 1);
+  }
+  return new Date(Number(match[1]), month - 1, 1);
+}
+
+/** 1º de qualquer data → "AAAA-MM" (o inverso de monthFromKey). */
+export function monthKey(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+}

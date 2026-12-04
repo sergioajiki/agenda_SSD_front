@@ -11,20 +11,10 @@ import ViewSettings, {
 } from "@/components/ViewSettings";
 import { useCalendarPrefs } from "@/hooks/useCalendarPrefs";
 import { useSessionValue } from "@/hooks/useSessionValue";
-import { parseDateString } from "@/utils/dateUtils";
+import { monthFromKey, monthKey, parseDateString } from "@/utils/dateUtils";
 import { MeetingResponse } from "@/models/Meetings";
 
 import "./CenterPanel.css";
-
-/** "2026-12" → 1º de dezembro de 2026; vazio ou inválido → mês atual. */
-function monthFromKey(key: string): Date {
-  const match = /^(\d{4})-(\d{2})$/.exec(key);
-  if (!match) {
-    const now = new Date();
-    return new Date(now.getFullYear(), now.getMonth(), 1);
-  }
-  return new Date(Number(match[1]), Number(match[2]) - 1, 1);
-}
 
 /**
  * Tipagem das props recebidas pelo CenterPanel.
@@ -76,7 +66,7 @@ export default function CenterPanel({
   const currentDate = monthFromKey(storedMonth);
   const setCurrentDate = (update: (prev: Date) => Date) => {
     const next = update(currentDate);
-    setStoredMonth(`${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}`);
+    setStoredMonth(monthKey(next));
   };
 
   const handlePrevMonth = () => {

@@ -93,6 +93,16 @@ Pré-requisito: uma instância da API backend acessível (este repositório é s
 | `npm run build` | Gera o build de produção |
 | `npm run start` | Roda o build de produção já gerado |
 | `npm run lint` | Roda o ESLint |
+| `npm test` | Roda os testes uma vez (Vitest) |
+| `npm run test:watch` | Roda os testes e fica observando os arquivos |
+
+### Testes
+
+- **Vitest** + **Testing Library**, em ambiente jsdom (navegador simulado). Configuração em `vitest.config.mts` e `vitest.setup.ts`.
+- Os testes ficam ao lado do código, como `src/utils/dateUtils.test.ts`.
+- Vitest 4 (e não 5) e jsdom 29 de propósito: o Vitest 5 pede `@types/node` 22+ e o jsdom 30+ pede Node 22.22+, e o projeto está em Node 20/22 com `@types/node` 20.
+- Na instalação desses pacotes, o npm 10 travou com o erro interno `Cannot read properties of null (reading 'edgesOut')` ao resolver as dependências opcionais do Vitest. Eles foram instalados com `--legacy-peer-deps`; um `npm install` comum continua funcionando com o `package-lock.json` atual.
+- Cronograma de implantação dos testes: runbook “Testes Automatizados: Cronograma”.
 
 ## Rotas
 
