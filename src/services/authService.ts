@@ -16,9 +16,10 @@ export const loginUser = async (
     return response.data;
   } catch (error: unknown) {
     if (axios.isAxiosError<ApiErrorResponse>(error)) {
-      // O back responde sem corpo: 401 pra senha errada ou usuário
-      // desativado, 400 pra e-mail não cadastrado. Mesma mensagem nos dois,
-      // de propósito — não revela quais e-mails existem.
+      // O back responde sem corpo e, desde a 1.6.1, sempre 401 quando o
+      // login não entra (senha errada, desativado ou e-mail não cadastrado —
+      // antes este último era 400). O 400 continua tratado igual, por
+      // segurança. Mesma mensagem sempre: não revela quais e-mails existem.
       const status = error.response?.status;
       if (status === 401 || status === 400) {
         throw new Error("E-mail ou senha incorretos.");

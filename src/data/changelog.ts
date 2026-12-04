@@ -15,6 +15,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.6.1",
+    date: "dez/2026",
+    changes: [
+      "Login mais seguro: a resposta não revela mais se um e-mail está cadastrado",
+    ],
+  },
+  {
     version: "1.6.0",
     date: "dez/2026",
     changes: [
