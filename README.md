@@ -99,9 +99,12 @@ Pré-requisito: uma instância da API backend acessível (este repositório é s
 ### Testes
 
 - **Vitest** + **Testing Library**, em ambiente jsdom (navegador simulado). Configuração em `vitest.config.mts` e `vitest.setup.ts`.
-- Os testes ficam ao lado do código, como `src/utils/dateUtils.test.ts`. Hoje são 64:
+- Os testes ficam ao lado do código, como `src/utils/dateUtils.test.ts`. Hoje são 129:
   - `utils/`: datas (`dateUtils`), sessão e token (`authStorage`), salas (`roomStyles`), células da agenda mensal (`monthCell`) e o relatório em Excel (`agendaReport`, gerando o `.xlsx` de verdade e lendo de volta);
-  - `hooks/`: a contagem de alterações da bolinha de sincronização (`countChanges`, em `useMeetings`), `useSessionValue` e `useCalendarPrefs`.
+  - `hooks/`: a contagem de alterações da bolinha de sincronização (`countChanges`, em `useMeetings`), `useSessionValue` e `useCalendarPrefs`;
+  - `components/` (telas): quem pode editar e excluir na lista do dia (`MeetingRow`); sala livre/ocupada, horário e salvar no formulário (`MeetingForm`, com o serviço simulado); menu da conta (`AccountMenu`); filtro por sala e navegação do período (`RoomFilter.test.tsx`, que cobre também o `PeriodNav`); confirmação ao trocar o perfil (`UserManagement`) e filtros da Atividade (`admin/ActivityLog`).
+- As telas são testadas pelo que a pessoa vê e clica (textos, botões, `aria-label`), não pela estrutura interna; as chamadas ao servidor são simuladas com `vi.mock`.
+- O `vitest.setup.ts` desmonta a tela depois de cada teste (`cleanup`), porque o projeto não usa `globals: true` no Vitest.
 - **Achado da etapa 3 (corrigido):** `parseDateString("2026-02-31")` devolvia 03/03/2026, porque o `Date` do JavaScript transborda em vez de recusar. Agora a função confere dia, mês e ano depois de montar a data e recusa dia que não existe no mês; o teste cobre 31/02, 31/04 e 29/02 fora de ano bissexto.
 - Vitest 4 (e não 5) e jsdom 29 de propósito: o Vitest 5 pede `@types/node` 22+ e o jsdom 30+ pede Node 22.22+, e o projeto está em Node 20/22 com `@types/node` 20.
 - Na instalação desses pacotes, o npm 10 travou com o erro interno `Cannot read properties of null (reading 'edgesOut')` ao resolver as dependências opcionais do Vitest. Eles foram instalados com `--legacy-peer-deps`; um `npm install` comum continua funcionando com o `package-lock.json` atual.
