@@ -68,6 +68,15 @@ export default function UserManagement() {
   const handleRoleChange = async (user: UserResponse, newRole: "ADMIN" | "USER") => {
     if (newRole === user.role) return;
 
+    // Confirmação (desde 1.6.0): antes um clique errado no select dava ou
+    // tirava o acesso de administrador na hora. Cancelando, o select volta
+    // sozinho ao perfil atual, porque o valor dele vem de user.role.
+    const question =
+      newRole === "ADMIN"
+        ? `Tornar ${user.name} administrador(a)? A pessoa passa a ver o monitoramento e a poder editar e excluir qualquer reunião.`
+        : `Tirar o acesso de administrador de ${user.name}? A pessoa passa a ser usuário comum.`;
+    if (!window.confirm(question)) return;
+
     setSavingId(user.id);
     setStatusMessage(null);
     try {

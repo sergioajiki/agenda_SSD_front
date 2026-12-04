@@ -15,6 +15,16 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.6.0",
+    date: "dez/2026",
+    changes: [
+      "Monitoramento com menu lateral, abrindo numa Visão geral: servidor, reuniões de hoje, ocupação das salas, backup, alertas e atividade recente",
+      "Monitoramento abre na mesma janela, com “Voltar à agenda”; a agenda volta na mesma visão, mês, semana e dia",
+      "Atividade (antigo Logs) registra quem de fato editou ou excluiu a reunião, filtra por pessoa e ação e não pisca mais ao atualizar",
+      "Trocar o perfil de um usuário (usuário/administrador) pede confirmação",
+    ],
+  },
+  {
     version: "1.5.0",
     date: "dez/2026",
     changes: [

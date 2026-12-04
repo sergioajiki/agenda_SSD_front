@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useSessionValue } from "@/hooks/useSessionValue";
 import { MeetingResponse } from "@/models/Meetings";
 import PeriodNav from "@/components/PeriodNav";
 import ViewSettings, {
@@ -194,18 +195,30 @@ export default function WeeklyView({
    * selecionado — quem escolheu 17/12 no mensal e trocou pro semanal quer ver
    * aquela semana, não a atual.
    */
-  const [currentWeekStart, setCurrentWeekStart] =
-    useState<Date>(() => weekStartOf(selectedDate));
+  // Guardado na sessão da aba ("AAAA-MM-DD" do domingo; vazio = semana do
+  // dia selecionado), para voltar do monitoramento na mesma semana (1.6.0).
+  const [storedWeek, setStoredWeek] = useSessionValue("agenda_ssd_week", "");
+  // Chave da semana em texto ("AAAA-MM-DD" do domingo): efeitos e memos
+  // dependem dela, que só muda quando a semana muda de verdade (a Date
+  // abaixo é recriada a cada desenho).
+  const weekKey = ymd(storedWeek ? startOfWeek(parseDateString(storedWeek)) : weekStartOf(selectedDate));
+  const currentWeekStart = parseDateString(weekKey);
+  const setCurrentWeekStart = (update: Date | ((prev: Date) => Date)) => {
+    const next = typeof update === "function" ? update(parseDateString(weekKey)) : update;
+    setStoredWeek(ymd(next));
+  };
 
-  // Se o dia selecionado mudar para fora da semana exibida, a semana vai junto.
+  // Se o dia selecionado MUDAR para fora da semana exibida, a semana vai
+  // junto. Só na mudança, não ao montar: quem volta do monitoramento
+  // encontra a semana em que estava, mesmo que não seja a do dia selecionado.
   // Navegar pelas setas não mexe no dia selecionado, então não briga com isto.
+  const lastSelectedRef = useRef(selectedDate);
   useEffect(() => {
-    if (!selectedDate) return;
+    if (!selectedDate || selectedDate === lastSelectedRef.current) return;
+    lastSelectedRef.current = selectedDate;
     const target = weekStartOf(selectedDate);
-    setCurrentWeekStart((current) =>
-      ymd(current) === ymd(target) ? current : target
-    );
-  }, [selectedDate]);
+    if (ymd(target) !== storedWeek) setStoredWeek(ymd(target));
+  }, [selectedDate, storedWeek, setStoredWeek]);
 
   /** 🔹 Preferências (vêm do CenterPanel, compartilhadas com a mensal) */
   const updatePrefs = onPrefsChange;
@@ -230,11 +243,10 @@ export default function WeeklyView({
     updatePrefs({ start: value < startHour ? value : startHour, end: value });
 
   /** 🔹 Reuniões da semana exibida (base dos ajustes automáticos abaixo) */
-  const weekMeetings = useMemo(() => {
-    const first = ymd(currentWeekStart);
-    const last = ymd(addDays(currentWeekStart, 6));
-    return meetings.filter((m) => m.meetingDate >= first && m.meetingDate <= last);
-  }, [meetings, currentWeekStart]);
+  // (Sem useMemo: o filtro é barato, e o React Compiler não conseguia
+  // preservar a memoização manual com a semana vinda da sessão.)
+  const weekLast = ymd(addDays(currentWeekStart, 6));
+  const weekMeetings = meetings.filter((m) => m.meetingDate >= weekKey && m.meetingDate <= weekLast);
 
   /**
    * 🔹 Horários exibidos: o intervalo escolhido, ampliado quando alguma
@@ -302,7 +314,7 @@ export default function WeeklyView({
     if (!body || !showsToday || nowTop === null) return;
     body.scrollTop = Math.max(0, nowTop - 2 * SLOT_HEIGHT_PX);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- de propósito: só ao trocar de semana
-  }, [currentWeekStart, showsToday]);
+  }, [weekKey, showsToday]);
 
   /**
    * 🔹 Horário livre sob o mouse (pra mostrar o "+ 14:00" antes do clique).

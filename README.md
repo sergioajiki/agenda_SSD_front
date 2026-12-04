@@ -9,6 +9,8 @@ Detalhes de arquitetura, fluxos e decisões de implementação: [`docs/DOCUMENTA
 ### Agenda (`/calendar`)
 
 - **Calendário mensal e semanal**, alternados por um controle segmentado na barra superior.
+- **Barra de cima numa linha só:** Mensal/Semanal, navegação do mês ou da semana, “+ Agendar” e a conta. Logado, o nome abre um menu com Minha conta e, para ADMIN, Monitoramento; o Sair fica à vista. Sem login, o formulário fica atrás do botão Entrar.
+- **Painel do dia:** filtro por sala no topo, com quantas reuniões cada sala tem no dia, e lista compacta do dia (o que já passou fica apagado, o que está acontecendo ganha “agora”), seguida do próximo dia com reunião.
 - **Semanal em blocos:** cada reunião é um bloco do início ao fim, com selo da sala, e as que acontecem ao mesmo tempo ficam lado a lado. Tem linha da hora atual, “Seg–Sex” (o fim de semana aparece sozinho se tiver reunião) e intervalo de horas que se amplia para mostrar as reuniões fora dele. A semanal abre na semana do dia selecionado, e clicar num horário livre abre o agendamento já com a data e a hora.
 - **Três salas com cor própria** (vermelho / azul / teal) e **reunião online** (âmbar), com legenda no painel do dia, que também serve de filtro.
 - **Formulário de agendamento:** data e horário na mesma linha. As salas mostram "Livre" ou "Ocupada" no horário escolhido, e a sala ocupada não pode ser escolhida. A linha do tempo do dia fica num botão e abre sozinha quando há conflito.
@@ -16,7 +18,7 @@ Detalhes de arquitetura, fluxos e decisões de implementação: [`docs/DOCUMENTA
 - **Filtro por sala** (ou só as online) — clicar numa sala no topo do painel do dia mostra só as reuniões dela, mantendo indicadores visuais de que há reuniões em outras salas naquele dia/horário.
 - **Agendamento em modal** ("+ Agendar"), com validação de horário e bloqueio para usuários não autenticados.
 - **Edição e exclusão de reunião**, restritas ao dono da reunião ou a administradores, com confirmação antes de excluir.
-- **Densidade adaptativa nas células do mês**: com 1–2 reuniões no dia o título quebra em várias linhas; com 3 ou mais, cada uma fica numa linha só com efeito de letreiro (desliza ao passar o mouse quando o texto não cabe).
+- **Grade do mês até o fim da tela, com densidade adaptativa**: as semanas dividem a altura disponível, e quantas reuniões aparecem antes do “+N” depende da altura da célula. Com espaço sobrando, o título quebra em várias linhas; senão, cada reunião fica numa linha só com efeito de letreiro (desliza ao passar o mouse quando o texto não cabe). Com login, o “+” no canto superior direito do dia abre o agendamento com a data.
 - **Atualização automática** das reuniões a cada 30s. No canto inferior direito, uma bolinha verde mostra que a agenda está em dia (o horário aparece ao passar o mouse). Ela só mostra texto quando há algo a dizer: "1 alteração", "Sem conexão" ou "Conectado".
 - **Responsivo em três faixas de largura**: ≥1024px mantém o layout de duas colunas lado a lado (com a grade e a coluna de detalhes crescendo em telas grandes, acima de 1800px); entre 768–1024px a coluna de detalhes empilha abaixo do calendário; abaixo de 768px a grade do mês vira uma lista de agenda por dia, e a navegação do mês desce para uma segunda linha da barra.
 
@@ -37,8 +39,11 @@ Detalhes de arquitetura, fluxos e decisões de implementação: [`docs/DOCUMENTA
 
 ### Painel administrativo (`/monitoring`, só ADMIN)
 
-- **Logs** — histórico de alterações em reuniões (criação/edição/exclusão).
-- **Usuários** — cadastro, troca de perfil, desativar/reativar e reset de senha.
+Menu lateral com as seções em grupos e “← Voltar à agenda”; abre na mesma janela da agenda, e a agenda volta na mesma visão, mês, semana e dia.
+
+- **Visão geral** (abre nela) — servidor, reuniões de hoje e da semana, ocupação das salas, o que está acontecendo agora, usuários, backup, alertas e atividade recente.
+- **Atividade** — histórico de criação, edição e exclusão de reuniões, com quem fez de verdade, filtros por pessoa e por ação.
+- **Usuários** — cadastro, troca de perfil (com confirmação), desativar/reativar e reset de senha.
 - **Exibição** — configuração da tela de recepção:
   - modo e velocidade da faixa "Próximos dias";
   - **banner**: envio da imagem (PNG ou JPG, até 1 MB), prévia antes de confirmar a troca, **Pausar/Retomar exibição** (vale na hora), tamanho (**tela cheia**, **1/4**, **1/9** ou **1/16 para logo**), canto, efeito (**fade** ou **subir de baixo**), duração na tela (5–60 s) e intervalo entre exibições (1–30 min).

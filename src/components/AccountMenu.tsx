@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import LoginForm from "@/components/LoginForm";
 import AccountModal from "@/components/AccountModal";
 import { LoginResponse } from "@/models/Auth";
@@ -125,17 +126,13 @@ export default function AccountMenu({ user, login, logout, showMessage }: Accoun
           >
             Minha conta
           </button>
+          {/* Link de verdade, na mesma janela (desde 1.6.0; antes abria
+              outra aba). Quem quiser as duas lado a lado usa Ctrl+clique.
+              A agenda guarda visão, mês e dia na sessão para a volta. */}
           {user.role === "ADMIN" && (
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setOpen(false);
-                window.open("/monitoring", "_blank");
-              }}
-            >
-              Monitoramento ↗
-            </button>
+            <Link href="/monitoring" role="menuitem" onClick={() => setOpen(false)}>
+              Monitoramento
+            </Link>
           )}
         </div>
       )}

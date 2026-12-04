@@ -3,6 +3,9 @@ import { getMeetings, deleteMeeting } from "@/services/meetingService";
 import { MeetingResponse } from "@/models/Meetings";
 import { MessageType } from "@/hooks/useFloatingMessage";
 import { todayYmd } from "@/utils/dateUtils";
+import { useSessionValue } from "@/hooks/useSessionValue";
+
+const SELECTED_DATE_KEY = "agenda_ssd_selected_date";
 
 /**
  * ================================================================================
@@ -58,12 +61,13 @@ export function useMeetings(
   const [meetings, setMeetings] = useState<MeetingResponse[]>([]);
 
   /**
-   * 📌 Data atualmente selecionada no calendário
-   * - inicia com o dia atual no formato YYYY-MM-DD
+   * 📌 Data atualmente selecionada no calendário (YYYY-MM-DD)
+   * - começa no dia de hoje;
+   * - guardada na sessão da aba (useSessionValue): quem vai ao
+   *   monitoramento e volta encontra o mesmo dia selecionado (1.6.0).
    */
-  const [selectedDate, setSelectedDate] = useState<string>(
-    () => todayYmd()
-  );
+  const [storedDate, setSelectedDate] = useSessionValue(SELECTED_DATE_KEY, "");
+  const selectedDate = storedDate || todayYmd();
 
   /**
    * 📌 Lista de reuniões filtradas pela data selecionada
@@ -140,7 +144,7 @@ export function useMeetings(
         }));
       }
     },
-    []
+    [setSelectedDate]
   );
 
   /**

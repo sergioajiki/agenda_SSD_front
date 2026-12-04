@@ -131,7 +131,8 @@
   overflow-wrap: anywhere;
 }
 
-.account-menu-pop button[role="menuitem"] {
+.account-menu-pop button[role="menuitem"],
+.account-menu-pop a[role="menuitem"] {
   padding: 8px 14px;
   border: none;
   background: none;
@@ -142,7 +143,12 @@
   cursor: pointer;
 }
 
-.account-menu-pop button[role="menuitem"]:hover {
+.account-menu-pop a[role="menuitem"] {
+  text-decoration: none;
+}
+
+.account-menu-pop button[role="menuitem"]:hover,
+.account-menu-pop a[role="menuitem"]:hover {
   background: #f2f2f2;
 }
 

@@ -87,7 +87,7 @@ O hook depende só de "está logado ou não" (`signedIn`), não do token: renova
 - **Layout da página (desde a 1.5.0, opção C do estudo de layout):**
   - **Barra única** (`TopBar`): logo, Mensal/Semanal, navegação do período, “+ Agendar” e a conta. Antes eram duas barras; a segunda (`RoomLegend`, removido) tinha a legenda, a navegação e a engrenagem.
   - **Navegação do período** (`PeriodNav`): o estado continua onde estava (mês no `CenterPanel`, semana no `WeeklyView`); só o desenho vai para a barra, por `createPortal` no `div.topbar-period`. A `page.tsx` guarda esse elemento em estado (`periodSlot`, via ref de callback) e o passa ao `CenterPanel` e ao `WeeklyView`. Abaixo de 768 px, a navegação desce para uma segunda linha da barra.
-  - **Conta** (`AccountMenu`): logado, mostra as iniciais e o primeiro nome com menu (Minha conta e, para ADMIN, Monitoramento ↗) e o botão Sair à vista. Sem login, um botão **Entrar** abre o `LoginForm` num painel. O `TopBar` monta o `AccountMenu` com `key` pelo usuário, para o menu começar fechado a cada login ou saída. O `LoginForm` agora só tem o formulário.
+  - **Conta** (`AccountMenu`): logado, mostra as iniciais e o primeiro nome com menu (Minha conta e, para ADMIN, Monitoramento, um `<Link>` na mesma janela desde a 1.6.0) e o botão Sair à vista. Sem login, um botão **Entrar** abre o `LoginForm` num painel. O `TopBar` monta o `AccountMenu` com `key` pelo usuário, para o menu começar fechado a cada login ou saída. O `LoginForm` agora só tem o formulário.
   - **Painel do dia** (`RightPanel`): no topo, o **filtro por sala** (`RoomFilter`, a antiga legenda), com quantas reuniões cada sala tem no dia selecionado. Embaixo, a **lista compacta** (`MeetingRow`, no lugar do `MeetingCard`, removido): horário, faixa na cor da sala, título em até 2 linhas e “sala · quem marcou”. O que já terminou fica apagado e o que está acontecendo ganha “agora” (relógio de 1 min). Depois vem o **próximo dia com reunião**, até 7 dias depois; clicar no título dele seleciona o dia. Editar e excluir seguem as regras de antes: dono ou ADMIN, e não se edita o que já começou.
   - **Grade do mês até o fim da tela:** a `.calendar-grid` tem `height: 100%` e `grid-template-rows: auto repeat(semanas, minmax(90px, 1fr))`. Antes cada célula tinha altura fixa (`clamp(112px, 16vh, 190px)`) e sobrava faixa vazia em monitor grande. Quantas reuniões aparecem antes do “+N” sai da altura real da célula (`ResizeObserver`, `fitLines` em `MonthlyView.tsx`), e o título só quebra em linhas quando sobram duas linhas por reunião.
 - Cores e iniciais das salas centralizadas em `utils/roomStyles.ts`.
@@ -101,12 +101,13 @@ O hook depende só de "está logado ou não" (`signedIn`), não do token: renova
   - Se o mês exibido tiver reunião num sábado ou domingo, o `CenterPanel` mantém as 7 colunas, e a engrenagem ganha o ponto âmbar e uma explicação no painel.
   - A lista do celular (`MonthlyAgendaList`) não muda.
 - `MonthlyView`, **título das reuniões na célula** (desde 01/12/2026):
-  - Com 1 ou 2 reuniões, o título quebra em linhas (`.meeting-title-wrap`), limitado por `-webkit-line-clamp` a **3 linhas com uma reunião e 2 com duas** (`--title-lines`), com reticências.
+  - Quando há espaço, o título quebra em linhas (`.meeting-title-wrap`), limitado por `-webkit-line-clamp` a **3 linhas com uma reunião e 2 com mais** (`--title-lines`), com reticências. Até a 1.4.0 isso valia para 1 ou 2 reuniões; desde a 1.5.0, vale quando sobram duas linhas por reunião na altura medida da célula (contando a linha do “+N”).
   - Antes, sem limite, um título longo enchia a célula e escondia a 2ª reunião abaixo da dobra.
   - O título inteiro fica no `title` do item, que aparece ao passar o mouse, e no painel da direita.
   - Com mais reuniões, uma linha cada, com letreiro, e “+N” quando não cabem. Desde a 1.5.0, o limite e a quebra dependem da altura medida da célula (ver “Layout da página”).
 - `MonthlyView`, **"+" no dia** (desde 30/11/2026): é um atalho que abre o agendamento com a data. O botão "Agendar" da barra continua, porque o celular não tem célula e serve para quem ainda não sabe o dia.
   - Só aparece de hoje em diante e só com usuário logado. A `page.tsx` passa `onAddMeeting` apenas quando há `user`.
+  - Fica no **canto superior direito** da célula, depois das bolinhas das salas (`.calendar-day-end`; até 03/12/2026 ficava colado ao número do dia, à esquerda). O espaço dele é reservado mesmo invisível, para as bolinhas não pularem quando ele aparece.
   - Aparece ao passar o mouse. No dia de hoje fica meio visível, e em tela de toque (`hover: none`) fica sempre visível.
   - O clique para a propagação, para não disparar também o clique da célula, e chama `handleAddOnDay`: seleciona o dia e abre o modal, que pega a data do `selectedDate`.
 - **Só tema claro (desde 01/12/2026):** o `globals.css` não reage mais ao modo escuro do sistema. Fica fixo `color-scheme: light`, e o texto padrão é `#171717`. Antes, com o Windows em modo escuro, o texto sem cor própria virava `#ededed` sobre fundo claro (por exemplo, o título do painel "Reuniões de dd/mm"), e os campos de formulário ficavam escuros. Não use `prefers-color-scheme` sem desenhar um tema escuro de verdade.
@@ -132,7 +133,7 @@ O hook depende só de "está logado ou não" (`signedIn`), não do token: renova
     - A palavra só é partida quando não cabe sozinha, com hífen do português (`hyphens: auto` e `lang="pt-BR"`).
     - O horário aparece quando sobra pelo menos uma linha de título. Na prática: 30 min mostra 1 linha sem horário, 1 h mostra 3 linhas com horário e 1h30 mostra 5 linhas com horário.
     - Ao passar o mouse, o bloco se abre por cima da grade com o título inteiro e o horário, com pelo menos 220 px de largura e nítido mesmo se já passou ou está filtrado. Na última coluna, ele abre para a esquerda (`.opens-left`). Por isso a posição e o tamanho do bloco vêm em variáveis CSS (`--block-h`, `--block-left`, `--block-w`).
-  - Com o filtro da legenda, os blocos de outras salas ficam a 20%, sem sumir.
+  - Com o filtro por sala (`RoomFilter`), os blocos de outras salas ficam a 20%, sem sumir.
   - Linha vermelha na hora atual (`.week-now-line`) e sombreado cinza no que já passou de hoje (`.week-past-shade`). Os dias anteriores ficam com fundo cinza.
   - Ao abrir a semana atual, a grade rola até 1 h antes da hora atual. Isso acontece só na troca de semana, não a cada minuto.
   - O cabeçalho usa `scrollbar-gutter: stable`, para alinhar as colunas com o corpo, que tem barra de rolagem.
@@ -153,7 +154,7 @@ O hook depende só de "está logado ou não" (`signedIn`), não do token: renova
 
 - O local vai no mesmo campo `meetingRoom`, com o valor `"ONLINE"` (`ONLINE_ROOM`). Ela não ocupa sala, e o backend não checa conflito de horário para ela.
 - **`SALA WEB` é uma sala física** e continua bloqueando horário.
-- `roomStyles.ts` exporta `ONLINE_ROOM`, `PHYSICAL_ROOMS` (ordem do formulário e da legenda) e `isOnlineMeeting()`.
+- `roomStyles.ts` exporta `ONLINE_ROOM`, `PHYSICAL_ROOMS` (ordem do formulário e do filtro por sala) e `isOnlineMeeting()`.
 - Online tem cor âmbar `#d97706` e inicial "@" (desde 30/11/2026; antes "O", que de longe se confundia com zero). Na semanal, o bloco online tem contorno tracejado (`.week-block.online`).
 - `MeetingForm` tem o seletor **Presencial | Online** (`.location-toggle`, botões com `aria-pressed`).
   - Em Online, os cartões das salas somem e aparece o aviso `.location-hint`.
@@ -262,7 +263,33 @@ Com `prefers-reduced-motion`, as trocas são instantâneas.
 
 ## 5. Painel administrativo (`/monitoring`)
 
-Só ADMIN (checado ao montar; sem sessão ou sem role, volta para `/calendar`). Abas: Logs, Usuários (`UserManagement`), Exibição (`DisplaySettingsPanel`), Backup (`BackupPanel`), Relatórios (`ReportPanel`) e Sobre (`AboutPanel`). Usa o mesmo `useSessionActivity` da agenda.
+Só ADMIN (checado ao montar; sem sessão ou sem role, volta para `/calendar`). Usa o mesmo `useSessionActivity` da agenda.
+
+**Layout (desde a 1.6.0, opção A do runbook “Monitoramento: Novo Layout”):**
+- **Menu lateral** com as seções em grupos (`app/monitoring/sections.ts`): Operação (Visão geral, Atividade), Cadastros (Usuários), Recepção (Exibição da TV), Dados (Backup, Relatórios) e Sistema (Sobre). No rodapé, “← Voltar à agenda” (`<Link href="/calendar">`) e o administrador logado. Abaixo de 900 px o menu vira uma faixa no topo, com as seções numa linha que rola para o lado.
+- **Seção pelo endereço:** cada seção tem um hash (`/monitoring#usuarios`, `#atividade`…), lido com `useSyncExternalStore` no evento `hashchange`. O Voltar do navegador passa entre seções e o F5 mantém a seção. Sem hash, abre na **Visão geral**.
+- **Mesma janela:** o menu da agenda abre o monitoramento na mesma aba (antes, `window.open` em aba nova). Ctrl+clique continua abrindo em outra aba. Para a volta, a agenda guarda na sessão da aba (`hooks/useSessionValue.ts`, `sessionStorage` via `useSyncExternalStore`) a visão (`agenda_ssd_view`), o mês (`agenda_ssd_month`), a semana (`agenda_ssd_week`) e o dia selecionado (`agenda_ssd_selected_date`). Fechar a aba esquece tudo.
+- A página busca `/api/admin/about` a cada minuto: alimenta a Visão geral e o “!” vermelho no item Backup do menu quando o último backup passou de 7 dias.
+- Os painéis que se centralizavam (`margin: 0 auto`) ficam alinhados à esquerda dentro do conteúdo.
+
+### Visão geral (`components/admin/AdminOverview.tsx`, desde a 1.6.0)
+
+- Números: servidor (no ar, versão, tempo no ar), reuniões hoje e quantas acontecem agora, reuniões da semana e as marcadas daqui pra frente, usuários ativos, último backup.
+- Ocupação de cada sala física hoje, dentro do expediente 07:00–18:00 (mesma regra do relatório em Excel); as online são contadas à parte.
+- “Agora”: as reuniões em andamento. “Atividade recente”: os 5 últimos registros, com link para a Atividade.
+- Alertas: servidor sem resposta, banco fora, backup com mais de 7 dias (ou nenhum) e versões diferentes entre tela e servidor, cada um com atalho para a seção que resolve.
+- Tela da recepção: modo da faixa e se o banner está exibindo ou pausado.
+- Dados de `/api/meeting`, `/api/logs` e `/api/display-settings` (`Promise.allSettled`: o que falhar mostra “—” sem derrubar o resto), a cada minuto.
+
+### Atividade (`components/admin/ActivityLog.tsx`, antigo Logs)
+
+- Desde a 1.6.0, a atualização automática (30 s) **não troca mais a tabela por “Carregando…”**; só a primeira carga mostra isso. Se uma atualização falha, a lista anterior fica com o aviso “Sem resposta do servidor · mostrando os dados de HH:mm”.
+- Filtros por **pessoa** (pelo nome, a partir dos próprios registros; antes era o ID numérico do usuário) e por **ação** (Criou, Editou, Excluiu), aplicados no navegador sobre `GET /api/logs` (`services/logService.ts`).
+- **Quem** é quem fez a ação: desde a 1.6.0 o back grava quem editou ou excluiu, não mais o dono da reunião. Registros anteriores continuam com o dono.
+
+### Usuários
+
+- Desde a 1.6.0, trocar o perfil no select (USER/ADMIN) **pede confirmação**. Cancelando, o select volta sozinho ao perfil atual.
 
 ### Aba Relatórios (`components/ReportPanel.tsx`, desde a 1.4.0)
 
@@ -336,7 +363,7 @@ A prévia usa o mesmo fundo claro da tela de recepção, para um logo transparen
 - **Versão (desde 1.3.0, 01/12/2026):** MAIOR.MENOR.CORREÇÃO, com o **mesmo número** no `package.json` do front e no `pom.xml` do back.
   - Deploy com novidades sobe o número do meio; deploy só de correções sobe o último.
   - A cada deploy, acrescente a versão no topo de `src/data/changelog.ts`.
-  - Histórico: 1.0.0 (jul/2026), 1.1.0 (ago/2026), 1.2.0 (out/2026), 1.3.0 (dez/2026), 1.3.1 (dez/2026, Next 16 e ajustes de deploy), 1.4.0 (dez/2026, relatório em Excel) e 1.5.0 (dez/2026, layout com barra única e painel do dia).
+  - Histórico: 1.0.0 (jul/2026), 1.1.0 (ago/2026), 1.2.0 (out/2026), 1.3.0 (dez/2026), 1.3.1 (dez/2026, Next 16 e ajustes de deploy), 1.4.0 (dez/2026, relatório em Excel), 1.5.0 (dez/2026, layout com barra única e painel do dia) e 1.6.0 (dez/2026, novo monitoramento e correções de log e de perfil).
 - `npm run build` + `npm run start` na máquina de hospedagem (ver o runbook de hospedagem).
 - Antes do build, conferir os quatro `.env*` por uma `NEXT_PUBLIC_API_URL` esquecida.
 - Subir o **backend primeiro** quando a versão nova do front depende de rotas ou valores novos (ex.: banner, renovação de token, local `ONLINE`). Com o backend antigo, o local `ONLINE` dá "Sala inválida: ONLINE".

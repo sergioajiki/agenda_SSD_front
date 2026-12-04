@@ -16,6 +16,7 @@ import { useFloatingMessage } from "@/hooks/useFloatingMessage";
 import { useAuth } from "@/hooks/useAuth";
 import { useMeetings } from "@/hooks/useMeetings";
 import { useEffect, useState } from "react";
+import { useSessionValue } from "@/hooks/useSessionValue";
 
 export default function CalendarPage() {
   /* 🔹 Hook de mensagens flutuantes (global) */
@@ -37,8 +38,11 @@ export default function CalendarPage() {
     fetchMeetings,
   } = useMeetings(user?.id, showMessage);
 
-  /* 🔹 Alternância entre mensal/semanal */
-  const [view, setView] = useState<"monthly" | "weekly">("monthly");
+  /* 🔹 Alternância entre mensal/semanal — guardada na sessão da aba, para
+   * voltar do monitoramento na mesma visão (1.6.0) */
+  const [storedView, setStoredView] = useSessionValue("agenda_ssd_view", "monthly");
+  const view: "monthly" | "weekly" = storedView === "weekly" ? "weekly" : "monthly";
+  const setView = setStoredView as (v: "monthly" | "weekly") => void;
 
   /* 🔹 Abaixo de 768px o alternador some da barra (ver TopBar) — "Semana"
    * não tem tratamento próprio nessa largura ainda. Sem isto, alguém que
@@ -47,12 +51,12 @@ export default function CalendarPage() {
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 768px)");
     const syncViewToWidth = () => {
-      if (mq.matches) setView((v) => (v === "weekly" ? "monthly" : v));
+      if (mq.matches) setView("monthly");
     };
     syncViewToWidth();
     mq.addEventListener("change", syncViewToWidth);
     return () => mq.removeEventListener("change", syncViewToWidth);
-  }, []);
+  }, [setView]);
 
   /* 🔹 Filtro por sala — ativado no painel do dia (RoomFilter) */
   const [selectedRoom, setSelectedRoom] = useState<string | null>(null);

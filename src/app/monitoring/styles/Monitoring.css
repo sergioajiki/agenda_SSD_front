@@ -1,163 +1,604 @@
 /* =======================================================
-   🔹 Estrutura geral da página de monitoramento
+   🔹 Painel administrativo (/monitoring) — desde 1.6.0: menu lateral com
+   as seções em grupos + área de conteúdo com título e subtítulo
    ======================================================= */
-.monitoring-page {
-  background: #f8f9fa;
-  min-height: 100vh;
-  padding: 20px 40px;
+.admin-shell {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  min-height: 100dvh;
+  background: #f4f6f8;
   font-family: "Segoe UI", Arial, sans-serif;
-  color: #222;
+  color: #1f2933;
+  color-scheme: light;
 }
 
-/* =======================================================
-   🔹 Cabeçalho principal
-   ======================================================= */
-.monitoring-page h1 {
-  text-align: center;
-  color: #003366;
-  margin-bottom: 20px;
-}
-
-/* =======================================================
-   🔹 Abas (Logs / Usuários)
-   ======================================================= */
-.monitoring-tabs {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  margin-bottom: 20px;
-}
-
-.monitoring-tabs button {
-  background: #ffffff;
-  color: #003366;
-  border: 1px solid #003366;
-  border-radius: 6px;
-  padding: 8px 20px;
-  font-size: 14px;
-  font-weight: bold;
-  cursor: pointer;
-  transition: background 0.2s, color 0.2s;
-}
-
-.monitoring-tabs button:hover {
-  background: #eef3fa;
-}
-
-.monitoring-tabs button.active {
-  background: #003366;
-  color: #ffffff;
-}
-
-/* =======================================================
-   🔹 Barra de filtros (usuário, botão)
-   ======================================================= */
-.monitoring-filters {
-  display: flex;
-  justify-content: center;
-  gap: 10px;
-  margin-bottom: 15px;
-}
-
-.monitoring-filters input {
-  padding: 8px 10px;
-  border: 1px solid #ccc;
-  border-radius: 6px;
-  font-size: 14px;
-  width: 220px;
-}
-
-.monitoring-filters button {
-  background: #007bff;
-  color: white;
-  border: none;
-  border-radius: 6px;
-  padding: 8px 16px;
-  font-size: 14px;
-  cursor: pointer;
-  transition: background 0.3s;
-}
-
-.monitoring-filters button:hover {
-  background: #0056b3;
-}
-
-/* =======================================================
-   🔹 Informações de atualização e erros
-   ======================================================= */
-.monitoring-last-update {
-  text-align: right;
-  font-size: 12px;
+.admin-loading {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
   color: #555;
-  margin-bottom: 10px;
+  font-family: "Segoe UI", Arial, sans-serif;
 }
 
-.monitoring-error {
-  color: #c00;
-  font-weight: bold;
+/* ---------- Menu lateral ---------- */
+.admin-side {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 16px 12px;
+  background: #0f2a47;
+  color: #c9d6e6;
+  overflow-y: auto;
+}
+
+.admin-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px 14px;
+  color: #fff;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.admin-brand small {
+  display: block;
+  color: #8fa6c1;
+  font-weight: 400;
+  font-size: 12px;
+}
+
+.admin-brand-mark {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: #fff;
+  color: #0f2a47;
+  font-size: 12px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.admin-nav {
+  display: flex;
+  flex-direction: column;
+}
+
+.admin-nav-group {
+  padding: 12px 10px 4px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #7d93ad;
+}
+
+.admin-nav a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  color: inherit;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.admin-nav a i {
+  width: 18px;
   text-align: center;
+  font-style: normal;
 }
 
-/* =======================================================
-   🔹 Tabela principal de logs
-   ======================================================= */
+.admin-nav a:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: #fff;
+}
+
+.admin-nav a.active {
+  background: #1e4b7a;
+  color: #fff;
+  font-weight: 600;
+}
+
+.admin-nav a em {
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #fff;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.admin-side-foot {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.admin-back {
+  padding: 7px 10px;
+  border-radius: 6px;
+  color: #c9d6e6;
+  text-decoration: none;
+  font-size: 14px;
+}
+
+.admin-back:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: #fff;
+}
+
+.admin-me {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 10px;
+  color: #fff;
+  font-size: 13px;
+}
+
+.admin-me small {
+  display: block;
+  color: #8fa6c1;
+  font-size: 12px;
+}
+
+.admin-avatar {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #e0e7ef;
+  color: #0f2a47;
+  font-size: 11.5px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.admin-me .admin-avatar {
+  background: #1e4b7a;
+  color: #fff;
+}
+
+/* ---------- Conteúdo ---------- */
+.admin-main {
+  min-width: 0;
+  padding: 22px 28px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.admin-head h1 {
+  margin: 0;
+  font-size: 24px;
+  color: #0f2a47;
+}
+
+.admin-head p {
+  margin: 2px 0 0;
+  color: #6b7280;
+  font-size: 13.5px;
+}
+
+.admin-content {
+  min-width: 0;
+}
+
+/* Os painéis antigos centralizavam a si mesmos (margin: 0 auto); no layout
+   novo todas as seções começam alinhadas à esquerda, junto do título */
+.admin-content > .display-settings-panel,
+.admin-content > .backup-panel,
+.admin-content > .report-panel,
+.admin-content > .about-panel {
+  margin-left: 0;
+  margin-right: 0;
+}
+
+.admin-content .user-management-toolbar {
+  justify-content: flex-start;
+}
+
+.admin-card {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 16px;
+  min-width: 0;
+}
+
+.admin-card h3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0 0 10px;
+  font-size: 14.5px;
+  color: #0f2a47;
+}
+
+.admin-card h3 small {
+  color: #6b7280;
+  font-weight: 400;
+  font-size: 12px;
+}
+
+.admin-subhead {
+  margin-top: 18px !important;
+}
+
+.admin-muted {
+  margin: 0;
+  color: #6b7280;
+}
+
+.small {
+  font-size: 13px;
+}
+
+.admin-link {
+  border: none;
+  background: none;
+  padding: 0;
+  color: #007bff;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.admin-link:hover {
+  text-decoration: underline;
+}
+
+.admin-btn {
+  border: 1px solid #d1d5db;
+  background: #fff;
+  color: #374151;
+  border-radius: 7px;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.admin-btn:hover {
+  background: #f3f4f6;
+}
+
+.admin-pill {
+  display: inline-block;
+  padding: 1px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.admin-pill.ok {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.admin-pill.off {
+  background: #f1f1f1;
+  color: #666;
+}
+
+/* ---------- Visão geral ---------- */
+.admin-overview {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.admin-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+}
+
+.admin-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 16px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+}
+
+.admin-kpi span {
+  color: #6b7280;
+  font-size: 12.5px;
+}
+
+.admin-kpi b {
+  font-size: 24px;
+  color: #0f2a47;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-kpi small {
+  color: #6b7280;
+  font-size: 12px;
+  min-height: 1.2em;
+}
+
+.admin-kpi.ok b {
+  color: #15803d;
+}
+
+.admin-kpi.bad {
+  border-color: #fca5a5;
+  background: #fef2f2;
+}
+
+.admin-kpi.bad b {
+  color: #b91c1c;
+}
+
+.admin-grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.admin-bar {
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  margin: 8px 0;
+  font-size: 13px;
+}
+
+.admin-bar div {
+  height: 12px;
+  background: #eef1f4;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.admin-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+}
+
+.admin-bar span:last-child {
+  color: #6b7280;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-feed {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.admin-feed li {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+  padding: 8px 0;
+  border-bottom: 1px solid #f0f2f4;
+}
+
+.admin-feed li:last-child {
+  border-bottom: none;
+}
+
+.admin-feed p {
+  margin: 0;
+  font-size: 13.5px;
+}
+
+.admin-feed time {
+  color: #9ca3af;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.admin-alert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+  padding: 10px 12px;
+  border: 1px solid #fca5a5;
+  border-radius: 8px;
+  background: #fef2f2;
+  color: #991b1b;
+  font-size: 13.5px;
+}
+
+.admin-ok {
+  margin: 0;
+  color: #15803d;
+  font-size: 13.5px;
+}
+
+/* ---------- Atividade ---------- */
+.admin-activity {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.admin-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.admin-toolbar select {
+  padding: 6px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 7px;
+  background: #fff;
+  color: #1f2933;
+  font: inherit;
+  font-size: 13px;
+}
+
+.admin-chips {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 8px;
+  background: #e9edf1;
+}
+
+.admin-chips button {
+  border: none;
+  background: none;
+  padding: 4px 11px;
+  border-radius: 6px;
+  color: #4b5563;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-chips button.on {
+  background: #fff;
+  color: #0f2a47;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+.admin-count {
+  color: #6b7280;
+  font-size: 12.5px;
+}
+
+.admin-spacer {
+  flex: 1;
+}
+
+.admin-warn {
+  color: #b45309;
+  font-size: 12.5px;
+}
+
+.admin-table-wrap {
+  padding: 0;
+  overflow-x: auto;
+}
+
 .monitoring-table {
   width: 100%;
   border-collapse: collapse;
-  background: #ffffff;
-  border-radius: 8px;
-  overflow: hidden;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.15);
+  background: #fff;
 }
 
 .monitoring-table th {
-  background: #003366;
-  color: white;
-  padding: 10px;
+  background: #0f2a47;
+  color: #fff;
+  padding: 9px 10px;
   text-align: left;
   font-size: 13px;
 }
 
 .monitoring-table td {
-  padding: 10px;
-  border-bottom: 1px solid #ddd;
+  padding: 9px 10px;
+  border-bottom: 1px solid #e5e7eb;
   font-size: 13px;
+  vertical-align: top;
 }
 
-/* =======================================================
-   🔹 Cores de destaque conforme tipo de ação
-   ======================================================= */
+.monitoring-table td.nowrap {
+  white-space: nowrap;
+}
+
+.admin-changes {
+  overflow-wrap: anywhere;
+}
+
+/* Cores conforme o tipo de ação */
 .action-create td {
-  background: #e7fbe7;
-  color: #155724;
+  background: #f0fbf1;
 }
 
 .action-update td {
-  background: #fff8e5;
-  color: #856404;
+  background: #fffbeb;
 }
 
 .action-delete td {
-  background: #fdecea;
-  color: #721c24;
+  background: #fef2f2;
 }
 
 /* =======================================================
-   🔹 Responsividade básica
+   🔹 Telas estreitas: o menu vira uma faixa no topo, com as seções numa
+   linha que rola para o lado
    ======================================================= */
-@media (max-width: 768px) {
-  .monitoring-table th,
-  .monitoring-table td {
-    font-size: 12px;
-    padding: 6px;
+@media (max-width: 1100px) {
+  .admin-grid2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 900px) {
+  .admin-shell {
+    grid-template-columns: 1fr;
   }
 
-  .monitoring-filters {
-    flex-direction: column;
+  .admin-side {
+    position: static;
+    height: auto;
+    flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
+    gap: 6px 10px;
+    padding: 10px 12px;
   }
 
-  .monitoring-filters input {
+  .admin-brand {
+    padding: 0;
+  }
+
+  .admin-nav {
+    order: 3;
     width: 100%;
+    flex-direction: row;
+    overflow-x: auto;
+    gap: 2px;
+  }
+
+  .admin-nav-item {
+    flex-shrink: 0;
+  }
+
+  .admin-nav-group,
+  .admin-me {
+    display: none;
+  }
+
+  .admin-side-foot {
+    margin: 0 0 0 auto;
+    padding: 0;
+    border: none;
+  }
+
+  .admin-main {
+    padding: 16px 14px 32px;
   }
 }

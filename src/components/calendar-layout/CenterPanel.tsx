@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import MonthlyCalendar from "@/components/MonthlyView";
 import MonthlyAgendaList from "@/components/MonthlyAgendaList";
 import WeeklyView from "@/components/WeeklyView";
@@ -11,10 +10,21 @@ import ViewSettings, {
   WeekdaysToggle,
 } from "@/components/ViewSettings";
 import { useCalendarPrefs } from "@/hooks/useCalendarPrefs";
+import { useSessionValue } from "@/hooks/useSessionValue";
 import { parseDateString } from "@/utils/dateUtils";
 import { MeetingResponse } from "@/models/Meetings";
 
 import "./CenterPanel.css";
+
+/** "2026-12" → 1º de dezembro de 2026; vazio ou inválido → mês atual. */
+function monthFromKey(key: string): Date {
+  const match = /^(d{4})-(d{2})$/.exec(key);
+  if (!match) {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  }
+  return new Date(Number(match[1]), Number(match[2]) - 1, 1);
+}
 
 /**
  * Tipagem das props recebidas pelo CenterPanel.
@@ -60,7 +70,14 @@ export default function CenterPanel({
 }: Props) {
   // 🔹 Mês exibido no calendário mensal — mora aqui; a navegação é desenhada
   // na barra de cima (PeriodNav, por portal).
-  const [currentDate, setCurrentDate] = useState(new Date());
+  // Guardado na sessão da aba como "AAAA-MM" (vazio = mês atual), para
+  // voltar do monitoramento no mesmo mês (1.6.0).
+  const [storedMonth, setStoredMonth] = useSessionValue("agenda_ssd_month", "");
+  const currentDate = monthFromKey(storedMonth);
+  const setCurrentDate = (update: (prev: Date) => Date) => {
+    const next = update(currentDate);
+    setStoredMonth(`${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}`);
+  };
 
   const handlePrevMonth = () => {
     setCurrentDate((prev) => new Date(prev.getFullYear(), prev.getMonth() - 1, 1));
@@ -71,7 +88,7 @@ export default function CenterPanel({
   };
 
   const handleGoToToday = () => {
-    setCurrentDate(new Date());
+    setCurrentDate(() => new Date());
   };
 
   const monthCapitalized =

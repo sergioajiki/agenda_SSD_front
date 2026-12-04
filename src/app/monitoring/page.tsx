@@ -1,14 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import api from "@/services/api"; // ⬅️ Usa a API configurada no axios
 import UserManagement from "@/components/UserManagement";
 import DisplaySettingsPanel from "@/components/DisplaySettingsPanel";
 import BackupPanel from "@/components/BackupPanel";
 import ReportPanel from "@/components/ReportPanel";
 import AboutPanel from "@/components/AboutPanel";
+import ActivityLog from "@/components/admin/ActivityLog";
+import AdminOverview from "@/components/admin/AdminOverview";
 import FloatingMessage from "@/components/FloatingMessage";
+import { getAbout } from "@/services/aboutService";
+import { AboutData } from "@/models/About";
 import { getStoredAuth } from "@/utils/authStorage";
 import { useFloatingMessage } from "@/hooks/useFloatingMessage";
 import {
@@ -18,38 +22,38 @@ import {
   sessionEndMessage,
   useSessionActivity,
 } from "@/hooks/useSessionActivity";
+import { ADMIN_SECTIONS, AdminSection, sectionFromHash } from "./sections";
 import "./styles/Monitoring.css";
 
 // Tempo pra ler o aviso de sessão expirada antes de voltar pra agenda.
 const SESSION_REDIRECT_DELAY_MS = 4000;
+// Situação do servidor e do backup (menu e Visão geral): a cada minuto
+const ABOUT_REFRESH_MS = 60000;
+// A rotina combinada é um backup por semana; passou disso, alerta
+const BACKUP_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
-/**
- * 🔹 Estrutura dos dados retornados pelo backend (LogUpdateDto)
- */
-type LogUpdateDto = {
-  id: number;
-  meetingId: number | null;
-  action: string;
-  changedFields: string;
-  logDateTime: string;
-  updatedBy: {
-    id: number;
-    name: string;
-  };
+// Seção atual = hash do endereço (ver sections.ts). useSyncExternalStore: no
+// primeiro desenho (o HTML do build) vale a Visão geral; depois, o hash.
+const subscribeHash = (onChange: () => void) => {
+  window.addEventListener("hashchange", onChange);
+  return () => window.removeEventListener("hashchange", onChange);
 };
 
 /**
- * 🔹 Página de Monitoramento de Logs (Monitoring)
- * Exibe todos os logs de alterações (criação, edição, exclusão)
- * com atualização automática a cada 30 segundos.
+ * 🔹 Painel administrativo (/monitoring), só ADMIN.
+ *
+ * Desde a 1.6.0 (opção A do runbook "Monitoramento: Novo Layout"): menu
+ * lateral com as seções em grupos, abrindo na Visão geral, e "← Voltar à
+ * agenda" no rodapé do menu — a página agora abre na mesma janela da agenda.
+ * Antes eram abas centralizadas sob um título, abrindo nos logs.
  */
 export default function Monitoring() {
   const router = useRouter();
 
-  // 🔹 Rota antes era 100% pública por URL — agora só ADMIN logado entra.
-  // "null" = ainda checando, "true"/"false" = resultado da checagem.
+  // 🔹 Só ADMIN logado entra. "null" = ainda checando.
   const [isAuthorized, setIsAuthorized] = useState<boolean | null>(null);
   const [token, setToken] = useState<string | null>(null);
+  const [adminName, setAdminName] = useState("");
 
   const { floatingMessage, showMessage } = useFloatingMessage();
 
@@ -61,6 +65,7 @@ export default function Monitoring() {
       return;
     }
     setToken(auth.token);
+    setAdminName(auth.name);
     setIsAuthorized(true);
   }, [router]);
 
@@ -89,87 +94,54 @@ export default function Monitoring() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router]);
 
-  // 🔹 Aba ativa: logs de auditoria, gestão de acessos, config. da tela de
-  // recepção, ou backup avulso do banco
-  const [activeTab, setActiveTab] = useState<"logs" | "users" | "display" | "backup" | "reports" | "about">("logs");
+  // 🔹 Seção atual (pelo hash do endereço)
+  const hash = useSyncExternalStore(subscribeHash, () => window.location.hash, () => "");
+  const section = sectionFromHash(hash);
+  const goTo = useCallback((key: AdminSection) => {
+    const target = ADMIN_SECTIONS.find((s) => s.key === key);
+    if (target) window.location.hash = target.hash;
+  }, []);
 
-  // Lista de logs retornada pela API
-  const [logs, setLogs] = useState<LogUpdateDto[]>([]);
-
-  // Estados de controle da interface
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
-  const [filterUser, setFilterUser] = useState<number | "">("");
-  const [refreshInterval] = useState<number>(30000); // intervalo de atualização (30s)
-  const [lastUpdate, setLastUpdate] = useState<Date | null>(null);
-
-  /** =======================================================
-   * 🔹 Função principal: busca logs do backend
-   * ======================================================= */
-  const fetchLogs = async () => {
+  // 🔹 Situação do servidor: alimenta a Visão geral e o "!" do Backup no menu
+  const [about, setAbout] = useState<AboutData | null>(null);
+  const [aboutFailed, setAboutFailed] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+  const loadAbout = useCallback(async () => {
     try {
-      setLoading(true);
-
-      /**
-       * 📌 Monta a URL conforme o filtro:
-       * - Se houver ID de usuário, filtra por ele
-       * - Caso contrário, busca todos os logs
-       * 
-       * ✔ Agora usando rotas relativas
-       * ✔ Sem localhost
-       * ✔ Compatível com o baseURL do api.ts
-       */
-      const url =
-        filterUser !== ""
-          ? `/api/logs/user/${filterUser}`
-          : `/api/logs`;
-
-      // Faz a requisição usando a instância api configurada
-      const response = await api.get<LogUpdateDto[]>(url);
-
-      // 🔹 Ordena pela data/hora da atualização, mais recente primeiro
-      const sortedLogs = [...response.data].sort(
-        (a, b) => new Date(b.logDateTime).getTime() - new Date(a.logDateTime).getTime()
-      );
-
-      setLogs(sortedLogs);
-      setLastUpdate(new Date());
-      setError(null);
+      setAbout(await getAbout());
+      setAboutFailed(false);
     } catch {
-      setError("❌ Falha ao carregar logs do servidor.");
-    } finally {
-      setLoading(false);
+      setAboutFailed(true);
     }
-  };
-
-  /** =======================================================
-   * 🔹 Primeira requisição e configuração do refresh automático
-   * ======================================================= */
+    setNow(Date.now());
+  }, []);
   useEffect(() => {
-    if (!isAuthorized) return; // não busca nada antes de confirmar que é ADMIN
-
-    fetchLogs(); // Carregamento inicial
-
-    // Atualiza os logs automaticamente a cada 30s
-    const interval = setInterval(fetchLogs, refreshInterval);
-
-    // Limpeza do intervalo ao desmontar
+    if (!isAuthorized) return; // nada antes de confirmar que é ADMIN
+    loadAbout();
+    const interval = setInterval(loadAbout, ABOUT_REFRESH_MS);
     return () => clearInterval(interval);
-  }, [filterUser, isAuthorized]);
+  }, [isAuthorized, loadAbout]);
+  const backupLate =
+    !!about && (!about.lastBackupAt || now - new Date(about.lastBackupAt).getTime() > BACKUP_MAX_AGE_MS);
 
-  /** =======================================================
-   * 🔹 Interface principal
-   * ======================================================= */
   if (!isAuthorized) {
     return (
-      <div className="monitoring-page">
+      <div className="admin-loading">
         <p>Verificando acesso...</p>
       </div>
     );
   }
 
+  const initials = adminName
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((part, i, all) => (i === 0 || i === all.length - 1 ? part[0] : ""))
+    .join("")
+    .toUpperCase();
+
   return (
-    <div className="monitoring-page">
+    <div className="admin-shell">
       {floatingMessage && (
         <FloatingMessage
           key={floatingMessage.text}
@@ -179,120 +151,75 @@ export default function Monitoring() {
         />
       )}
 
-      <h1>📋 Monitoramento de Atualizações</h1>
+      <aside className="admin-side">
+        <div className="admin-brand">
+          <span className="admin-brand-mark">SSD</span>
+          <span>
+            Agenda SSD
+            <small>Administração</small>
+          </span>
+        </div>
 
-      {/* 🔹 Abas: logs de auditoria, gestão de acessos ou config. da tela de recepção */}
-      <div className="monitoring-tabs">
-        <button
-          className={activeTab === "logs" ? "active" : ""}
-          onClick={() => setActiveTab("logs")}
-        >
-          Logs
-        </button>
-        <button
-          className={activeTab === "users" ? "active" : ""}
-          onClick={() => setActiveTab("users")}
-        >
-          Usuários
-        </button>
-        <button
-          className={activeTab === "display" ? "active" : ""}
-          onClick={() => setActiveTab("display")}
-        >
-          Exibição
-        </button>
-        <button
-          className={activeTab === "backup" ? "active" : ""}
-          onClick={() => setActiveTab("backup")}
-        >
-          Backup
-        </button>
-        <button
-          className={activeTab === "reports" ? "active" : ""}
-          onClick={() => setActiveTab("reports")}
-        >
-          Relatórios
-        </button>
-        <button
-          className={activeTab === "about" ? "active" : ""}
-          onClick={() => setActiveTab("about")}
-        >
-          Sobre
-        </button>
-      </div>
+        <nav className="admin-nav" aria-label="Seções do monitoramento">
+          {ADMIN_SECTIONS.map((s, i) => {
+            const showGroup = i === 0 || ADMIN_SECTIONS[i - 1].group !== s.group;
+            return (
+              <div key={s.key} className="admin-nav-item">
+                {showGroup && <div className="admin-nav-group">{s.group}</div>}
+                <a
+                  href={`#${s.hash}`}
+                  className={s.key === section.key ? "active" : ""}
+                  aria-current={s.key === section.key ? "page" : undefined}
+                >
+                  <i aria-hidden="true">{s.icon}</i>
+                  {s.label}
+                  {s.key === "backup" && backupLate && (
+                    <em title="Último backup passou de 7 dias">!</em>
+                  )}
+                </a>
+              </div>
+            );
+          })}
+        </nav>
 
-      {activeTab === "users" ? (
-        <UserManagement />
-      ) : activeTab === "display" ? (
-        <DisplaySettingsPanel />
-      ) : activeTab === "backup" ? (
-        <BackupPanel />
-      ) : activeTab === "reports" ? (
-        <ReportPanel />
-      ) : activeTab === "about" ? (
-        <AboutPanel />
-      ) : (
-        <>
-          {/* 🔹 Filtros de busca */}
-          <div className="monitoring-filters">
-            <input
-              type="number"
-              placeholder="Filtrar por ID de usuário"
-              value={filterUser}
-              onChange={(e) =>
-                setFilterUser(e.target.value ? Number(e.target.value) : "")
-              }
-            />
-            <button onClick={fetchLogs}>🔄 Atualizar</button>
+        <div className="admin-side-foot">
+          <Link href="/calendar" className="admin-back">
+            ← Voltar à agenda
+          </Link>
+          <div className="admin-me">
+            <span className="admin-avatar">{initials || "?"}</span>
+            <span>
+              {adminName}
+              <small>Administrador</small>
+            </span>
           </div>
+        </div>
+      </aside>
 
-          {/* 🔹 Última atualização */}
-          {lastUpdate && (
-            <p className="monitoring-last-update">
-              Última atualização: {lastUpdate.toLocaleTimeString("pt-BR")}
-            </p>
-          )}
+      <main className="admin-main">
+        <header className="admin-head">
+          <h1>{section.title}</h1>
+          <p>{section.subtitle}</p>
+        </header>
 
-          {/* 🔹 Conteúdo principal */}
-          {loading ? (
-            <p>Carregando logs...</p>
-          ) : error ? (
-            <p className="monitoring-error">{error}</p>
-          ) : logs.length === 0 ? (
-            <p>Sem registros encontrados.</p>
+        <div className="admin-content">
+          {section.key === "overview" ? (
+            <AdminOverview about={about} aboutFailed={aboutFailed} backupLate={backupLate} onNavigate={goTo} />
+          ) : section.key === "logs" ? (
+            <ActivityLog />
+          ) : section.key === "users" ? (
+            <UserManagement />
+          ) : section.key === "display" ? (
+            <DisplaySettingsPanel />
+          ) : section.key === "backup" ? (
+            <BackupPanel />
+          ) : section.key === "reports" ? (
+            <ReportPanel />
           ) : (
-            <table className="monitoring-table">
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>Data/Hora</th>
-                  <th>Usuário</th>
-                  <th>Ação</th>
-                  <th>Reunião</th>
-                  <th>Campos Alterados</th>
-                </tr>
-              </thead>
-              <tbody>
-                {logs.map((log) => (
-                  <tr key={log.id} className={`action-${log.action.toLowerCase()}`}>
-                    <td>{log.id}</td>
-                    <td>
-                      {new Date(log.logDateTime).toLocaleString("pt-BR", {
-                        dateStyle: "short",
-                        timeStyle: "medium",
-                      })}
-                    </td>
-                    <td>{log.updatedBy?.name ?? "Desconhecido"}</td>
-                    <td>{log.action}</td>
-                    <td>{log.meetingId ?? "-"}</td>
-                    <td>{log.changedFields}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <AboutPanel />
           )}
-        </>
-      )}
+        </div>
+      </main>
     </div>
   );
 }
