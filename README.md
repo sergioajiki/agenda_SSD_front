@@ -95,10 +95,12 @@ Pré-requisito: uma instância da API backend acessível (este repositório é s
 | `npm run lint` | Roda o ESLint |
 | `npm test` | Roda os testes uma vez (Vitest) |
 | `npm run test:watch` | Roda os testes e fica observando os arquivos |
+| `npm run test:docs` | Gera `docs/TESTES.md`, a lista de todos os testes (`test:docs:check` só confere) |
 
 ### Testes
 
 - **Vitest** + **Testing Library**, em ambiente jsdom (navegador simulado). Configuração em `vitest.config.mts` e `vitest.setup.ts`.
+- **Lista completa, teste por teste: [`docs/TESTES.md`](docs/TESTES.md).** É gerada a partir dos nomes dos testes por `npm run test:docs`. Ela marca com 🐞 os testes que protegem um defeito já corrigido. O CI roda `npm run test:docs:check` e dá ✗ se a lista não bater com os testes: ao criar, renomear ou apagar um teste, rode `npm run test:docs` e faça commit do arquivo junto. Um arquivo de teste novo precisa de uma linha de descrição em `scripts/test-docs.mjs` (`FILE_INFO`); um teste de correção de defeito, de uma linha em `REGRESSIONS`.
 - Os testes ficam ao lado do código, como `src/utils/dateUtils.test.ts`. Hoje são 129:
   - `utils/`: datas (`dateUtils`), sessão e token (`authStorage`), salas (`roomStyles`), células da agenda mensal (`monthCell`) e o relatório em Excel (`agendaReport`, gerando o `.xlsx` de verdade e lendo de volta);
   - `hooks/`: a contagem de alterações da bolinha de sincronização (`countChanges`, em `useMeetings`), `useSessionValue` e `useCalendarPrefs`;

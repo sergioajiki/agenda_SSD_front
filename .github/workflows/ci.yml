@@ -44,6 +44,10 @@ jobs:
       - name: Testes (Vitest)
         run: npm test
 
+      # docs/TESTES.md precisa listar exatamente os testes que existem
+      - name: Lista de testes em dia
+        run: npm run test:docs:check
+
       # Sem NEXT_PUBLIC_API_URL, como no notebook: o endereço da API vem do
       # navegador (ver src/services/api.ts).
       - name: Build

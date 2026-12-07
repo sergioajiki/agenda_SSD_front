@@ -361,7 +361,7 @@ A prévia usa o mesmo fundo claro da tela de recepção, para um logo transparen
 
 ## 6. Testes automatizados (desde 04/12/2026)
 
-Vitest 4 + Testing Library em jsdom; configuração em `vitest.config.mts` e `vitest.setup.ts`. A lista do que cada arquivo cobre está no README (seção Testes). Aqui, as decisões:
+Vitest 4 + Testing Library em jsdom; configuração em `vitest.config.mts` e `vitest.setup.ts`. A lista de todos os testes, um a um, está em [`TESTES.md`](TESTES.md). Ela é gerada por `scripts/test-docs.mjs`, que lê os nomes com `vitest list --json`, e o CI confere se está em dia. Aqui, as decisões:
 
 - **Regras fora dos componentes para poderem ser testadas:** `countChanges` é exportada de `useMeetings.ts` e a conta das células do mês foi para `utils/monthCell.ts`. O comportamento não mudou.
 - **Telas testadas pelo que a pessoa vê:** textos, papéis (`button`, `menuitem`, `alert`) e `aria-label`, nunca classes internas, salvo onde a classe é o próprio comportamento (reunião passada ou "agora" na `MeetingRow`). As chamadas ao servidor são simuladas com `vi.mock` nos serviços (`meetingService`, `userService`, `logService`).
