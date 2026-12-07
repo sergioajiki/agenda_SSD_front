@@ -2,7 +2,7 @@
 
 > **Gerado automaticamente** por `npm run test:docs` a partir dos nomes dos testes. Não edite à mão: mude o teste (ou as descrições em `scripts/test-docs.mjs`) e gere de novo. O CI roda `npm run test:docs:check` e reprova o commit se esta lista não bater com os testes.
 
-**129 testes em 14 arquivos.** Rodar: `npm test`. Como e por que os testes são feitos assim: `docs/DOCUMENTACAO_TECNICA.md`, seção 6.
+**163 testes em 16 arquivos.** Rodar: `npm test`. Como e por que os testes são feitos assim: `docs/DOCUMENTACAO_TECNICA.md`, seção 6.
 
 🐞 = o teste protege a correção de um defeito real (regra: toda correção vem com um teste).
 
@@ -22,9 +22,11 @@
 | [`utils/agendaReport.test.ts`](#srcutilsagendareporttestts) | Relatório Excel | 12 |
 | [`utils/authStorage.test.ts`](#srcutilsauthstoragetestts) | Sessão | 7 |
 | [`utils/dateUtils.test.ts`](#srcutilsdateutilstestts) | Datas | 16 |
+| [`utils/holidayDiff.test.ts`](#srcutilsholidaydifftestts) | Feriados | 12 |
+| [`utils/holidayImport.test.ts`](#srcutilsholidayimporttestts) | Feriados | 22 |
 | [`utils/monthCell.test.ts`](#srcutilsmonthcelltestts) | Agenda mensal | 8 |
 | [`utils/roomStyles.test.ts`](#srcutilsroomstylestestts) | Salas | 5 |
-| **Total** | | **129** |
+| **Total** | | **163** |
 
 ## Defeitos corrigidos protegidos por teste
 
@@ -278,6 +280,72 @@ Mês guardado da agenda, dias e semanas, “hoje” no fuso local, leitura e for
 14. normalizeDateString troca barras e pontos por hífen
 15. combineYmdAndHHmm junta data e hora no horário local
 16. generateHours lista as 48 meias horas, de 00:00 a 23:30
+
+## src/utils/holidayDiff.test.ts
+
+Prévia da importação: novos, alterados, removidos, feriado movido de dia e reuniões já marcadas nos dias que viram feriado.
+
+**diffHolidays**
+
+1. primeira importação: tudo novo, nada removido
+2. a mesma lista de novo: as 22 linhas iguais, nada muda
+3. Dia do Servidor de 13/10 para 28/10: 1 movido (não novo + removido), e as reuniões de 28/10 contadas
+4. um dos quatro “Ponto facultativo” mudando de dia não vira movido: fica 1 novo + 1 removido
+5. mesma data com outro título, tipo ou horário fica como alterada
+6. feriado tirado do arquivo aparece como removido; anos fora do arquivo não são tocados
+7. meio expediente: conta só as reuniões que começam antes do horário
+8. reuniões em datas que já eram feriado não entram no aviso
+9. linhas com erro ficam de fora da comparação
+
+**títulos**
+
+10. baseTitle ignora parênteses, acentos e maiúsculas
+11. shortTitle tira os parênteses e mantém os acentos
+12. meetingsInside: dia inteiro conta todas as reuniões da data
+
+## src/utils/holidayImport.test.ts
+
+Leitura da planilha de feriados (.xlsx e .csv): a lista real de 2027, erros e avisos por linha, formatos de data e horário, “até às 13h” no título, acentos do Excel.
+
+**lista real de 2027 (data;titulo;tipo)**
+
+1. lê as 22 linhas sem nenhum erro
+2. avisa os 3 feriados que caem em sábado (01/05, 20/11 e 25/12), sem bloquear
+3. Quarta-feira de Cinzas: expediente até 13:00, lido do título
+4. tipos em minúsculas viram NACIONAL, ESTADUAL e FACULTATIVO
+5. vira a lista de 2027 para o backend, em ordem de data, com acentos preservados
+
+**arquivo com erros**
+
+6. 5 erros e 1 aviso, cada um com a linha da planilha e o motivo
+7. dd/mm/aaaa e a coluna de expediente (14h) são aceitos
+8. linhas com erro não vão para o backend (as duas de 21/04 têm erro)
+9. expediente fora do horário da agenda (antes de 07:00 ou depois de 18:00) é erro
+
+**arquivo que não dá para importar**
+
+10. vazio, só com cabeçalho ou sem as colunas de data e título
+11. mais de 100 feriados num ano
+12. extensão que não é .xlsx nem .csv
+
+**formatos do CSV**
+
+13. separador vírgula ou tab, e aspas com separador dentro
+14. CSV salvo pelo Excel em português (windows-1252) mantém os acentos
+15. BOM no início e linhas em branco são ignorados
+16. tipo vazio vira FERIADO; cabeçalho com Nome e Descrição também serve
+
+**células**
+
+17. datas: Date do Excel (UTC), número de série, dd/mm/aaaa, aaaa-mm-dd
+18. horários: 13:00, 13h, 13h30, fração do dia do Excel; 25:00 é inválido
+19. horário no título: “até às 13h”, “até 13h30”, “até as 13:30”; “até 2027” não é horário
+
+**planilha .xlsx**
+
+20. lê datas e horários do Excel, texto formatado e a primeira aba
+21. arquivo que não é planilha de verdade volta como problema de leitura, sem quebrar a tela
+22. parseHolidayRows aceita as células do ExcelJS (fórmula e link viram o resultado/texto)
 
 ## src/utils/monthCell.test.ts
 

@@ -20,6 +20,8 @@ const FILE_INFO = {
   "src/utils/roomStyles.test.ts": ["Salas", "Sala física ou online, cores, iniciais e nomes de exibição."],
   "src/utils/monthCell.test.ts": ["Agenda mensal", "Quantas reuniões cabem em cada célula do mês, o “+N” e quando o título quebra em linhas."],
   "src/utils/agendaReport.test.ts": ["Relatório Excel", "Gera o .xlsx de verdade e lê de volta: abas, período, fórmulas, ocupação por sala e opções."],
+  "src/utils/holidayImport.test.ts": ["Feriados", "Leitura da planilha de feriados (.xlsx e .csv): a lista real de 2027, erros e avisos por linha, formatos de data e horário, “até às 13h” no título, acentos do Excel."],
+  "src/utils/holidayDiff.test.ts": ["Feriados", "Prévia da importação: novos, alterados, removidos, feriado movido de dia e reuniões já marcadas nos dias que viram feriado."],
   "src/hooks/useMeetings.test.ts": ["Sincronização", "Contagem de reuniões novas, alteradas e excluídas mostrada pela bolinha (“N alterações”)."],
   "src/hooks/useSessionValue.test.ts": ["Agenda", "Visão, mês, semana e dia lembrados na aba, para a volta do monitoramento."],
   "src/hooks/useCalendarPrefs.test.ts": ["Agenda", "Preferências da engrenagem: Seg–Sex e intervalo de horas da semanal."],
