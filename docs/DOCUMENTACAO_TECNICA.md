@@ -2,7 +2,7 @@
 
 Complementa o [README](../README.md) (que cobre como rodar, rotas e funcionalidades) com **como as coisas funcionam por dentro e por quê**. Backend correspondente: [`agenda_SSD_back/docs/DOCUMENTACAO_TECNICA.md`](../../agenda_SSD_back/docs/DOCUMENTACAO_TECNICA.md).
 
-Atualizado em 27/11/2026.
+Atualizado em 07/12/2026 (versão 1.6.1 e testes automatizados).
 
 ---
 
@@ -89,7 +89,7 @@ O hook depende só de "está logado ou não" (`signedIn`), não do token: renova
   - **Navegação do período** (`PeriodNav`): o estado continua onde estava (mês no `CenterPanel`, semana no `WeeklyView`); só o desenho vai para a barra, por `createPortal` no `div.topbar-period`. A `page.tsx` guarda esse elemento em estado (`periodSlot`, via ref de callback) e o passa ao `CenterPanel` e ao `WeeklyView`. Abaixo de 768 px, a navegação desce para uma segunda linha da barra.
   - **Conta** (`AccountMenu`): logado, mostra as iniciais e o primeiro nome com menu (Minha conta e, para ADMIN, Monitoramento, um `<Link>` na mesma janela desde a 1.6.0) e o botão Sair à vista. Sem login, um botão **Entrar** abre o `LoginForm` num painel. O `TopBar` monta o `AccountMenu` com `key` pelo usuário, para o menu começar fechado a cada login ou saída. O `LoginForm` agora só tem o formulário.
   - **Painel do dia** (`RightPanel`): no topo, o **filtro por sala** (`RoomFilter`, a antiga legenda), com quantas reuniões cada sala tem no dia selecionado. Embaixo, a **lista compacta** (`MeetingRow`, no lugar do `MeetingCard`, removido): horário, faixa na cor da sala, título em até 2 linhas e “sala · quem marcou”. O que já terminou fica apagado e o que está acontecendo ganha “agora” (relógio de 1 min). Depois vem o **próximo dia com reunião**, até 7 dias depois; clicar no título dele seleciona o dia. Editar e excluir seguem as regras de antes: dono ou ADMIN, e não se edita o que já começou.
-  - **Grade do mês até o fim da tela:** a `.calendar-grid` tem `height: 100%` e `grid-template-rows: auto repeat(semanas, minmax(90px, 1fr))`. Antes cada célula tinha altura fixa (`clamp(112px, 16vh, 190px)`) e sobrava faixa vazia em monitor grande. Quantas reuniões aparecem antes do “+N” sai da altura real da célula (`ResizeObserver`, `fitLines` em `MonthlyView.tsx`), e o título só quebra em linhas quando sobram duas linhas por reunião.
+  - **Grade do mês até o fim da tela:** a `.calendar-grid` tem `height: 100%` e `grid-template-rows: auto repeat(semanas, minmax(90px, 1fr))`. Antes cada célula tinha altura fixa (`clamp(112px, 16vh, 190px)`) e sobrava faixa vazia em monitor grande. Quantas reuniões aparecem antes do “+N” sai da altura real da célula (`ResizeObserver` em `MonthlyView.tsx`; a conta fica em `utils/monthCell.ts` desde 04/12/2026: `fitLinesFor` e `cellLayout`, testadas em `monthCell.test.ts`), e o título só quebra em linhas quando sobram duas linhas por reunião.
 - Cores e iniciais das salas centralizadas em `utils/roomStyles.ts`.
 - **Engrenagem de exibição** (`components/ViewSettings.tsx`, desde 30/11/2026): fica logo depois da navegação do período, na barra de cima (desde a 1.5.0), nas duas visões, e abre um painel que fecha ao clicar fora ou com Esc.
   - A dica ao passar o mouse mostra o que está valendo. O ponto âmbar aparece quando um ajuste foi contornado pelo conteúdo.
@@ -359,7 +359,23 @@ A prévia usa o mesmo fundo claro da tela de recepção, para um logo transparen
 
 ---
 
-## 6. Build e deploy
+## 6. Testes automatizados (desde 04/12/2026)
+
+Vitest 4 + Testing Library em jsdom; configuração em `vitest.config.mts` e `vitest.setup.ts`. A lista do que cada arquivo cobre está no README (seção Testes). Aqui, as decisões:
+
+- **Regras fora dos componentes para poderem ser testadas:** `countChanges` é exportada de `useMeetings.ts` e a conta das células do mês foi para `utils/monthCell.ts`. O comportamento não mudou.
+- **Telas testadas pelo que a pessoa vê:** textos, papéis (`button`, `menuitem`, `alert`) e `aria-label`, nunca classes internas, salvo onde a classe é o próprio comportamento (reunião passada ou "agora" na `MeetingRow`). As chamadas ao servidor são simuladas com `vi.mock` nos serviços (`meetingService`, `userService`, `logService`).
+- **`cleanup()` no `vitest.setup.ts`:** sem `globals: true`, o Testing Library não desmonta a tela sozinho entre os testes.
+- **Relatório em Excel (`agendaReport.test.ts`):** roda em ambiente `node` (`// @vitest-environment node`), gera o `.xlsx` de verdade e lê de volta com o ExcelJS. O resultado de fórmula em formato de hora volta como data a partir de 30/12/1899; o teste converte para fração do dia.
+- **Datas (`parseDateString`):** desde 04/12/2026 confere dia, mês e ano depois de montar o `Date` e recusa dia que não existe no mês (31/02 virava 03/03).
+- **Prova de que pegam defeito:** cada grupo foi validado quebrando a regra de propósito (regex do `monthFromKey`, sobreposição de horário, permissão do ADMIN, confirmação de perfil) e vendo o teste falhar.
+- **Versões:** Vitest 4 e jsdom 29 de propósito (Vitest 5 pede `@types/node` 22+; jsdom 30+ pede Node 22.22+).
+- **CI:** `.github/workflows/ci.yml` roda `npm ci`, `tsc --noEmit`, lint, testes e build a cada push na `main` e em pull requests (Node 22, Ubuntu, cerca de 45 s).
+- **Regra:** toda correção de defeito vem com um teste que falha sem ela.
+
+---
+
+## 7. Build e deploy
 
 - **Versão (desde 1.3.0, 01/12/2026):** MAIOR.MENOR.CORREÇÃO, com o **mesmo número** no `package.json` do front e no `pom.xml` do back.
   - Deploy com novidades sobe o número do meio; deploy só de correções sobe o último.
