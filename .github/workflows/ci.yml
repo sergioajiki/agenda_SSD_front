@@ -1,0 +1,50 @@
+# Testes automáticos do front (etapa 5 do runbook "Testes Automatizados").
+# Roda a cada push e pull request; o resultado aparece como ✓ ou ✗ ao lado
+# do commit no GitHub. Regra do deploy: só sobe para o notebook um commit
+# com ✓ (ver README, seção Testes).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch: # botão "Run workflow" na aba Actions
+
+# Dois pushes seguidos: cancela a execução antiga, fica só a do último.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  front:
+    name: Tipos, lint, testes e build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      # Instala exatamente o que está no package-lock.json
+      - run: npm ci
+
+      - name: Checagem de tipos
+        run: npx tsc --noEmit
+
+      # Avisos não reprovam; só erros
+      - name: Lint
+        run: npm run lint
+
+      - name: Testes (Vitest)
+        run: npm test
+
+      # Sem NEXT_PUBLIC_API_URL, como no notebook: o endereço da API vem do
+      # navegador (ver src/services/api.ts).
+      - name: Build
+        run: npm run build

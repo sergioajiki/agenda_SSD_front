@@ -365,6 +365,7 @@ A prévia usa o mesmo fundo claro da tela de recepção, para um logo transparen
   - Deploy com novidades sobe o número do meio; deploy só de correções sobe o último.
   - A cada deploy, acrescente a versão no topo de `src/data/changelog.ts`.
   - Histórico: 1.0.0 (jul/2026), 1.1.0 (ago/2026), 1.2.0 (out/2026), 1.3.0 (dez/2026), 1.3.1 (dez/2026, Next 16 e ajustes de deploy), 1.4.0 (dez/2026, relatório em Excel), 1.5.0 (dez/2026, layout com barra única e painel do dia), 1.6.0 (dez/2026, novo monitoramento e correções de log e de perfil) e 1.6.1 (dez/2026, login não revela e-mails cadastrados).
+- **Antes do deploy, o commit precisa estar com ✓ no CI** (GitHub Actions, `.github/workflows/ci.yml`, desde 07/12/2026): tipos, lint, testes e build rodam a cada push. Vale para os dois repositórios.
 - `npm run build` + `npm run start` na máquina de hospedagem (ver o runbook de hospedagem).
 - Antes do build, conferir os quatro `.env*` por uma `NEXT_PUBLIC_API_URL` esquecida.
 - Subir o **backend primeiro** quando a versão nova do front depende de rotas ou valores novos (ex.: banner, renovação de token, local `ONLINE`). Com o backend antigo, o local `ONLINE` dá "Sala inválida: ONLINE".

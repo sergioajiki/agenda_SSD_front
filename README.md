@@ -108,6 +108,10 @@ Pré-requisito: uma instância da API backend acessível (este repositório é s
 - **Achado da etapa 3 (corrigido):** `parseDateString("2026-02-31")` devolvia 03/03/2026, porque o `Date` do JavaScript transborda em vez de recusar. Agora a função confere dia, mês e ano depois de montar a data e recusa dia que não existe no mês; o teste cobre 31/02, 31/04 e 29/02 fora de ano bissexto.
 - Vitest 4 (e não 5) e jsdom 29 de propósito: o Vitest 5 pede `@types/node` 22+ e o jsdom 30+ pede Node 22.22+, e o projeto está em Node 20/22 com `@types/node` 20.
 - Na instalação desses pacotes, o npm 10 travou com o erro interno `Cannot read properties of null (reading 'edgesOut')` ao resolver as dependências opcionais do Vitest. Eles foram instalados com `--legacy-peer-deps`; um `npm install` comum continua funcionando com o `package-lock.json` atual.
+- **Testes no GitHub (CI, desde 07/12/2026):** `.github/workflows/ci.yml` roda, a cada push na `main` e em cada pull request (Node 22, Ubuntu): `npm ci`, checagem de tipos (`tsc --noEmit`), lint, `npm test` e `npm run build`. Avisos do lint não reprovam; erros sim. O resultado aparece como ✓ ou ✗ ao lado do commit no GitHub e na aba **Actions**. Para rodar sem um push novo: aba Actions → CI → **Run workflow**.
+- **Regras:**
+  1. **Deploy só de commit com ✓.** Antes do `git pull` no notebook, confira que o commit que vai subir passou no CI.
+  2. **Toda correção de defeito vem com um teste** que falha sem a correção e passa com ela — como o de `monthFromKey` (navegação do mês, 04/12) e o de `parseDateString` (dia que não existe no mês).
 - Cronograma de implantação dos testes: runbook “Testes Automatizados: Cronograma”.
 
 ## Rotas
