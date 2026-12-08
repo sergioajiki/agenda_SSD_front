@@ -2,7 +2,7 @@
 
 Complementa o [README](../README.md) (que cobre como rodar, rotas e funcionalidades) com **como as coisas funcionam por dentro e por quê**. Backend correspondente: [`agenda_SSD_back/docs/DOCUMENTACAO_TECNICA.md`](../../agenda_SSD_back/docs/DOCUMENTACAO_TECNICA.md).
 
-Atualizado em 07/12/2026 (versão 1.6.1 e testes automatizados).
+Atualizado em 08/12/2026 (versão 1.7.0: feriados — seção 8).
 
 ---
 
@@ -87,7 +87,7 @@ O hook depende só de "está logado ou não" (`signedIn`), não do token: renova
 - **Layout da página (desde a 1.5.0, opção C do estudo de layout):**
   - **Barra única** (`TopBar`): logo, Mensal/Semanal, navegação do período, “+ Agendar” e a conta. Antes eram duas barras; a segunda (`RoomLegend`, removido) tinha a legenda, a navegação e a engrenagem.
   - **Navegação do período** (`PeriodNav`): o estado continua onde estava (mês no `CenterPanel`, semana no `WeeklyView`); só o desenho vai para a barra, por `createPortal` no `div.topbar-period`. A `page.tsx` guarda esse elemento em estado (`periodSlot`, via ref de callback) e o passa ao `CenterPanel` e ao `WeeklyView`. Abaixo de 768 px, a navegação desce para uma segunda linha da barra.
-  - **Conta** (`AccountMenu`): logado, mostra as iniciais e o primeiro nome com menu (Minha conta e, para ADMIN, Monitoramento, um `<Link>` na mesma janela desde a 1.6.0) e o botão Sair à vista. Sem login, um botão **Entrar** abre o `LoginForm` num painel. O `TopBar` monta o `AccountMenu` com `key` pelo usuário, para o menu começar fechado a cada login ou saída. O `LoginForm` agora só tem o formulário.
+  - **Conta** (`AccountMenu`): logado, mostra as iniciais e o primeiro nome com menu (Minha conta e, para ADMIN, Monitoramento, um `<Link>` na mesma janela desde a 1.6.0) e o botão Sair à vista. Sem login, um botão **Login** abre o `LoginForm` num painel. Desde a 1.7.0 ele é discreto (contorno, ícone 👤 e ▾, "pressionado" com o painel aberto) e se chama Login: antes era "Entrar", azul cheio, igual ao botão do formulário, e com os dois na tela não ficava claro qual clicar. O título do painel é "Login", o cursor começa no e-mail e o único "Entrar" é o botão do formulário. O `TopBar` monta o `AccountMenu` com `key` pelo usuário, para o menu começar fechado a cada login ou saída. O `LoginForm` agora só tem o formulário.
   - **Painel do dia** (`RightPanel`): no topo, o **filtro por sala** (`RoomFilter`, a antiga legenda), com quantas reuniões cada sala tem no dia selecionado. Embaixo, a **lista compacta** (`MeetingRow`, no lugar do `MeetingCard`, removido): horário, faixa na cor da sala, título em até 2 linhas e “sala · quem marcou”. O que já terminou fica apagado e o que está acontecendo ganha “agora” (relógio de 1 min). Depois vem o **próximo dia com reunião**, até 7 dias depois; clicar no título dele seleciona o dia. Editar e excluir seguem as regras de antes: dono ou ADMIN, e não se edita o que já começou.
   - **Grade do mês até o fim da tela:** a `.calendar-grid` tem `height: 100%` e `grid-template-rows: auto repeat(semanas, minmax(90px, 1fr))`. Antes cada célula tinha altura fixa (`clamp(112px, 16vh, 190px)`) e sobrava faixa vazia em monitor grande. Quantas reuniões aparecem antes do “+N” sai da altura real da célula (`ResizeObserver` em `MonthlyView.tsx`; a conta fica em `utils/monthCell.ts` desde 04/12/2026: `fitLinesFor` e `cellLayout`, testadas em `monthCell.test.ts`), e o título só quebra em linhas quando sobram duas linhas por reunião.
 - Cores e iniciais das salas centralizadas em `utils/roomStyles.ts`.
@@ -204,11 +204,11 @@ O `.display-card` se desloca até 2 px num ciclo de 10 minutos (`display-pixel-s
 
 ### Conteúdo
 
-- Lista de hoje: até 6 linhas (`MAX_VISIBLE_MEETINGS`). **Salas primeiro**, priorizando as que ainda vão acontecer, e "+N mais tarde" quando não cabem.
+- **Quem entra na lista** é decidido por `pickDisplayRows` (`utils/displayRows.ts`, testado em `displayRows.test.ts`; até a 1.6.1 a regra ficava dentro da página). Até 6 linhas (`MAX_VISIBLE_MEETINGS`). **Salas primeiro**, priorizando as que ainda vão acontecer, e "+N mais tarde" quando não cabem.
+- **Encerradas ficam esmaecidas** e só saem quando a vaga é necessária para uma que ainda vai acontecer; as vagas que sobram vão para as encerradas mais recentes (pelo término), de sala ou online. Até a 1.6.1 a online sumia assim que terminava.
 - Online nas linhas livres (`onlineInRows`, desde 30/11/2026):
-  - Se as reuniões das salas que ainda vão acontecer, somadas às online que ainda não terminaram, cabem em 6, as online entram como linhas normais **embaixo das salas**, com selo "@", cor âmbar e "ONLINE". Não há faixa.
+  - Se as reuniões das salas que ainda vão acontecer, somadas às online que ainda não terminaram, cabem em 6, as online do dia (inclusive as encerradas, esmaecidas) entram como linhas normais **embaixo das salas**, com selo "@", cor âmbar e "ONLINE". Não há faixa.
   - A primeira linha online tem um tracejado âmbar em cima (`.display-row--first-online`), separando-a das salas.
-  - As salas encerradas só ocupam as linhas que sobrarem.
   - Se não cabem, **todas** as online vão para a faixa abaixo. Nunca ficam metade em linhas e metade na faixa.
   - Como só conta o que ainda não terminou, ao longo do dia a TV pode passar da faixa para as linhas sozinha.
 - Faixa "Online" (`OnlineStrip.tsx`), usada só quando salas + online não cabem em 6:
@@ -218,6 +218,7 @@ O `.display-card` se desloca até 2 px num ciclo de 10 minutos (`display-pixel-s
   - Com a faixa na tela, a lista cede uma vaga (`MAX_VISIBLE_MEETINGS_WITH_ONLINE_STRIP` = 5) para tudo caber em 575 px.
   - Num dia só com reuniões online, a lista mostra "Nenhuma reunião nas salas hoje".
   - Foi escolhida em vez de alternar telas a cada 20 s (runbook de reunião online, alternativas A e B), porque assim o visitante nunca espera para ver as salas.
+- **Feriado de hoje** (1.7.0): a linha do dia da semana ganha o tipo, em violeta ("sexta-feira · feriado nacional", "quarta-feira · ponto facultativo até 13h"), e sem reunião aparece "📅 Natal · nenhuma reunião hoje". A página busca `GET /api/holidays?from=hoje&to=hoje` a cada 30 s, em silêncio. Os cartões de "Próximos dias" não mostram feriado: são por reunião e já estão no limite dos 900×575.
 - Títulos longos deslizam um de cada vez, revezando a cada 12 s (`DisplayRowTitle`).
 - "Próximos dias": até 5 dias com reunião (`CAROUSEL_DAYS_AHEAD`), em `CarouselMarquee` (letreiro) ou `CarouselPaged` (páginas de 3), conforme a configuração.
 
@@ -267,7 +268,7 @@ Só ADMIN (checado ao montar; sem sessão ou sem role, volta para `/calendar`). 
 
 **Layout (desde a 1.6.0, opção A do runbook “Monitoramento: Novo Layout”):**
 - **Menu sempre à vista (opção B):** a página tem a altura da tela (`.admin-shell`, `height: 100dvh; overflow: hidden`) e só `.admin-main` rola, como na agenda. O título da seção e os filtros ficam presos no topo do conteúdo (`.admin-sticky`), com sombra quando há lista rolada embaixo. Atividade e Usuários desenham a barra de filtros nesse topo por portal (prop `toolbarSlot`). Trocar de seção volta o conteúdo ao topo. Não se usa `position: sticky` na página inteira porque o `globals.css` tem `html, body { overflow-x: hidden }`, que desliga o sticky em relação à janela.
-- **Menu lateral** com as seções em grupos (`app/monitoring/sections.ts`): Operação (Visão geral, Atividade), Cadastros (Usuários), Recepção (Exibição da TV), Dados (Backup, Relatórios) e Sistema (Sobre). No rodapé, “← Voltar à agenda” (`<Link href="/calendar">`) e o administrador logado. Abaixo de 900 px o menu vira uma faixa no topo, com as seções numa linha que rola para o lado.
+- **Menu lateral** com as seções em grupos (`app/monitoring/sections.ts`): Operação (Visão geral, Atividade), Cadastros (Usuários, Feriados — desde 1.7.0), Recepção (Exibição da TV), Dados (Backup, Relatórios) e Sistema (Sobre). No rodapé, “← Voltar à agenda” (`<Link href="/calendar">`) e o administrador logado. Abaixo de 900 px o menu vira uma faixa no topo, com as seções numa linha que rola para o lado.
 - **Seção pelo endereço:** cada seção tem um hash (`/monitoring#usuarios`, `#atividade`…), lido com `useSyncExternalStore` no evento `hashchange`. O Voltar do navegador passa entre seções e o F5 mantém a seção. Sem hash, abre na **Visão geral**.
 - **Mesma janela:** o menu da agenda abre o monitoramento na mesma aba (antes, `window.open` em aba nova). Ctrl+clique continua abrindo em outra aba. Para a volta, a agenda guarda na sessão da aba (`hooks/useSessionValue.ts`, `sessionStorage` via `useSyncExternalStore`) a visão (`agenda_ssd_view`), o mês (`agenda_ssd_month`), a semana (`agenda_ssd_week`) e o dia selecionado (`agenda_ssd_selected_date`). Fechar a aba esquece tudo.
 - A página busca `/api/admin/about` a cada minuto: alimenta a Visão geral e o “!” vermelho no item Backup do menu quando o último backup passou de 7 dias.
@@ -285,7 +286,7 @@ Só ADMIN (checado ao montar; sem sessão ou sem role, volta para `/calendar`). 
 ### Atividade (`components/admin/ActivityLog.tsx`, antigo Logs)
 
 - Desde a 1.6.0, a atualização automática (30 s) **não troca mais a tabela por “Carregando…”**; só a primeira carga mostra isso. Se uma atualização falha, a lista anterior fica com o aviso “Sem resposta do servidor · mostrando os dados de HH:mm”.
-- Filtros por **pessoa** (pelo nome, a partir dos próprios registros; antes era o ID numérico do usuário) e por **ação** (Criou, Editou, Excluiu), aplicados no navegador sobre `GET /api/logs` (`services/logService.ts`).
+- Filtros por **pessoa** (pelo nome, a partir dos próprios registros; antes era o ID numérico do usuário) e por **ação** (Criou, Editou, Excluiu e, desde 1.7.0, Feriados), aplicados no navegador sobre `GET /api/logs` (`services/logService.ts`).
 - **Quem** é quem fez a ação: desde a 1.6.0 o back grava quem editou ou excluiu, não mais o dono da reunião. Registros anteriores continuam com o dono.
 
 ### Usuários
@@ -371,6 +372,7 @@ Vitest 4 + Testing Library em jsdom; configuração em `vitest.config.mts` e `vi
 - **Prova de que pegam defeito:** cada grupo foi validado quebrando a regra de propósito (regex do `monthFromKey`, sobreposição de horário, permissão do ADMIN, confirmação de perfil) e vendo o teste falhar.
 - **Versões:** Vitest 4 e jsdom 29 de propósito (Vitest 5 pede `@types/node` 22+; jsdom 30+ pede Node 22.22+).
 - **CI:** `.github/workflows/ci.yml` roda `npm ci`, `tsc --noEmit`, lint, testes e build a cada push na `main` e em pull requests (Node 22, Ubuntu, cerca de 45 s).
+- **Feriados (1.7.0):** a leitura da planilha e a comparação usam a lista real de 2027 como fixture (`utils/holidayFixtures.test-data.ts`, que não termina em `.test.ts` para não virar arquivo de teste). Componentes que usam `useHolidays` são testados dentro de um `HolidayProvider` com `holidayService` simulado; fora dele o hook devolve um mapa vazio, então os testes antigos não mudaram. O jsdom não tem `ResizeObserver`: `MonthlyView.test.tsx` o substitui por um vazio.
 - **Regra:** toda correção de defeito vem com um teste que falha sem ela.
 
 ---
@@ -380,8 +382,46 @@ Vitest 4 + Testing Library em jsdom; configuração em `vitest.config.mts` e `vi
 - **Versão (desde 1.3.0, 01/12/2026):** MAIOR.MENOR.CORREÇÃO, com o **mesmo número** no `package.json` do front e no `pom.xml` do back.
   - Deploy com novidades sobe o número do meio; deploy só de correções sobe o último.
   - A cada deploy, acrescente a versão no topo de `src/data/changelog.ts`.
-  - Histórico: 1.0.0 (jul/2026), 1.1.0 (ago/2026), 1.2.0 (out/2026), 1.3.0 (dez/2026), 1.3.1 (dez/2026, Next 16 e ajustes de deploy), 1.4.0 (dez/2026, relatório em Excel), 1.5.0 (dez/2026, layout com barra única e painel do dia), 1.6.0 (dez/2026, novo monitoramento e correções de log e de perfil) e 1.6.1 (dez/2026, login não revela e-mails cadastrados).
+  - Histórico: 1.0.0 (jul/2026), 1.1.0 (ago/2026), 1.2.0 (out/2026), 1.3.0 (dez/2026), 1.3.1 (dez/2026, Next 16 e ajustes de deploy), 1.4.0 (dez/2026, relatório em Excel), 1.5.0 (dez/2026, layout com barra única e painel do dia), 1.6.0 (dez/2026, novo monitoramento e correções de log e de perfil) , 1.6.1 (dez/2026, login não revela e-mails cadastrados) e 1.7.0 (dez/2026, feriados, botão Login e online esmaecida na tela de recepção).
 - **Antes do deploy, o commit precisa estar com ✓ no CI** (GitHub Actions, `.github/workflows/ci.yml`, desde 07/12/2026): tipos, lint, testes e build rodam a cada push. Vale para os dois repositórios.
 - `npm run build` + `npm run start` na máquina de hospedagem (ver o runbook de hospedagem).
 - Antes do build, conferir os quatro `.env*` por uma `NEXT_PUBLIC_API_URL` esquecida.
 - Subir o **backend primeiro** quando a versão nova do front depende de rotas ou valores novos (ex.: banner, renovação de token, local `ONLINE`). Com o backend antigo, o local `ONLINE` dá "Sala inválida: ONLINE".
+
+---
+
+## 8. Feriados (desde 1.7.0)
+
+Feriados e pontos facultativos, inclusive meio expediente (ex.: Quarta de Cinzas até 13h). Vêm do backend (`GET /api/holidays`, público; ver a seção 9 da documentação do back). **Nada é bloqueado:** reunião em feriado é permitida; o front avisa e pergunta.
+
+### Modelo (`models/Holiday.ts`)
+
+`{ date: "aaaa-mm-dd", title, type: NACIONAL | ESTADUAL | MUNICIPAL | FACULTATIVO | FERIADO, until: "HH:mm" | null }`. `until` nulo = dia inteiro sem expediente. `FACULTATIVO` é a variante cinza na tela; os demais, violeta (`#6d28d9`, cor que nenhuma sala usa).
+
+### Na agenda
+
+- **`hooks/useHolidays.tsx`:** `HolidayProvider` na `app/calendar/page.tsx` busca os feriados **por ano** (um `GET` com o ano inteiro), começando pelo ano atual e o seguinte. Cada parte da agenda chama `useHolidays([anos])`, que pede os anos que está mostrando (o mês navegado, a semana que cruza o ano, a data do formulário). Atualiza a cada 5 min e quando a janela volta ao foco. Falha do servidor = agenda sem feriados, sem mensagem. Fora do provider, o hook devolve um mapa vazio.
+- **`utils/holidayLookup.ts`:** `affects(feriado, início)` diz se uma reunião cai dentro do feriado (dia inteiro: sempre; meio expediente: só se começar antes do horário). Mais os textos (`holidayKindText`: "Ponto facultativo até 13h"; `holidayShortLabel`: nome sem parênteses + horário).
+- **Mês:** faixa com o nome no alto da célula. A faixa ocupa uma linha, então `cellLayout` recebe uma linha a menos nesses dias. Fundo liso ou listrado conforme a engrenagem (abaixo). Reunião dentro do feriado: ⚠ antes do horário (`.meeting-item--holiday .meeting-time::before`), não no título, que é cortado por reticências.
+- **Semana:** no cabeçalho só "feriado" ou "facultativo" (o nome inteiro não cabia na linha "Qua 10/02"); a coluna fica marcada o dia todo, ou só até o horário no meio expediente, com o nome no alto (`.week-holiday-shade`, sob os blocos, sem capturar clique); ⚠ no título do bloco.
+- **Painel do dia:** quadro com o nome e o tipo acima das reuniões; `MeetingRow` ganha "⚠ feriado". **Lista do celular:** etiqueta no dia, e os dias de feriado aparecem mesmo sem reunião.
+- **Engrenagem → Feriados: Faixa | Listras** (`CalendarPrefs.holidayStyle`, `"band"` ou `"stripes"`, padrão Listras), guardado com as outras preferências no `localStorage` (`agenda_ssd_week_prefs`); vale para o mês e a semana. Listras usa `background-image` por cima da cor da célula, então hoje, selecionado e hover continuam valendo.
+- **Formulário (`MeetingForm`):** aviso abaixo da data assim que ela é escolhida. Ao salvar uma reunião que cai no feriado, o rodapé troca para "⚠ dd/mm é X. Marcar a reunião mesmo assim?" (Voltar / Marcar mesmo assim) — a pergunta vale para a data e o início em que foi feita (`holidayAskedFor`). Editar uma reunião que já estava naquele feriado não pergunta de novo. Meio expediente com início depois do horário: só informa.
+
+### Relatório em Excel
+
+`ReportPanel` busca os feriados do período (`reportRange`) antes de gerar. `agendaReport.workdaysOf` tira dos dias úteis os dias de seg–sex **sem expediente** (feriado ou ponto facultativo de dia inteiro — na lista da equipe o Carnaval vem como facultativo); meio expediente conta. O número vem com "menos N sem expediente" e a nota da planilha explica. Se a lista não carregar, o relatório sai sem descontar e avisa (na tela e na nota).
+
+### Seção Feriados do monitoramento (`components/HolidayPanel.tsx`)
+
+- **Importar planilha:** `utils/holidayImport.ts` lê .xlsx (ExcelJS, importado só ao escolher o arquivo) ou .csv/.txt.
+  - Colunas pelo nome do cabeçalho, sem acento: `data`, `titulo` (ou nome/feriado/descricao), `tipo`, `expediente` (opcional).
+  - Datas do Excel (getters UTC), dd/mm/aaaa ou aaaa-mm-dd; data que não existe é erro.
+  - Meio expediente pela coluna ou pelo título ("até às 13h", "até 13h30"; exige "h" ou ":", senão "até 2027" viraria horário); fora de 07:00–18:00 é erro.
+  - Texto: separador `;` `,` ou tab; sem nenhum deles no cabeçalho, 2+ espaços seguidos (colunas alinhadas, texto copiado de tabela). UTF-8, windows-1252 (CSV do Excel em português, quando aparece U+FFFD) ou UTF-16 (o "Unicode" do Bloco de Notas, pela marca FF FE / FE FF). Os dois últimos casos não importavam até 08/12/2026.
+  - Erros bloqueiam a importação; sábado/domingo é só aviso.
+- **Prévia:** `utils/holidayDiff.ts` compara com o que está gravado nos anos do arquivo: NOVO, ALTERADO, **MOVIDO** (um removido e um novo com o mesmo título sem parênteses, quando esse título é único entre os gravados do ano — os quatro "Ponto facultativo" nunca formam par), igual (recolhido) e removido; e conta as reuniões já marcadas nos dias que passam a ser feriado. Se um ano perderia 3 ou mais feriados e mais da metade do que tem, um alerta vermelho lembra que a importação troca o ano inteiro.
+- **Importar:** um `PUT /api/holidays/{ano}` por ano do arquivo, em sequência; se um falhar, a mensagem diz o que foi e o que não foi gravado.
+- **Um dia por vez** (`HolidayDayForm.tsx`): "+ Incluir um dia" e, em cada linha do ano, Editar e Excluir (confirmação na própria linha). Bloqueia data já ocupada antes de enviar; avisa sábado/domingo e reuniões já marcadas; ao mudar a data, explica que o dia antigo volta a ser comum.
+- **Anos gravados:** botões com a quantidade; "Baixar a lista de AAAA (.xlsx)" (`utils/holidayExport.ts`, mesmo formato da importação; a coluna `expediente` só entra se algum horário não puder ser lido do título) e "Apagar AAAA…" (lista vazia, com confirmação).
+- **Atividade:** `describeHolidayLog` transforma o registro do back em frase ("2027: 22 feriados · 1 novo, 1 removido"; "Alterou o feriado de 13/10/2027 para 28/10/2027 · Dia do Servidor Público").

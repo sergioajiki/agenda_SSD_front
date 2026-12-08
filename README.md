@@ -9,7 +9,7 @@ Detalhes de arquitetura, fluxos e decisões de implementação: [`docs/DOCUMENTA
 ### Agenda (`/calendar`)
 
 - **Calendário mensal e semanal**, alternados por um controle segmentado na barra superior.
-- **Barra de cima numa linha só:** Mensal/Semanal, navegação do mês ou da semana, “+ Agendar” e a conta. Logado, o nome abre um menu com Minha conta e, para ADMIN, Monitoramento; o Sair fica à vista. Sem login, o formulário fica atrás do botão Entrar.
+- **Barra de cima numa linha só:** Mensal/Semanal, navegação do mês ou da semana, “+ Agendar” e a conta. Logado, o nome abre um menu com Minha conta e, para ADMIN, Monitoramento; o Sair fica à vista. Sem login, o formulário fica atrás do botão Login (o Entrar é o botão do formulário).
 - **Painel do dia:** filtro por sala no topo, com quantas reuniões cada sala tem no dia, e lista compacta do dia (o que já passou fica apagado, o que está acontecendo ganha “agora”), seguida do próximo dia com reunião.
 - **Semanal em blocos:** cada reunião é um bloco do início ao fim, com selo da sala, e as que acontecem ao mesmo tempo ficam lado a lado. Tem linha da hora atual, “Seg–Sex” (o fim de semana aparece sozinho se tiver reunião) e intervalo de horas que se amplia para mostrar as reuniões fora dele. A semanal abre na semana do dia selecionado, e clicar num horário livre abre o agendamento já com a data e a hora.
 - **Três salas com cor própria** (vermelho / azul / teal) e **reunião online** (âmbar), com legenda no painel do dia, que também serve de filtro.
@@ -19,6 +19,7 @@ Detalhes de arquitetura, fluxos e decisões de implementação: [`docs/DOCUMENTA
 - **Agendamento em modal** ("+ Agendar"), com validação de horário e bloqueio para usuários não autenticados.
 - **Edição e exclusão de reunião**, restritas ao dono da reunião ou a administradores, com confirmação antes de excluir.
 - **Grade do mês até o fim da tela, com densidade adaptativa**: as semanas dividem a altura disponível, e quantas reuniões aparecem antes do “+N” depende da altura da célula. Com espaço sobrando, o título quebra em várias linhas; senão, cada reunião fica numa linha só com efeito de letreiro (desliza ao passar o mouse quando o texto não cabe). Com login, o “+” no canto superior direito do dia abre o agendamento com a data.
+- **Feriados** (desde 1.7.0): faixa com o nome no dia (violeta para feriado, cinza para ponto facultativo), fundo liso ou listrado à escolha na engrenagem, meio expediente na semanal (coluna marcada só até o horário) e ⚠ nas reuniões que caem num feriado. O formulário avisa e pergunta antes de marcar reunião num feriado.
 - **Atualização automática** das reuniões a cada 30s. No canto inferior direito, uma bolinha verde mostra que a agenda está em dia (o horário aparece ao passar o mouse). Ela só mostra texto quando há algo a dizer: "1 alteração", "Sem conexão" ou "Conectado".
 - **Responsivo em três faixas de largura**: ≥1024px mantém o layout de duas colunas lado a lado (com a grade e a coluna de detalhes crescendo em telas grandes, acima de 1800px); entre 768–1024px a coluna de detalhes empilha abaixo do calendário; abaixo de 768px a grade do mês vira uma lista de agenda por dia, e a navegação do mês desce para uma segunda linha da barra.
 
@@ -32,7 +33,8 @@ Detalhes de arquitetura, fluxos e decisões de implementação: [`docs/DOCUMENTA
 ### Tela de recepção (`/display`)
 
 - Tela pública, só de leitura, para uma TV/monitor na recepção: agenda de hoje, relógio e uma faixa de **"Próximos dias"** (letreiro contínuo ou carrossel paginado).
-- **Reuniões online**: quando cabem junto com as das salas nas 6 linhas, entram como linhas normais embaixo das salas. Quando não cabem, vão todas para uma faixa "Online" própria.
+- **Reuniões online**: quando cabem junto com as das salas nas 6 linhas, entram como linhas normais embaixo das salas. Quando não cabem, vão todas para uma faixa "Online" própria. Encerradas (de sala ou online) ficam esmaecidas até a vaga ser necessária.
+- **Feriado do dia** na linha da data (ex.: "sexta-feira · feriado nacional").
 - **Ocupa a tela inteira** em qualquer aparelho: o layout é desenhado em 900×575 e escalado para a janela (smart TV, monitor, notebook).
 - **Proteção contra marca na tela** (pixel shift): a tela inteira se desloca 2px num ciclo de 10 minutos.
 - **Banner da recepção** alternando com a agenda — imagem enviada pelo painel, com tamanho, canto, efeito, duração e intervalo configuráveis (ver abaixo).
@@ -42,13 +44,14 @@ Detalhes de arquitetura, fluxos e decisões de implementação: [`docs/DOCUMENTA
 Menu lateral com as seções em grupos e “← Voltar à agenda”; abre na mesma janela da agenda, e a agenda volta na mesma visão, mês, semana e dia.
 
 - **Visão geral** (abre nela) — servidor, reuniões de hoje e da semana, ocupação das salas, o que está acontecendo agora, usuários, backup, alertas e atividade recente.
-- **Atividade** — histórico de criação, edição e exclusão de reuniões, com quem fez de verdade, filtros por pessoa e por ação.
+- **Atividade** — histórico de criação, edição e exclusão de reuniões e das mudanças de feriados, com quem fez de verdade, filtros por pessoa e por ação.
 - **Usuários** — cadastro, troca de perfil (com confirmação), desativar/reativar e reset de senha.
+- **Feriados** (desde 1.7.0) — importa a lista do ano em planilha (.xlsx, .csv ou .txt) com prévia do que muda (novos, alterados, movidos, removidos e reuniões já marcadas nesses dias), inclui/altera/exclui um dia só, baixa a lista de um ano em .xlsx e apaga um ano.
 - **Exibição** — configuração da tela de recepção:
   - modo e velocidade da faixa "Próximos dias";
   - **banner**: envio da imagem (PNG ou JPG, até 1 MB), prévia antes de confirmar a troca, **Pausar/Retomar exibição** (vale na hora), tamanho (**tela cheia**, **1/4**, **1/9** ou **1/16 para logo**), canto, efeito (**fade** ou **subir de baixo**), duração na tela (5–60 s) e intervalo entre exibições (1–30 min).
 - **Backup** — backup avulso do banco e download.
-- **Relatórios** — relatório da agenda em Excel, mensal ou semanal, com a escolha das abas (Resumo, Reuniões, semanas) e das opções (quem agendou, reuniões online, cor por local).
+- **Relatórios** — relatório da agenda em Excel, mensal ou semanal, com a escolha das abas (Resumo, Reuniões, semanas) e das opções (quem agendou, reuniões online, cor por local). Os dias úteis descontam os dias sem expediente (feriados).
 
 ## Stack
 
@@ -122,7 +125,7 @@ Pré-requisito: uma instância da API backend acessível (este repositório é s
 |---|---|---|
 | `/calendar` | Público (agendar exige login) | A agenda |
 | `/display` | Público | Tela de recepção (TV/monitor) |
-| `/monitoring` | ADMIN | Logs, usuários, exibição, backup, relatórios e sobre |
+| `/monitoring` | ADMIN | Visão geral, atividade, usuários, feriados, exibição, backup, relatórios e sobre |
 | `/about` | Público | Status/health da API |
 
 ## Estrutura do projeto
@@ -132,7 +135,7 @@ src/
 ├─ app/
 │  ├─ calendar/     # página principal — a agenda em si
 │  ├─ display/      # tela de recepção: página, carrosséis, BannerOverlay, useDisplayScale
-│  ├─ monitoring/   # painel administrativo (logs, usuários, exibição, backup, relatórios, sobre)
+│  ├─ monitoring/   # painel administrativo (visão geral, atividade, usuários, feriados, exibição, backup, relatórios, sobre)
 │  └─ about/        # status/health da API
 ├─ components/
 │  ├─ calendar-layout/        # TopBar, CenterPanel, RightPanel, modal de reunião
@@ -142,13 +145,14 @@ src/
 │  ├─ AccountMenu / LoginForm / AccountModal / ForcedPasswordChangeModal
 │  ├─ SessionEndedNotice.tsx  # aviso fixo de sessão encerrada
 │  ├─ UserManagement.tsx      # aba Usuários do /monitoring
+│  ├─ HolidayPanel / HolidayDayForm # aba Feriados (importação e um dia por vez)
 │  ├─ DisplaySettingsPanel.tsx # aba Exibição (letreiro + banner)
 │  ├─ BackupPanel.tsx         # aba Backup
 │  └─ ReportPanel.tsx         # aba Relatórios (Excel; monta em utils/agendaReport.ts)
-├─ hooks/           # useAuth, useSessionActivity (sessão por inatividade), useMeetings, useFloatingMessage
-├─ services/        # chamadas à API (api, authService, meetingService, userService, displaySettingsService, backupService, healthService)
+├─ hooks/           # useAuth, useSessionActivity (sessão por inatividade), useMeetings, useHolidays (feriados da agenda), useFloatingMessage
+├─ services/        # chamadas à API (api, authService, meetingService, userService, holidayService, displaySettingsService, backupService, healthService)
 ├─ models/          # tipos TypeScript compartilhados
-└─ utils/           # authStorage (sessão no localStorage), roomStyles, utilitários de data/calendário
+└─ utils/           # authStorage (sessão no localStorage), roomStyles, holidayImport/holidayDiff/holidayLookup (feriados), displayRows (lista da TV), utilitários de data/calendário
 ```
 
 ## Salas e cores

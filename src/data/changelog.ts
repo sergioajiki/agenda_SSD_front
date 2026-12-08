@@ -15,6 +15,19 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.7.0",
+    date: "dez/2026",
+    changes: [
+      "Feriados na agenda: o mês, a semana e o dia mostram feriados e pontos facultativos, inclusive meio expediente (ex.: até 13h)",
+      "Nova seção Feriados no monitoramento: importa a lista do ano em planilha (.xlsx, .csv ou .txt), com prévia do que muda, e permite incluir, alterar ou excluir um dia só",
+      "Ao marcar reunião num feriado, o formulário avisa e pergunta antes; reuniões já marcadas nesses dias aparecem com ⚠",
+      "Engrenagem de exibição: feriados com fundo liso (Faixa) ou listrado (Listras)",
+      "Tela da recepção mostra o feriado do dia; reunião online encerrada fica esmaecida, como as das salas",
+      "Relatório em Excel desconta dos dias úteis os dias sem expediente",
+      "Botão da barra passou a se chamar Login, diferente do Entrar do formulário",
+    ],
+  },
+  {
     version: "1.6.1",
     date: "dez/2026",
     changes: [
