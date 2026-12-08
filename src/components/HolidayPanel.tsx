@@ -238,7 +238,7 @@ export default function HolidayPanel() {
   return (
     <div className="holiday-panel">
       <p className="holiday-intro">
-        Os feriados vêm de uma planilha (<b>.xlsx</b>) ou de um texto separado por ponto e vírgula (<b>.csv</b> ou <b>.txt</b>) e aparecem na agenda, na TV e no relatório.
+        Os feriados vêm de uma planilha (<b>.xlsx</b>) ou de um texto separado por ponto e vírgula (<b>.csv</b> ou <b>.txt</b>) e aparecem na agenda, no display da recepção e no relatório.
         Cada importação <b>troca os feriados dos anos que estão no arquivo</b>; os outros anos ficam como estão.
         Reuniões nunca são alteradas: as que caem num feriado continuam na agenda, com ⚠.
       </p>

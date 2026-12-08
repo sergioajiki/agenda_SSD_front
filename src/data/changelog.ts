@@ -25,6 +25,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Tela da recepção mostra o feriado do dia; reunião online encerrada fica esmaecida, como as das salas",
       "Relatório em Excel desconta dos dias úteis os dias sem expediente",
       "Botão da barra passou a se chamar Login, diferente do Entrar do formulário",
+      "Aba Exibição no display (antes Exibição da TV) em duas colunas, com uma miniatura da tela que mostra onde e de que tamanho o banner aparece",
     ],
   },
   {

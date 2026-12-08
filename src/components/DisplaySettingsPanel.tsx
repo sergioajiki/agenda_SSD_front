@@ -15,6 +15,7 @@ import {
   DisplayCarouselMode,
   DisplaySettingsResponse,
 } from "@/models/DisplaySettings";
+import BannerMiniature from "./BannerMiniature";
 import "./styles/DisplaySettingsPanel.css";
 
 const MIN_SECONDS = 2;
@@ -353,12 +354,16 @@ export default function DisplaySettingsPanel() {
   return (
     <div className="display-settings-panel">
       <p className="display-settings-intro">
-        Controla a faixa &quot;Próximos dias&quot; da tela de recepção (<code>/display</code>).
-        Vale pra qualquer TV que esteja mostrando a agenda — não precisa reiniciar nada,
-        a mudança aparece sozinha no próximo ciclo de atualização.
+        Vale para qualquer aparelho que esteja mostrando o <code>/display</code> — smart TV, monitor ou
+        notebook. Não precisa reiniciar nada: a mudança aparece sozinha no próximo ciclo de atualização.
       </p>
 
+      {/* Duas colunas em tela larga (1.7.0): antes era uma coluna de 480 px no
+          meio da página, com o banner lá embaixo. */}
+      <div className="display-settings-grid">
+      <div className="display-settings-col">
       <form className="display-settings-form" onSubmit={handleSave}>
+        <h3 className="banner-title">Próximos dias</h3>
         <div className="display-settings-field">
           <label htmlFor="display-mode">Modo de exibição</label>
           <select
@@ -396,9 +401,14 @@ export default function DisplaySettingsPanel() {
       {statusMessage && (
         <p className={`display-settings-status ${statusMessage.type}`}>{statusMessage.text}</p>
       )}
+      </div>
 
       <form className="display-settings-form banner-form" onSubmit={handleSaveBanner}>
         <h3 className="banner-title">Banner da recepção</h3>
+
+        <div className="banner-body">
+        {/* Esquerda: a imagem (atual ou nova), troca e situação */}
+        <div className="banner-col">
 
         <div className="banner-requirements">
           <div>Tamanho máximo<b>1 MB</b></div>
@@ -539,7 +549,10 @@ export default function DisplaySettingsPanel() {
             )}
           </div>
         )}
+        </div>
 
+        {/* Direita: os ajustes e a miniatura de como fica na tela */}
+        <div className="banner-col">
         <div className="banner-row">
           <div className="display-settings-field">
             <label htmlFor="banner-size">Tamanho na tela</label>
@@ -620,6 +633,14 @@ export default function DisplaySettingsPanel() {
           </div>
         </div>
 
+        <BannerMiniature
+          size={bannerSize}
+          position={bannerPosition}
+          imageUrl={pendingFile?.url ?? (hasImage ? getBannerUrl(bannerVersion) : null)}
+        />
+        </div>
+        </div>
+
         <div className="banner-footer">
           <button type="submit" disabled={bannerBusy} className="display-settings-save">
             {bannerBusy ? "Aguarde..." : "Salvar configurações do banner"}
@@ -630,6 +651,7 @@ export default function DisplaySettingsPanel() {
           )}
         </div>
       </form>
+      </div>
     </div>
   );
 }

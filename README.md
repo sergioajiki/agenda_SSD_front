@@ -47,7 +47,7 @@ Menu lateral com as seções em grupos e “← Voltar à agenda”; abre na mes
 - **Atividade** — histórico de criação, edição e exclusão de reuniões e das mudanças de feriados, com quem fez de verdade, filtros por pessoa e por ação.
 - **Usuários** — cadastro, troca de perfil (com confirmação), desativar/reativar e reset de senha.
 - **Feriados** (desde 1.7.0) — importa a lista do ano em planilha (.xlsx, .csv ou .txt) com prévia do que muda (novos, alterados, movidos, removidos e reuniões já marcadas nesses dias), inclui/altera/exclui um dia só, baixa a lista de um ano em .xlsx e apaga um ano.
-- **Exibição** — configuração da tela de recepção:
+- **Exibição no display** (antes “Exibição da TV”) — configuração da tela de recepção, em duas colunas desde a 1.7.0, com uma miniatura da tela que mostra onde e de que tamanho o banner aparece:
   - modo e velocidade da faixa "Próximos dias";
   - **banner**: envio da imagem (PNG ou JPG, até 1 MB), prévia antes de confirmar a troca, **Pausar/Retomar exibição** (vale na hora), tamanho (**tela cheia**, **1/4**, **1/9** ou **1/16 para logo**), canto, efeito (**fade** ou **subir de baixo**), duração na tela (5–60 s) e intervalo entre exibições (1–30 min).
 - **Backup** — backup avulso do banco e download.
@@ -146,7 +146,7 @@ src/
 │  ├─ SessionEndedNotice.tsx  # aviso fixo de sessão encerrada
 │  ├─ UserManagement.tsx      # aba Usuários do /monitoring
 │  ├─ HolidayPanel / HolidayDayForm # aba Feriados (importação e um dia por vez)
-│  ├─ DisplaySettingsPanel.tsx # aba Exibição (letreiro + banner)
+│  ├─ DisplaySettingsPanel.tsx # aba Exibição no display (letreiro + banner; miniatura em BannerMiniature.tsx)
 │  ├─ BackupPanel.tsx         # aba Backup
 │  └─ ReportPanel.tsx         # aba Relatórios (Excel; monta em utils/agendaReport.ts)
 ├─ hooks/           # useAuth, useSessionActivity (sessão por inatividade), useMeetings, useHolidays (feriados da agenda), useFloatingMessage

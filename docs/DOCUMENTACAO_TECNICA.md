@@ -268,7 +268,7 @@ Só ADMIN (checado ao montar; sem sessão ou sem role, volta para `/calendar`). 
 
 **Layout (desde a 1.6.0, opção A do runbook “Monitoramento: Novo Layout”):**
 - **Menu sempre à vista (opção B):** a página tem a altura da tela (`.admin-shell`, `height: 100dvh; overflow: hidden`) e só `.admin-main` rola, como na agenda. O título da seção e os filtros ficam presos no topo do conteúdo (`.admin-sticky`), com sombra quando há lista rolada embaixo. Atividade e Usuários desenham a barra de filtros nesse topo por portal (prop `toolbarSlot`). Trocar de seção volta o conteúdo ao topo. Não se usa `position: sticky` na página inteira porque o `globals.css` tem `html, body { overflow-x: hidden }`, que desliga o sticky em relação à janela.
-- **Menu lateral** com as seções em grupos (`app/monitoring/sections.ts`): Operação (Visão geral, Atividade), Cadastros (Usuários, Feriados — desde 1.7.0), Recepção (Exibição da TV), Dados (Backup, Relatórios) e Sistema (Sobre). No rodapé, “← Voltar à agenda” (`<Link href="/calendar">`) e o administrador logado. Abaixo de 900 px o menu vira uma faixa no topo, com as seções numa linha que rola para o lado.
+- **Menu lateral** com as seções em grupos (`app/monitoring/sections.ts`): Operação (Visão geral, Atividade), Cadastros (Usuários, Feriados — desde 1.7.0), Recepção (Exibição no display — até a 1.6.1, “Exibição da TV”), Dados (Backup, Relatórios) e Sistema (Sobre). No rodapé, “← Voltar à agenda” (`<Link href="/calendar">`) e o administrador logado. Abaixo de 900 px o menu vira uma faixa no topo, com as seções numa linha que rola para o lado.
 - **Seção pelo endereço:** cada seção tem um hash (`/monitoring#usuarios`, `#atividade`…), lido com `useSyncExternalStore` no evento `hashchange`. O Voltar do navegador passa entre seções e o F5 mantém a seção. Sem hash, abre na **Visão geral**.
 - **Mesma janela:** o menu da agenda abre o monitoramento na mesma aba (antes, `window.open` em aba nova). Ctrl+clique continua abrindo em outra aba. Para a volta, a agenda guarda na sessão da aba (`hooks/useSessionValue.ts`, `sessionStorage` via `useSyncExternalStore`) a visão (`agenda_ssd_view`), o mês (`agenda_ssd_month`), a semana (`agenda_ssd_week`) e o dia selecionado (`agenda_ssd_selected_date`). Fechar a aba esquece tudo.
 - A página busca `/api/admin/about` a cada minuto: alimenta a Visão geral e o “!” vermelho no item Backup do menu quando o último backup passou de 7 dias.
@@ -319,7 +319,10 @@ Relatório da agenda em `.xlsx`, montado no navegador por `utils/agendaReport.ts
 - Atualiza a cada minuto.
 - A rota pública `/about` mostra só a versão da tela, a do servidor e se ele está no ar.
 
-### Aba Exibição (`components/DisplaySettingsPanel.tsx`)
+### Aba Exibição no display (`components/DisplaySettingsPanel.tsx`)
+
+- **Desde a 1.7.0:** o nome era “Exibição da TV”, contra a regra de chamar de “tela de recepção” ou “display” (roda em smart TV, monitor ou notebook). O layout passou de uma coluna de 480 px para duas: “Próximos dias” à esquerda e o banner à direita, este em duas partes (imagem e situação | ajustes). Abaixo de 1180 px o banner empilha; abaixo de 900 px, tudo.
+- **Miniatura da tela** (`components/BannerMiniature.tsx`): retângulo 900×575 com a agenda em esquema e o banner por cima, no tamanho e no canto escolhidos (a imagem nova, antes de enviar, ou a atual), mudando na hora, antes de salvar. Usa as mesmas medidas do `/display` (1/4 = metade, 1/9 = um terço, 1/16 = um quarto, a 24 px da borda); se o `Display.css` mudar, ajustar o `DisplaySettingsPanel.css` junto.
 
 Dois formulários independentes:
 

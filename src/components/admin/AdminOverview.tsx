@@ -285,7 +285,7 @@ export default function AdminOverview({ about, aboutFailed, backupLate, onNaviga
                 </>
               )}{" "}
               <a className="admin-link" href="/display" target="_blank" rel="noopener noreferrer">
-                abrir a tela da TV ↗
+                abrir o display ↗
               </a>
             </p>
           )}

@@ -2,7 +2,7 @@
 
 > **Gerado automaticamente** por `npm run test:docs` a partir dos nomes dos testes. Não edite à mão: mude o teste (ou as descrições em `scripts/test-docs.mjs`) e gere de novo. O CI roda `npm run test:docs:check` e reprova o commit se esta lista não bater com os testes.
 
-**234 testes em 23 arquivos.** Rodar: `npm test`. Como e por que os testes são feitos assim: `docs/DOCUMENTACAO_TECNICA.md`, seção 6.
+**238 testes em 24 arquivos.** Rodar: `npm test`. Como e por que os testes são feitos assim: `docs/DOCUMENTACAO_TECNICA.md`, seção 6.
 
 🐞 = o teste protege a correção de um defeito real (regra: toda correção vem com um teste).
 
@@ -11,6 +11,7 @@
 | Arquivo | Área | Testes |
 |---|---|---:|
 | [`components/AccountMenu.test.tsx`](#srccomponentsaccountmenutesttsx) | Conta | 9 |
+| [`components/DisplaySettingsPanel.test.tsx`](#srccomponentsdisplaysettingspaneltesttsx) | Monitoramento | 4 |
 | [`components/HolidayDayForm.test.tsx`](#srccomponentsholidaydayformtesttsx) | Monitoramento | 7 |
 | [`components/HolidayPanel.test.tsx`](#srccomponentsholidaypaneltesttsx) | Monitoramento | 12 |
 | [`components/MeetingForm.test.tsx`](#srccomponentsmeetingformtesttsx) | Agendamento | 27 |
@@ -33,7 +34,7 @@
 | [`utils/holidayLookup.test.ts`](#srcutilsholidaylookuptestts) | Feriados | 9 |
 | [`utils/monthCell.test.ts`](#srcutilsmonthcelltestts) | Agenda mensal | 8 |
 | [`utils/roomStyles.test.ts`](#srcutilsroomstylestestts) | Salas | 5 |
-| **Total** | | **234** |
+| **Total** | | **238** |
 
 ## Defeitos corrigidos protegidos por teste
 
@@ -64,6 +65,17 @@ Menu do nome: Entrar, Minha conta, Monitoramento (só ADMIN) e Sair.
 7. clique dentro do menu não fecha
 8. Sair desloga e avisa
 9. nome de uma palavra só: uma inicial
+
+## src/components/DisplaySettingsPanel.test.tsx
+
+Exibição no display: a miniatura da tela mostra o banner no tamanho e no canto escolhidos, antes de salvar.
+
+**DisplaySettingsPanel — miniatura da tela**
+
+1. mostra o banner atual no tamanho e no canto salvos
+2. muda na hora, antes de salvar, ao trocar tamanho e canto
+3. sem imagem enviada, a miniatura mostra só o retângulo “Banner”
+4. textos de posição
 
 ## src/components/HolidayDayForm.test.tsx
 
