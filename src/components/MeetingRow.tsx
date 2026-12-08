@@ -1,7 +1,9 @@
 "use client";
 
 import { MeetingResponse } from "@/models/Meetings";
+import { Holiday } from "@/models/Holiday";
 import { getRoomColor, getRoomLabel } from "@/utils/roomStyles";
+import { affects, meetingWarning } from "@/utils/holidayLookup";
 import "./styles/MeetingRow.css";
 
 type MeetingRowProps = {
@@ -11,6 +13,8 @@ type MeetingRowProps = {
   userRole?: string | null;
   onDelete?: (id: number) => void;
   onEdit?: (meeting: MeetingResponse) => void;
+  /** Feriado do dia da reunião (1.7.0): se ela cair dentro dele, ganha o ⚠ */
+  holiday?: Holiday;
 };
 
 const hhmm = (time: string) => time.slice(0, 5);
@@ -22,7 +26,8 @@ const hhmm = (time: string) => time.slice(0, 5);
  * acontecendo ganha o destaque "agora". Editar e excluir seguem as regras do
  * cartão antigo: só o dono ou um ADMIN, e não se edita o que já começou.
  */
-export default function MeetingRow({ meeting, now, userId, userRole, onDelete, onEdit }: MeetingRowProps) {
+export default function MeetingRow({ meeting, now, userId, userRole, onDelete, onEdit, holiday }: MeetingRowProps) {
+  const onHoliday = affects(holiday, meeting.timeStart);
   const canModify = userId === meeting.userId || userRole === "ADMIN";
   const start = new Date(`${meeting.meetingDate}T${hhmm(meeting.timeStart)}`);
   const end = new Date(`${meeting.meetingDate}T${hhmm(meeting.timeEnd)}`);
@@ -56,6 +61,11 @@ export default function MeetingRow({ meeting, now, userId, userRole, onDelete, o
         </span>
         <span className="meeting-row-meta">
           {happening && <span className="meeting-row-now">agora</span>}
+          {onHoliday && holiday && (
+            <span className="meeting-row-holiday" title={meetingWarning(holiday)}>
+              ⚠ feriado
+            </span>
+          )}
           {getRoomLabel(meeting.meetingRoom)} · {meeting.userName}
         </span>
       </span>

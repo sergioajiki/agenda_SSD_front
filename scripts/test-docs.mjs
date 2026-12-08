@@ -19,15 +19,18 @@ const FILE_INFO = {
   "src/utils/authStorage.test.ts": ["Sessão", "Validade do token, sessão salva no navegador, última atividade e aviso de sessão encerrada."],
   "src/utils/roomStyles.test.ts": ["Salas", "Sala física ou online, cores, iniciais e nomes de exibição."],
   "src/utils/monthCell.test.ts": ["Agenda mensal", "Quantas reuniões cabem em cada célula do mês, o “+N” e quando o título quebra em linhas."],
-  "src/utils/agendaReport.test.ts": ["Relatório Excel", "Gera o .xlsx de verdade e lê de volta: abas, período, fórmulas, ocupação por sala e opções."],
+  "src/utils/agendaReport.test.ts": ["Relatório Excel", "Gera o .xlsx de verdade e lê de volta: abas, período, fórmulas, ocupação por sala, opções e dias úteis sem os feriados."],
   "src/utils/holidayImport.test.ts": ["Feriados", "Leitura da planilha de feriados (.xlsx e .csv): a lista real de 2027, erros e avisos por linha, formatos de data e horário, “até às 13h” no título, acentos do Excel."],
   "src/utils/holidayDiff.test.ts": ["Feriados", "Prévia da importação: novos, alterados, removidos, feriado movido de dia e reuniões já marcadas nos dias que viram feriado."],
   "src/utils/holidayExport.test.ts": ["Feriados", "“Baixar a lista atual”: a planilha gerada volta igual ao importar, colunas no formato da equipe; texto da importação na Atividade."],
+  "src/utils/holidayLookup.test.ts": ["Feriados", "Se uma reunião cai dentro do feriado (dia inteiro ou meio expediente), textos do tipo e do horário, nome curto para a agenda."],
+  "src/hooks/useHolidays.test.tsx": ["Feriados", "Feriados da agenda buscados por ano, uma vez só, atualizados a cada 5 minutos; sem servidor, a agenda fica sem feriados e sem erro."],
+  "src/components/MonthlyView.test.tsx": ["Agenda mensal", "Feriados no mês: faixa com o nome (violeta ou cinza), ⚠ nas reuniões dentro do feriado e a linha que a faixa ocupa na célula."],
   "src/hooks/useMeetings.test.ts": ["Sincronização", "Contagem de reuniões novas, alteradas e excluídas mostrada pela bolinha (“N alterações”)."],
   "src/hooks/useSessionValue.test.ts": ["Agenda", "Visão, mês, semana e dia lembrados na aba, para a volta do monitoramento."],
   "src/hooks/useCalendarPrefs.test.ts": ["Agenda", "Preferências da engrenagem: Seg–Sex e intervalo de horas da semanal."],
   "src/components/MeetingRow.test.tsx": ["Painel do dia", "Lista do dia: quem pode editar e excluir, reunião terminada e “agora”."],
-  "src/components/MeetingForm.test.tsx": ["Agendamento", "Formulário: sala livre ou ocupada antes de salvar, horário, validação e envio (servidor simulado)."],
+  "src/components/MeetingForm.test.tsx": ["Agendamento", "Formulário: sala livre ou ocupada antes de salvar, horário, validação, envio e o aviso de feriado com “Marcar mesmo assim?” (servidor simulado)."],
   "src/components/AccountMenu.test.tsx": ["Conta", "Menu do nome: Entrar, Minha conta, Monitoramento (só ADMIN) e Sair."],
   "src/components/RoomFilter.test.tsx": ["Barra e filtro", "Filtro por sala do painel do dia e navegação do período (◀ Mês ▶ Hoje) na barra de cima."],
   "src/components/UserManagement.test.tsx": ["Monitoramento", "Usuários: confirmação ao trocar o perfil (M3) e a própria conta protegida."],
@@ -37,6 +40,10 @@ const FILE_INFO = {
 
 /** "arquivo > grupo > teste" → defeito que o teste impede de voltar. */
 const REGRESSIONS = {
+  "src/utils/holidayImport.test.ts > lista .txt de 2026–2027 enviada em 08/12 > colunas alinhadas com espaços (como veio colado)":
+    "08/12/2026 (1.7.0, antes do deploy) — .txt com as colunas separadas por espaços não importava (“Não achei as colunas”).",
+  "src/utils/holidayImport.test.ts > lista .txt de 2026–2027 enviada em 08/12 > separado por tab, salvo como “Unicode” (UTF-16) pelo Bloco de Notas":
+    "08/12/2026 (1.7.0, antes do deploy) — .txt salvo como Unicode (UTF-16) era lido como “d a t a” e não importava.",
   "src/utils/dateUtils.test.ts > monthFromKey > lê o mês guardado como AAAA-MM":
     "04/12/2026 — as setas da agenda mensal pararam de trocar o mês (a expressão regular perdeu as barras invertidas).",
   "src/utils/dateUtils.test.ts > todayYmd > às 23h ainda é o mesmo dia (sem pular para amanhã pelo UTC)":

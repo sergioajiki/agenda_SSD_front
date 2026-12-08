@@ -3,11 +3,13 @@
 import { describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
 import { MeetingResponse } from "@/models/Meetings";
+import type { Holiday } from "@/models/Holiday";
 import {
   ReportOptions,
   buildAgendaReport,
   mondayOf,
   reportFileName,
+  reportRange,
   weeksOfMonth,
 } from "./agendaReport";
 
@@ -153,5 +155,53 @@ describe("relatório semanal", () => {
     expect(val(wb, "Resumo", "A4")).toBe(2); // 08/12 e 09/12
     expect(val(wb, "Resumo", "C4")).toBe(5); // seg–sex
     expect(val(wb, "Grade", "B3")).toBe("Seg 07/12");
+  });
+});
+
+// 1.7.0: os dias sem expediente (feriado ou ponto facultativo de dia
+// inteiro) saem dos dias úteis; meio expediente continua contando.
+describe("feriados no relatório", () => {
+  const FEB_2027: ReportOptions = { ...MONTH, year: 2027, month: 1 };
+  const HOLIDAYS_FEB: Holiday[] = [
+    { date: "2027-02-08", title: "Carnaval", type: "FACULTATIVO", until: null },
+    { date: "2027-02-09", title: "Carnaval", type: "FACULTATIVO", until: null },
+    { date: "2027-02-10", title: "Quarta-feira de Cinzas (ponto facultativo até às 13h)", type: "FACULTATIVO", until: "13:00" },
+    { date: "2027-01-01", title: "Confraternização Universal", type: "NACIONAL", until: null }, // fora do mês
+  ];
+  const note = (wb: ExcelJS.Workbook) => {
+    let text = "";
+    wb.getWorksheet("Resumo")!.eachRow((row) => row.eachCell((c) => {
+      if (typeof c.value === "string" && c.value.includes("Dias úteis")) text = c.value;
+    }));
+    return text;
+  };
+
+  it("fevereiro/2027: 20 dias de semana, 18 úteis (Carnaval sai, Cinzas até 13h fica)", async () => {
+    const wb = await open({ ...FEB_2027, holidays: HOLIDAYS_FEB }, []);
+    expect(val(wb, "Resumo", "C4")).toBe(18);
+    expect(val(wb, "Resumo", "C5")).toBe("dias úteis (seg–sex, menos 2 sem expediente)");
+    expect(note(wb)).toContain("2 no período");
+  });
+
+  it("feriado no sábado não muda a conta (dezembro/2027: Natal num sábado)", async () => {
+    const wb = await open({ ...MONTH, year: 2027, holidays: [{ date: "2027-12-25", title: "Natal", type: "NACIONAL", until: null }] }, []);
+    expect(val(wb, "Resumo", "C4")).toBe(23);
+  });
+
+  it("lista vazia (nenhum feriado importado): conta seg–sex", async () => {
+    const wb = await open({ ...FEB_2027, holidays: [] }, []);
+    expect(val(wb, "Resumo", "C4")).toBe(20);
+    expect(val(wb, "Resumo", "C5")).toBe("dias úteis (seg–sex)");
+  });
+
+  it("lista que não pôde ser carregada: não desconta e a nota avisa", async () => {
+    const wb = await open(FEB_2027, []);
+    expect(val(wb, "Resumo", "C4")).toBe(20);
+    expect(note(wb)).toContain("não pôde ser carregada");
+  });
+
+  it("reportRange: as datas que o relatório cobre, para buscar os feriados", () => {
+    expect(reportRange(FEB_2027)).toEqual({ from: "2027-02-01", to: "2027-02-28" });
+    expect(reportRange({ ...MONTH, kind: "week", weekStart: new Date(2026, 11, 30) })).toEqual({ from: "2026-12-28", to: "2027-01-03" });
   });
 });

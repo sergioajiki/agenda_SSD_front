@@ -2,7 +2,7 @@
 
 > **Gerado automaticamente** por `npm run test:docs` a partir dos nomes dos testes. Não edite à mão: mude o teste (ou as descrições em `scripts/test-docs.mjs`) e gere de novo. O CI roda `npm run test:docs:check` e reprova o commit se esta lista não bater com os testes.
 
-**178 testes em 18 arquivos.** Rodar: `npm test`. Como e por que os testes são feitos assim: `docs/DOCUMENTACAO_TECNICA.md`, seção 6.
+**212 testes em 21 arquivos.** Rodar: `npm test`. Como e por que os testes são feitos assim: `docs/DOCUMENTACAO_TECNICA.md`, seção 6.
 
 🐞 = o teste protege a correção de um defeito real (regra: toda correção vem com um teste).
 
@@ -12,28 +12,33 @@
 |---|---|---:|
 | [`components/AccountMenu.test.tsx`](#srccomponentsaccountmenutesttsx) | Conta | 8 |
 | [`components/HolidayPanel.test.tsx`](#srccomponentsholidaypaneltesttsx) | Monitoramento | 7 |
-| [`components/MeetingForm.test.tsx`](#srccomponentsmeetingformtesttsx) | Agendamento | 21 |
+| [`components/MeetingForm.test.tsx`](#srccomponentsmeetingformtesttsx) | Agendamento | 27 |
 | [`components/MeetingRow.test.tsx`](#srccomponentsmeetingrowtesttsx) | Painel do dia | 12 |
+| [`components/MonthlyView.test.tsx`](#srccomponentsmonthlyviewtesttsx) | Agenda mensal | 4 |
 | [`components/RoomFilter.test.tsx`](#srccomponentsroomfiltertesttsx) | Barra e filtro | 8 |
 | [`components/UserManagement.test.tsx`](#srccomponentsusermanagementtesttsx) | Monitoramento | 6 |
 | [`components/admin/ActivityLog.test.tsx`](#srccomponentsadminactivitylogtesttsx) | Monitoramento | 11 |
-| [`hooks/useCalendarPrefs.test.ts`](#srchooksusecalendarprefstestts) | Agenda | 5 |
+| [`hooks/useCalendarPrefs.test.ts`](#srchooksusecalendarprefstestts) | Agenda | 7 |
+| [`hooks/useHolidays.test.tsx`](#srchooksuseholidaystesttsx) | Feriados | 5 |
 | [`hooks/useMeetings.test.ts`](#srchooksusemeetingstestts) | Sincronização | 5 |
 | [`hooks/useSessionValue.test.ts`](#srchooksusesessionvaluetestts) | Agenda | 6 |
-| [`utils/agendaReport.test.ts`](#srcutilsagendareporttestts) | Relatório Excel | 12 |
+| [`utils/agendaReport.test.ts`](#srcutilsagendareporttestts) | Relatório Excel | 17 |
 | [`utils/authStorage.test.ts`](#srcutilsauthstoragetestts) | Sessão | 7 |
 | [`utils/dateUtils.test.ts`](#srcutilsdateutilstestts) | Datas | 16 |
 | [`utils/holidayDiff.test.ts`](#srcutilsholidaydifftestts) | Feriados | 12 |
 | [`utils/holidayExport.test.ts`](#srcutilsholidayexporttestts) | Feriados | 6 |
-| [`utils/holidayImport.test.ts`](#srcutilsholidayimporttestts) | Feriados | 23 |
+| [`utils/holidayImport.test.ts`](#srcutilsholidayimporttestts) | Feriados | 26 |
+| [`utils/holidayLookup.test.ts`](#srcutilsholidaylookuptestts) | Feriados | 9 |
 | [`utils/monthCell.test.ts`](#srcutilsmonthcelltestts) | Agenda mensal | 8 |
 | [`utils/roomStyles.test.ts`](#srcutilsroomstylestestts) | Salas | 5 |
-| **Total** | | **178** |
+| **Total** | | **212** |
 
 ## Defeitos corrigidos protegidos por teste
 
 | Teste | Defeito |
 |---|---|
+| `utils/holidayImport.test.ts` › colunas alinhadas com espaços (como veio colado) | 08/12/2026 (1.7.0, antes do deploy) — .txt com as colunas separadas por espaços não importava (“Não achei as colunas”). |
+| `utils/holidayImport.test.ts` › separado por tab, salvo como “Unicode” (UTF-16) pelo Bloco de Notas | 08/12/2026 (1.7.0, antes do deploy) — .txt salvo como Unicode (UTF-16) era lido como “d a t a” e não importava. |
 | `utils/dateUtils.test.ts` › lê o mês guardado como AAAA-MM | 04/12/2026 — as setas da agenda mensal pararam de trocar o mês (a expressão regular perdeu as barras invertidas). |
 | `utils/dateUtils.test.ts` › às 23h ainda é o mesmo dia (sem pular para amanhã pelo UTC) | até 30/11/2026 — depois das 20h, “hoje” virava o dia seguinte e o formulário recusava reunião para o próprio dia. |
 | `utils/dateUtils.test.ts` › recusa dia que não existe no mês (31/02, 31/04, 29/02 fora de ano bissexto) | 04/12/2026 (etapa 3 dos testes) — 31/02 era aceito e virava 03/03. |
@@ -75,7 +80,7 @@ Feriados: prévia da importação (novos, erros, movido, reuniões já marcadas)
 
 ## src/components/MeetingForm.test.tsx
 
-Formulário: sala livre ou ocupada antes de salvar, horário, validação e envio (servidor simulado).
+Formulário: sala livre ou ocupada antes de salvar, horário, validação, envio e o aviso de feriado com “Marcar mesmo assim?” (servidor simulado).
 
 **MeetingForm — sala ocupada**
 
@@ -107,6 +112,15 @@ Formulário: sala livre ou ocupada antes de salvar, horário, validação e envi
 20. edição: a própria reunião não conta como conflito e salva com updateMeeting
 21. bloqueado (sem login na agenda): campos desabilitados e sem botões de salvar
 
+**MeetingForm — feriado**
+
+22. a data escolhida é feriado: aviso logo abaixo da data
+23. salvar num feriado: primeiro pergunta, sem chamar o servidor; “Marcar mesmo assim” salva
+24. “Voltar” fecha a pergunta e não salva
+25. meio expediente até 13h: às 14:00 salva direto, com o aviso de que fica fora
+26. meio expediente até 13h: às 11:00 pergunta
+27. editar reunião que já estava nesse feriado: salva sem perguntar de novo
+
 ## src/components/MeetingRow.test.tsx
 
 Lista do dia: quem pode editar e excluir, reunião terminada e “agora”.
@@ -125,6 +139,17 @@ Lista do dia: quem pode editar e excluir, reunião terminada e “agora”.
 10. acontecendo: destaque 'agora' e não dá para editar (mas dá para excluir)
 11. terminada: fica apagada, sem 'agora'
 12. no fim exato já conta como terminada
+
+## src/components/MonthlyView.test.tsx
+
+Feriados no mês: faixa com o nome (violeta ou cinza), ⚠ nas reuniões dentro do feriado e a linha que a faixa ocupa na célula.
+
+**MonthlyView — feriados**
+
+1. faixa com o nome no alto da célula; feriado em violeta, ponto facultativo em cinza
+2. fundo listrado por padrão; com “Faixa” na engrenagem, fundo liso
+3. reunião dentro do feriado ganha o ⚠; depois do meio expediente, não
+4. a faixa ocupa uma linha: num dia de feriado cabe uma reunião a menos antes do “+N”
 
 ## src/components/RoomFilter.test.tsx
 
@@ -181,11 +206,25 @@ Preferências da engrenagem: Seg–Sex e intervalo de horas da semanal.
 
 **useCalendarPrefs**
 
-1. padrão: 07:00–18:00, só dias úteis
+1. padrão: 07:00–18:00, só dias úteis, feriados listrados
 2. lê o que estava salvo
 3. ignora horário inválido ou início depois do fim, mas aproveita o resto
-4. valor corrompido não quebra: fica o padrão
-5. mudar salva no navegador
+4. feriados: “Faixa” ou “Listras” é lembrado; valor desconhecido fica no padrão
+5. trocar o fundo dos feriados salva no navegador
+6. valor corrompido não quebra: fica o padrão
+7. mudar salva no navegador
+
+## src/hooks/useHolidays.test.tsx
+
+Feriados da agenda buscados por ano, uma vez só, atualizados a cada 5 minutos; sem servidor, a agenda fica sem feriados e sem erro.
+
+**HolidayProvider / useHolidays**
+
+1. busca o ano atual e o seguinte, um ano inteiro por chamada
+2. um ano que a agenda pede (navegando até 2028) é buscado uma vez só
+3. falha do servidor: a agenda fica sem feriados, sem erro
+4. a cada 5 minutos busca de novo: um feriado importado aparece sem F5
+5. fora do provider (componente sozinho): mapa vazio, sem chamar o servidor
 
 ## src/hooks/useMeetings.test.ts
 
@@ -214,7 +253,7 @@ Visão, mês, semana e dia lembrados na aba, para a volta do monitoramento.
 
 ## src/utils/agendaReport.test.ts
 
-Gera o .xlsx de verdade e lê de volta: abas, período, fórmulas, ocupação por sala e opções.
+Gera o .xlsx de verdade e lê de volta: abas, período, fórmulas, ocupação por sala, opções e dias úteis sem os feriados.
 
 **semanas do mês**
 
@@ -239,6 +278,14 @@ Gera o .xlsx de verdade e lê de volta: abas, período, fórmulas, ocupação po
 **relatório semanal**
 
 12. abas Resumo, Grade e Reuniões, só com a semana escolhida
+
+**feriados no relatório**
+
+13. fevereiro/2027: 20 dias de semana, 18 úteis (Carnaval sai, Cinzas até 13h fica)
+14. feriado no sábado não muda a conta (dezembro/2027: Natal num sábado)
+15. lista vazia (nenhum feriado importado): conta seg–sex
+16. lista que não pôde ser carregada: não desconta e a nota avisa
+17. reportRange: as datas que o relatório cobre, para buscar os feriados
 
 ## src/utils/authStorage.test.ts
 
@@ -383,6 +430,34 @@ Leitura da planilha de feriados (.xlsx e .csv): a lista real de 2027, erros e av
 21. lê datas e horários do Excel, texto formatado e a primeira aba
 22. arquivo que não é planilha de verdade volta como problema de leitura, sem quebrar a tela
 23. parseHolidayRows aceita as células do ExcelJS (fórmula e link viram o resultado/texto)
+
+**lista .txt de 2026–2027 enviada em 08/12**
+
+24. colunas alinhadas com espaços (como veio colado) 🐞
+25. separado por tab, salvo como “Unicode” (UTF-16) pelo Bloco de Notas 🐞
+26. um espaço só não separa colunas: título com espaços fica inteiro
+
+## src/utils/holidayLookup.test.ts
+
+Se uma reunião cai dentro do feriado (dia inteiro ou meio expediente), textos do tipo e do horário, nome curto para a agenda.
+
+**affects: a reunião cai dentro do feriado?**
+
+1. dia inteiro: qualquer horário
+2. meio expediente até 13h: 09:00 e 12:30 sim; 13:00 e 14:00 não
+3. sem feriado no dia: nunca
+
+**textos**
+
+4. tipo por extenso, com o horário do meio expediente
+5. nome curto sem os parênteses, para a faixa do mês e a etiqueta da semana
+6. horas: 13:00 → 13h, 13:30 → 13h30
+7. ponto facultativo é a variante cinza
+
+**apoio**
+
+8. mapa por data
+9. anos de um intervalo (a semana pode cruzar o ano)
 
 ## src/utils/monthCell.test.ts
 

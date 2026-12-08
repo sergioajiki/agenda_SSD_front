@@ -12,6 +12,7 @@
  */
 import type { Borders, Fill, RichText, Workbook, Worksheet } from "exceljs";
 import type { MeetingResponse } from "@/models/Meetings";
+import type { Holiday } from "@/models/Holiday";
 import { ONLINE_ROOM, PHYSICAL_ROOMS, getRoomColor } from "@/utils/roomStyles";
 
 export type ReportKind = "month" | "week";
@@ -35,6 +36,12 @@ export interface ReportOptions {
   includeOnline: boolean;
   colorByRoom: boolean;
   generatedBy: string;
+  /**
+   * Feriados do período (1.7.0). Os dias sem expediente — feriado ou ponto
+   * facultativo de dia inteiro — saem dos dias úteis; meio expediente conta.
+   * Ausente = a lista não pôde ser carregada: não desconta nada e a nota diz isso.
+   */
+  holidays?: Holiday[];
 }
 
 export const MONTH_NAMES = [
@@ -180,13 +187,32 @@ function roomIndex(room: string): number {
 const roomLabel = (room: string) => ROOM_LABEL[room] ?? room;
 const minutesOf = (rows: Row[]) => rows.reduce((t, r) => t + (r.end - r.start), 0);
 
-/** Dias úteis (seg–sex) do período — sem descontar feriados, que a agenda não conhece. */
-function workdaysOf(period: Period): Date[] {
+/** Datas de seg–sex do período sem expediente (feriado ou ponto facultativo de dia inteiro). */
+function daysOff(period: Period, holidays: Holiday[] = []): Set<string> {
+  const off = new Set<string>();
+  for (const h of holidays) {
+    if (h.until !== null) continue; // meio expediente conta como dia útil
+    const [y, m, d] = h.date.split("-").map(Number);
+    const date = new Date(y, m - 1, d);
+    if (date >= period.from && date <= period.to && isWeekday(date) && period.inPeriod(date)) off.add(h.date);
+  }
+  return off;
+}
+
+/** Dias úteis do período: seg–sex, menos os dias sem expediente (1.7.0; antes não descontava feriados). */
+function workdaysOf(period: Period, holidays: Holiday[] = []): Date[] {
+  const off = daysOff(period, holidays);
   const days: Date[] = [];
   for (let d = period.from; d <= period.to; d = addDays(d, 1)) {
-    if (isWeekday(d) && period.inPeriod(d)) days.push(d);
+    if (isWeekday(d) && period.inPeriod(d) && !off.has(ymd(d))) days.push(d);
   }
   return days;
+}
+
+/** Datas (aaaa-mm-dd) que o relatório cobre — para buscar os feriados antes de gerar. */
+export function reportRange(opts: ReportOptions): { from: string; to: string } {
+  const period = periodOf(opts);
+  return { from: ymd(period.from), to: ymd(period.to) };
 }
 
 /* ------------------------------------------------------------------ */
@@ -314,7 +340,8 @@ function buildSummary(wb: Workbook, rows: Row[], period: Period, opts: ReportOpt
   [28, 13, 13, 16, 34].forEach((w, i) => (ws.getColumn(i + 1).width = w));
   titleRows(ws, "E", `Relatório de uso das salas — ${period.label}`, generated);
 
-  const workdays = workdaysOf(period);
+  const workdays = workdaysOf(period, opts.holidays);
+  const offCount = daysOff(period, opts.holidays).size;
   const capacity = workdays.length * (DAY_END_MIN - DAY_START_MIN);
   const physical = rows.filter((r) => r.room !== ONLINE_ROOM);
   const avgOcc = capacity ? minutesOf(physical) / (capacity * PHYSICAL_ROOMS.length) : 0;
@@ -324,7 +351,7 @@ function buildSummary(wb: Workbook, rows: Row[], period: Period, opts: ReportOpt
   const kpis: [number, string, string][] = [
     [rows.length, "reuniões", "0"],
     [excelTime(minutesOf(rows)), "horas de reunião", "[h]:mm"],
-    [workdays.length, "dias úteis (seg–sex)", "0"],
+    [workdays.length, offCount ? `dias úteis (seg–sex, menos ${offCount} sem expediente)` : "dias úteis (seg–sex)", "0"],
     [avgOcc, "ocupação média das 3 salas", "0%"],
   ];
   kpis.forEach(([value, label, fmt], i) => {
@@ -438,7 +465,10 @@ function buildSummary(wb: Workbook, rows: Row[], period: Period, opts: ReportOpt
   const note = ws.getCell(r, 1);
   note.value =
     `Ocupação = horas de reunião na sala ÷ (dias úteis × 11 h, das ${hm(DAY_START_MIN)} às ${hm(DAY_END_MIN)}). ` +
-    "Dias úteis: segunda a sexta, sem descontar feriados. Reuniões online entram nas contagens, mas não ocupam sala.";
+    (opts.holidays
+      ? `Dias úteis: segunda a sexta, menos os dias sem expediente (feriados e pontos facultativos de dia inteiro: ${offCount} no período); meio expediente conta como dia útil. `
+      : "Dias úteis: segunda a sexta, sem descontar feriados (a lista de feriados não pôde ser carregada). ") +
+    "Reuniões online entram nas contagens, mas não ocupam sala.";
   note.font = { italic: true, size: 9, color: { argb: "FF666666" } };
   note.alignment = { wrapText: true, vertical: "top" };
   ws.getRow(r).height = 15;

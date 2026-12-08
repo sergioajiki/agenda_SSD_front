@@ -85,6 +85,35 @@ type WeekdaysToggleProps = {
   weekendForced?: boolean;
 };
 
+type HolidayStyleToggleProps = {
+  value: "band" | "stripes";
+  onChange: (value: "band" | "stripes") => void;
+};
+
+/** "Faixa | Listras" — fundo do dia de feriado (1.7.0), o mesmo nas duas visões */
+export function HolidayStyleToggle({ value, onChange }: HolidayStyleToggleProps) {
+  return (
+    <div className="view-settings-toggle" role="group" aria-label="Fundo dos feriados">
+      <button
+        type="button"
+        aria-pressed={value === "band"}
+        onClick={() => onChange("band")}
+        title="Dia de feriado com o fundo colorido liso"
+      >
+        Faixa
+      </button>
+      <button
+        type="button"
+        aria-pressed={value === "stripes"}
+        onClick={() => onChange("stripes")}
+        title="Dia de feriado com o fundo listrado"
+      >
+        Listras
+      </button>
+    </div>
+  );
+}
+
 /** "Seg–Sex | Semana" — o mesmo controle nas duas visões */
 export function WeekdaysToggle({ weekdaysOnly, onChange, weekendForced = false }: WeekdaysToggleProps) {
   return (

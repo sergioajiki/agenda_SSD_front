@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import MeetingRow from "@/components/MeetingRow";
+import { useHolidays } from "@/hooks/useHolidays";
+import { holidayKindText, isOptional } from "@/utils/holidayLookup";
 import RoomFilter from "@/components/RoomFilter";
 import { MeetingResponse } from "@/models/Meetings";
 import { addDays, parseDateString, ymd } from "@/utils/dateUtils";
@@ -65,6 +67,10 @@ export default function RightPanel({
   }, []);
   const today = ymd(now);
 
+  // 🔹 Feriados (1.7.0): faixa acima das reuniões do dia e ⚠ nas que caem nele
+  const holidays = useHolidays(selectedDate ? [Number(selectedDate.slice(0, 4))] : []);
+  const dayHoliday = selectedDate ? holidays.get(selectedDate) : undefined;
+
   const dayMeetings = useMemo(
     () => meetings.filter((m) => m.meetingDate === selectedDate).sort(byStart),
     [meetings, selectedDate]
@@ -114,10 +120,16 @@ export default function RightPanel({
                 {shown.length} {shown.length === 1 ? "reunião" : "reuniões"}
               </span>
             </h3>
+            {dayHoliday && (
+              <p className={`day-panel-holiday${isOptional(dayHoliday) ? " optional" : ""}`}>
+                <b>{dayHoliday.title}</b>
+                <span>{holidayKindText(dayHoliday)}</span>
+              </p>
+            )}
             {shown.length > 0 ? (
               <ul className="day-panel-rows">
                 {shown.map((m) => (
-                  <MeetingRow key={m.id} meeting={m} {...rowProps} />
+                  <MeetingRow key={m.id} meeting={m} holiday={dayHoliday} {...rowProps} />
                 ))}
               </ul>
             ) : (
@@ -142,7 +154,7 @@ export default function RightPanel({
             </h3>
             <ul className="day-panel-rows">
               {nextMeetings.map((m) => (
-                <MeetingRow key={m.id} meeting={m} {...rowProps} />
+                <MeetingRow key={m.id} meeting={m} holiday={holidays.get(nextDay)} {...rowProps} />
               ))}
             </ul>
           </>

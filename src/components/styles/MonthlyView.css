@@ -256,3 +256,61 @@
   padding: 2px 5px;
   cursor: pointer;
 }
+/* ===== Feriados (1.7.0) =====
+   Faixa com o nome no alto da célula: violeta para feriado, cinza para
+   ponto facultativo (nenhuma sala usa essas cores). A faixa ocupa uma linha
+   da célula — o MonthlyView desconta essa linha do cellLayout. */
+/* Fundo do dia de feriado, conforme a engrenagem ("Feriados"):
+   - Faixa: fundo colorido liso;
+   - Listras (padrão): fundo listrado, o mesmo da agenda semanal. Como
+     background-image, por cima da cor de fundo: hoje, selecionado e o
+     hover continuam valendo. */
+.calendar-cell.holiday {
+  background-color: #f1ecff;
+}
+
+.calendar-cell.holiday.optional {
+  background-color: #eef1f5;
+}
+
+.calendar-cell.holiday.stripes {
+  background-color: #dfdfdff3;
+  background-image: repeating-linear-gradient(-45deg, rgba(109, 40, 217, 0.07) 0 8px, rgba(109, 40, 217, 0.13) 8px 16px);
+}
+
+.calendar-cell.holiday.optional.stripes {
+  background-image: repeating-linear-gradient(-45deg, rgba(100, 116, 139, 0.07) 0 8px, rgba(100, 116, 139, 0.14) 8px 16px);
+}
+
+/* Hoje e dia selecionado mantêm o azul por cima do fundo do feriado */
+.calendar-cell.holiday.today,
+.calendar-cell.holiday.selected {
+  background-color: #e7f1ff;
+}
+
+.calendar-holiday-band {
+  flex-shrink: 0;
+  margin: -1px 0 4px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: #6d28d9;
+  color: #fff;
+  font-size: 0.78em;
+  font-weight: 700;
+  line-height: 18px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.calendar-cell.holiday.optional .calendar-holiday-band {
+  background: #64748b;
+}
+
+/* Reunião que cai dentro do feriado: ⚠ antes do horário (no horário, e não
+   no título, para não ser cortado pelas reticências do título) */
+.meeting-item--holiday .meeting-time::before {
+  content: "⚠ ";
+  font-family: Arial, sans-serif;
+  opacity: 1;
+}

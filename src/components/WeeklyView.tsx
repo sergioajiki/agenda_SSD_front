@@ -5,11 +5,14 @@ import { useSessionValue } from "@/hooks/useSessionValue";
 import { MeetingResponse } from "@/models/Meetings";
 import PeriodNav from "@/components/PeriodNav";
 import ViewSettings, {
+  HolidayStyleToggle,
   ViewSettingsNote,
   ViewSettingsRow,
   WeekdaysToggle,
 } from "@/components/ViewSettings";
 import { CalendarPrefs, DEFAULT_START_HOUR } from "@/hooks/useCalendarPrefs";
+import { useHolidays } from "@/hooks/useHolidays";
+import { affects, holidayKindText, holidayShortLabel, isOptional, meetingWarning, yearsBetween } from "@/utils/holidayLookup";
 
 // Funções utilitárias
 import {
@@ -248,6 +251,9 @@ export default function WeeklyView({
   const weekLast = ymd(addDays(currentWeekStart, 6));
   const weekMeetings = meetings.filter((m) => m.meetingDate >= weekKey && m.meetingDate <= weekLast);
 
+  /** 🔹 Feriados da semana (1.7.0): etiqueta no cabeçalho e coluna tingida */
+  const holidays = useHolidays(yearsBetween(weekKey, weekLast));
+
   /**
    * 🔹 Horários exibidos: o intervalo escolhido, ampliado quando alguma
    * reunião da semana começa antes ou termina depois dele. Antes, uma
@@ -400,6 +406,10 @@ export default function WeeklyView({
         />
       </ViewSettingsRow>
 
+      <ViewSettingsRow label="Feriados">
+        <HolidayStyleToggle value={prefs.holidayStyle} onChange={(value) => updatePrefs({ holidayStyle: value })} />
+      </ViewSettingsRow>
+
       {/* 🔹 Intervalo de horas exibido */}
       <ViewSettingsRow label="Horário exibido">
         <div className="calendar-hour-range">
@@ -478,6 +488,7 @@ export default function WeeklyView({
               let headClass = "calendar-day-col2v";
               if (dateStr === today) headClass += " today";
               if (dateStr === selectedDate) headClass += " selected";
+              const holiday = holidays.get(dateStr);
 
               return (
                 <div
@@ -488,6 +499,15 @@ export default function WeeklyView({
                   {/* Numa linha só ("Seg 30/11"): libera ~15px de altura pra grade */}
                   {DAY_NAMES[dayIdx]}{" "}
                   {String(date.getDate()).padStart(2, "0")}/{String(date.getMonth() + 1).padStart(2, "0")}
+                  {holiday && (
+                    <span
+                      className={`week-holiday-tag${isOptional(holiday) ? " optional" : ""}`}
+                      title={`${holiday.title} · ${holidayKindText(holiday)}`}
+                    >
+                      {/* O nome inteiro não cabe na linha do cabeçalho: vai no alto da coluna */}
+                      {isOptional(holiday) ? "facultativo" : "feriado"}
+                    </span>
+                  )}
                 </div>
               );
             })}
@@ -527,6 +547,15 @@ export default function WeeklyView({
                   weekMeetings.filter((m) => m.meetingDate === dateStr)
                 );
 
+                // Feriado: a coluna fica tingida o dia todo, ou só até o
+                // fim do expediente no meio expediente (ex.: até 13h)
+                const holiday = holidays.get(dateStr);
+                const holidayHeight = !holiday
+                  ? 0
+                  : holiday.until === null
+                    ? gridHeight
+                    : Math.min(gridHeight, Math.max(0, ((toMinutes(holiday.until) - gridStartMin) / 30) * SLOT_HEIGHT_PX));
+
                 return (
                   <div
                     key={dayIdx}
@@ -546,6 +575,16 @@ export default function WeeklyView({
                         }}
                       >
                         {hoverSlot.occupied ? "+" : `+ ${displayedHours[hoverSlot.index]}`}
+                      </div>
+                    )}
+
+                    {holidayHeight > 0 && holiday && (
+                      <div
+                        className={`week-holiday-shade${isOptional(holiday) ? " optional" : ""}${holiday.until ? " partial" : ""}${prefs.holidayStyle === "stripes" ? " stripes" : ""}`}
+                        style={{ height: holidayHeight }}
+                        title={`${holiday.title} · ${holidayKindText(holiday)}`}
+                      >
+                        <span className="week-holiday-label">{holidayShortLabel(holiday)}</span>
                       </div>
                     )}
 
@@ -574,6 +613,7 @@ export default function WeeklyView({
                       // Filtro da legenda: as outras salas ficam apagadas, sem
                       // sumir — continua dando pra ver que o horário tem reunião
                       if (selectedRoom && m.meetingRoom !== selectedRoom) blockClass += " dimmed";
+                      const onHoliday = affects(holiday, m.timeStart);
                       // Na última coluna, o bloco aberto pelo mouse cresce pra
                       // esquerda, senão sairia da grade pela direita
                       if (dayIdx === dayIndexes[dayIndexes.length - 1]) blockClass += " opens-left";
@@ -603,6 +643,7 @@ export default function WeeklyView({
                             e.stopPropagation();
                             onDayClick?.(dateStr);
                           }}
+                          title={onHoliday && holiday ? `⚠ ${meetingWarning(holiday)}` : undefined}
                         >
                           <div className="week-block-head">
                             <span
@@ -612,7 +653,10 @@ export default function WeeklyView({
                             >
                               {getRoomInitial(m.meetingRoom)}
                             </span>
-                            <span className="week-block-title">{m.title}</span>
+                            <span className="week-block-title">
+                              {onHoliday && "⚠ "}
+                              {m.title}
+                            </span>
                           </div>
                           {/* Horário: visível quando cabe; senão só com o bloco aberto pelo mouse */}
                           <span className={`week-block-time${showTime ? "" : " week-block-time--hover-only"}`}>

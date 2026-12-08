@@ -5,6 +5,7 @@ import MonthlyAgendaList from "@/components/MonthlyAgendaList";
 import WeeklyView from "@/components/WeeklyView";
 import PeriodNav from "@/components/PeriodNav";
 import ViewSettings, {
+  HolidayStyleToggle,
   ViewSettingsNote,
   ViewSettingsRow,
   WeekdaysToggle,
@@ -121,6 +122,9 @@ export default function CenterPanel({
           Sábado e domingo continuam visíveis porque este mês tem reunião no fim de semana.
         </ViewSettingsNote>
       )}
+      <ViewSettingsRow label="Feriados">
+        <HolidayStyleToggle value={prefs.holidayStyle} onChange={(value) => updatePrefs({ holidayStyle: value })} />
+      </ViewSettingsRow>
       <p className="view-settings-hint">Vale também para a agenda semanal.</p>
     </ViewSettings>
   ); // "Novembro de 2025"
@@ -170,6 +174,7 @@ export default function CenterPanel({
               selectedRoom={selectedRoom}
               currentDate={currentDate}
               hideWeekend={hideWeekend}
+              holidayStyle={prefs.holidayStyle}
               onAddMeeting={onAddMeeting}
             />
           </div>

@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { getMeetings } from "@/services/meetingService";
+import { getHolidays } from "@/services/holidayService";
 import { getStoredAuth } from "@/utils/authStorage";
 import {
   ReportKind,
@@ -9,6 +10,7 @@ import {
   buildAgendaReport,
   mondayOf,
   reportFileName,
+  reportRange,
   saveBlob,
   weeksOfMonth,
 } from "@/utils/agendaReport";
@@ -62,10 +64,19 @@ export default function ReportPanel() {
         generatedBy: getStoredAuth()?.name ?? "",
       };
       const meetings = await getMeetings();
-      const blob = await buildAgendaReport(meetings, opts);
+      // Feriados do período: os dias sem expediente saem dos dias úteis. Se
+      // a lista não vier, o relatório sai assim mesmo, sem descontar.
+      const range = reportRange(opts);
+      const holidays = await getHolidays(range.from, range.to).catch(() => undefined);
+      const blob = await buildAgendaReport(meetings, { ...opts, holidays });
       const fileName = reportFileName(opts);
       saveBlob(blob, fileName);
-      setStatus({ text: `✅ ${fileName} gerado.`, type: "success" });
+      setStatus({
+        text: holidays
+          ? `✅ ${fileName} gerado.`
+          : `✅ ${fileName} gerado, sem descontar feriados (a lista de feriados não pôde ser carregada).`,
+        type: "success",
+      });
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Erro ao gerar o relatório.";
       setStatus({ text: `❌ ${msg}`, type: "error" });
@@ -147,7 +158,8 @@ export default function ReportPanel() {
 
       <p className="report-panel-note">
         O arquivo abre na primeira aba marcada. Ocupação conta o expediente
-        de 07:00 às 18:00, de segunda a sexta, sem descontar feriados.
+        de 07:00 às 18:00, de segunda a sexta, menos os dias sem expediente
+        (feriados e pontos facultativos de dia inteiro, importados em Feriados).
       </p>
     </div>
   );

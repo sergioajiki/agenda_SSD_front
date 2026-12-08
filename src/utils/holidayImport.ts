@@ -16,7 +16,9 @@
  * - Tipo: nacional, estadual, municipal, facultativo / ponto facultativo; vazio = feriado.
  * - Meio expediente: coluna "expediente" (13:00, 13h); sem ela, lido do título
  *   ("até às 13h"). Tem de cair no horário da agenda, 07:00 a 18:00.
- * - .csv ou .txt (o mesmo conteúdo, só muda a extensão) com ; , ou tab; UTF-8, ou windows-1252 (o CSV que o Excel em português salva).
+ * - .csv ou .txt (o mesmo conteúdo, só muda a extensão) com ; , tab ou colunas
+ *   alinhadas com espaços; UTF-8, windows-1252 (o CSV que o Excel em português
+ *   salva) ou UTF-16 (o "Unicode" do Bloco de Notas).
  */
 import type { Holiday, HolidayType } from "@/models/Holiday";
 
@@ -77,23 +79,37 @@ export function cellValue(v: unknown): unknown {
 /**
  * Texto do CSV a partir dos bytes: UTF-8, e se aparecer o caractere de
  * substituição (U+FFFD) relê como windows-1252. Tira o BOM.
+ *
+ * UTF-16 (o "Unicode" do Bloco de Notas, e o "Texto Unicode" do Excel) é
+ * reconhecido pela marca no início do arquivo (FF FE ou FE FF) — sem isso,
+ * cada letra vinha separada por um caractere nulo ("d a t a").
  */
 export function decodeCsv(buffer: ArrayBuffer | Uint8Array): string {
+  const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder("utf-16le").decode(bytes.subarray(2));
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder("utf-16be").decode(bytes.subarray(2));
   let text = new TextDecoder("utf-8").decode(buffer);
   if (text.includes(String.fromCharCode(0xfffd))) {
     text = new TextDecoder("windows-1252").decode(buffer);
   }
-  return text.replace(/^﻿/, "");
+  return text.replace(/^\uFEFF/, "");
 }
 
 /** Divide o CSV em linhas e células. O separador (; , ou tab) é o que mais aparece na primeira linha. Aceita aspas. */
 export function splitCsv(text: string): string[][] {
   const lines = text
-    .replace(/^﻿/, "")
+    .replace(/^\uFEFF/, "")
     .split(/\r?\n/)
     .filter((l) => l.trim() !== "");
   if (!lines.length) return [];
   const first = lines[0];
+  // Sem ; , nem tab no cabeçalho, as colunas podem estar alinhadas com
+  // espaços (ex.: texto copiado de uma tabela, em que o tab virou espaços):
+  // aí o separador são 2 ou mais espaços seguidos — um espaço só continua
+  // dentro do título ("Dia do Servidor Público").
+  if (![";", ",", "\t"].some((s) => first.includes(s)) && / {2,}/.test(first.trim())) {
+    return lines.map((line) => line.trim().split(/ {2,}/));
+  }
   const sep = [";", ",", "\t"].sort((a, b) => first.split(b).length - first.split(a).length)[0];
   return lines.map((line) => {
     const out: string[] = [];

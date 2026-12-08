@@ -17,6 +17,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useMeetings } from "@/hooks/useMeetings";
 import { useEffect, useState } from "react";
 import { useSessionValue } from "@/hooks/useSessionValue";
+import { HolidayProvider } from "@/hooks/useHolidays";
 
 export default function CalendarPage() {
   /* 🔹 Hook de mensagens flutuantes (global) */
@@ -118,7 +119,7 @@ export default function CalendarPage() {
   };
 
   return (
-    <>
+    <HolidayProvider>
     {!user && <SessionEndedNotice />}
     {user?.mustChangePassword && (
       <ForcedPasswordChangeModal
@@ -198,6 +199,6 @@ export default function CalendarPage() {
         )
       }
     />
-    </>
+    </HolidayProvider>
   );
 }

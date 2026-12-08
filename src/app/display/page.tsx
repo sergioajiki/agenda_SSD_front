@@ -4,6 +4,10 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import { getMeetings } from "@/services/meetingService";
 import { getDisplaySettings } from "@/services/displaySettingsService";
+import { getHolidays } from "@/services/holidayService";
+import { Holiday } from "@/models/Holiday";
+import { holidayKindText } from "@/utils/holidayLookup";
+import { shortTitle } from "@/utils/holidayDiff";
 import { MeetingResponse } from "@/models/Meetings";
 import { DisplaySettingsResponse } from "@/models/DisplaySettings";
 import { getRoomColor, getRoomInitial, isOnlineMeeting } from "@/utils/roomStyles";
@@ -85,6 +89,7 @@ export default function DisplayPage() {
   const [now, setNow] = useState<Date>(() => new Date());
   const [settings, setSettings] = useState<DisplaySettingsResponse>(DEFAULT_DISPLAY_SETTINGS);
   const [activeTitleIndex, setActiveTitleIndex] = useState(0);
+  const [todayHoliday, setTodayHoliday] = useState<Holiday | null>(null);
   const { scale, width, height } = useDisplayScale();
 
   // Busca inicial + polling — sem toast de erro (tela sem ninguém pra ler),
@@ -126,6 +131,29 @@ export default function DisplayPage() {
 
     fetchSettings();
     const interval = setInterval(fetchSettings, POLL_INTERVAL_MS);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, []);
+
+  // Feriado de hoje (1.7.0) — mesma cadência e mesmo silêncio em erro. A
+  // data é lida a cada busca, então vira sozinha à meia-noite.
+  useEffect(() => {
+    let cancelled = false;
+
+    const fetchHoliday = async () => {
+      try {
+        const day = ymd(new Date());
+        const list = await getHolidays(day, day);
+        if (!cancelled) setTodayHoliday(list[0] ?? null);
+      } catch {
+        // silencioso de propósito — próximo poll tenta de novo
+      }
+    };
+
+    fetchHoliday();
+    const interval = setInterval(fetchHoliday, POLL_INTERVAL_MS);
     return () => {
       cancelled = true;
       clearInterval(interval);
@@ -280,7 +308,11 @@ export default function DisplayPage() {
             priority
           />
           <p className="display-day">
-            <span>{dayLabel}</span>
+            {/* Em feriado: "SEXTA-FEIRA · FERIADO NACIONAL", "QUARTA-FEIRA · PONTO FACULTATIVO ATÉ 13H" */}
+            <span className={todayHoliday?.date === today ? "display-day-holiday" : undefined}>
+              {dayLabel}
+              {todayHoliday?.date === today && ` · ${holidayKindText(todayHoliday).toLowerCase()}`}
+            </span>
             {dateLabel}
           </p>
           <p className="display-clock">{clockLabel}</p>
@@ -289,9 +321,11 @@ export default function DisplayPage() {
         <ul className={`display-list${isCompact ? " display-list--compact" : ""}`}>
           {visibleMeetings.length === 0 && (
             <li className="display-empty">
-              {onlineStripMeetings.length > 0
-                ? "📅 Nenhuma reunião nas salas hoje"
-                : "📅 Nenhuma reunião hoje"}
+              {todayHoliday?.date === today
+                ? `📅 ${shortTitle(todayHoliday.title)} · nenhuma reunião ${onlineStripMeetings.length > 0 ? "nas salas " : ""}hoje`
+                : onlineStripMeetings.length > 0
+                  ? "📅 Nenhuma reunião nas salas hoje"
+                  : "📅 Nenhuma reunião hoje"}
             </li>
           )}
 

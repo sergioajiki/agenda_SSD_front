@@ -225,3 +225,52 @@ describe("planilha .xlsx", () => {
     expect(rows[0]).toMatchObject({ date: "2027-04-21", title: "Tiradentes", type: "NACIONAL" });
   });
 });
+
+// 08/12/2026: lista enviada em .txt que não importava — colunas alinhadas
+// com espaços (o tab virou espaços ao copiar) e/ou arquivo salvo pelo Bloco
+// de Notas como "Unicode" (UTF-16). Os dois davam "Não achei as colunas".
+describe("lista .txt de 2026–2027 enviada em 08/12", () => {
+  const SENT = [
+    ["data", "titulo", "tipo"],
+    ["24/12/2026", "Véspera do Natal", "facultativo"],
+    ["25/12/2026", "Natal", "nacional"],
+    ["31/12/2026", "Véspera do Ano Novo", "facultativo"],
+    ...LIST_2027.split("\n").slice(1).map((l) => {
+      const [d, t, k] = l.split(";");
+      return [d.split("-").reverse().join("/"), t, k];
+    }),
+    ["26/08/2026", "Aniversário de Campo Grande", "municipal"],
+  ];
+  const utf16le = (text: string) => {
+    const t = "\uFEFF" + text;
+    const out = new Uint8Array(t.length * 2);
+    for (let i = 0; i < t.length; i++) {
+      out[2 * i] = t.charCodeAt(i) & 255;
+      out[2 * i + 1] = t.charCodeAt(i) >> 8;
+    }
+    return out;
+  };
+  const check = (file: HolidayFile) => {
+    const rows = rowsOf(file);
+    expect(rows).toHaveLength(26);
+    expect(errorsOf(rows)).toEqual([]);
+    const byYear = holidaysByYear(rows);
+    expect([...byYear.keys()]).toEqual([2026, 2027]);
+    expect(byYear.get(2026)!.map((h) => h.date)).toEqual(["2026-08-26", "2026-12-24", "2026-12-25", "2026-12-31"]);
+    expect(byYear.get(2026)![0]).toEqual({ date: "2026-08-26", title: "Aniversário de Campo Grande", type: "MUNICIPAL", until: null });
+    expect(byYear.get(2027)!.find((h) => h.date === "2027-02-10")?.until).toBe("13:00");
+  };
+
+  it("colunas alinhadas com espaços (como veio colado)", () => {
+    check(parseHolidayCsv(toBytes(SENT.map((l) => l.join("    ")).join("\r\n")), "feriados.txt"));
+  });
+
+  it("separado por tab, salvo como “Unicode” (UTF-16) pelo Bloco de Notas", () => {
+    check(parseHolidayCsv(utf16le(SENT.map((l) => l.join("\t")).join("\r\n")), "feriados.txt"));
+  });
+
+  it("um espaço só não separa colunas: título com espaços fica inteiro", () => {
+    const rows = rowsOf(csv("data  titulo  tipo\n13/10/2027  Dia do Servidor Público  facultativo"));
+    expect(rows[0]).toMatchObject({ date: "2027-10-13", title: "Dia do Servidor Público", type: "FACULTATIVO" });
+  });
+});

@@ -590,3 +590,8 @@
 .display-banner--slide-up.display-banner--sixteenth.display-banner--top-right {
   --slide-from: calc(400% + 48px);
 }
+
+/* Feriado de hoje (1.7.0): a linha do dia da semana ganha o tipo, em violeta */
+.display-day .display-day-holiday {
+  color: #6d28d9;
+}

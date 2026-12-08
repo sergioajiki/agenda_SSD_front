@@ -370,3 +370,37 @@
     flex: 1;
   }
 }
+
+/* =======================================================
+   🔹 Feriado na data escolhida (1.7.0)
+   ======================================================= */
+.meeting-form-holiday {
+  margin: 6px 0 0;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border-left: 3px solid #6d28d9;
+  background: #f5f3ff;
+  color: #3b0764;
+  font-size: 12.5px;
+}
+
+/* Meio expediente com a reunião depois do horário: só informa */
+.meeting-form-holiday.is-outside {
+  border-left-color: #94a3b8;
+  background: #f8fafc;
+  color: #475569;
+}
+
+/* "Marcar mesmo assim?" no lugar dos botões de sempre */
+.meeting-form-footer--holiday {
+  flex-wrap: wrap;
+  background: #f5f3ff;
+}
+
+.meeting-form-footer--holiday p {
+  flex: 1 1 220px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #3b0764;
+}

@@ -1,13 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MeetingResponse } from "@/models/Meetings";
+import { Holiday } from "@/models/Holiday";
 import { createMeeting, updateMeeting } from "@/services/meetingService";
+import { getHolidays } from "@/services/holidayService";
+import { HolidayProvider } from "@/hooks/useHolidays";
 import MeetingForm from "./MeetingForm";
 
 vi.mock("@/services/meetingService", () => ({
   createMeeting: vi.fn(),
   updateMeeting: vi.fn(),
 }));
+vi.mock("@/services/holidayService", () => ({ getHolidays: vi.fn() }));
 
 const DAY = "2027-03-10";
 
@@ -219,5 +223,81 @@ describe("MeetingForm — salvar", () => {
     renderForm({ isBlocked: true });
     expect(screen.getByLabelText("Título")).toBeDisabled();
     expect(screen.queryByRole("button", { name: /^Salvar/ })).toBeNull();
+  });
+});
+
+// 1.7.0: reunião num feriado — aviso na data e "Marcar mesmo assim?" antes
+// de salvar. O backend aceita; quem decide é a pessoa.
+describe("MeetingForm — feriado", () => {
+  const FULL_DAY: Holiday = { date: DAY, title: "Aniversário da Cidade", type: "MUNICIPAL", until: null };
+  const HALF_DAY: Holiday = { date: DAY, title: "Ponto facultativo (até às 13h)", type: "FACULTATIVO", until: "13:00" };
+
+  function renderWithHoliday(holiday: Holiday, props: Partial<Props> = {}) {
+    vi.mocked(getHolidays).mockResolvedValue([holiday]);
+    const onMeetingAdded = vi.fn();
+    render(
+      <HolidayProvider initialYears={[2027]}>
+        <MeetingForm onMeetingAdded={onMeetingAdded} isBlocked={false} userId={2} selectedDate={DAY} meetings={[BUSY_APOIO]} {...props} />
+      </HolidayProvider>,
+    );
+    return { onMeetingAdded };
+  }
+
+  it("a data escolhida é feriado: aviso logo abaixo da data", async () => {
+    renderWithHoliday(FULL_DAY);
+    expect(await screen.findByText(/10\/03 é/)).toHaveTextContent("10/03 é Aniversário da Cidade · feriado municipal.");
+  });
+
+  it("salvar num feriado: primeiro pergunta, sem chamar o servidor; “Marcar mesmo assim” salva", async () => {
+    vi.mocked(createMeeting).mockResolvedValue(meeting(20, "CIEGES", "11:00", "12:00"));
+    const { onMeetingAdded } = renderWithHoliday(FULL_DAY, { initialTimeStart: "11:00", initialRoom: "CIEGES" });
+    await screen.findByText(/10\/03 é/);
+    typeTitle("Reunião no feriado");
+    fireEvent.click(submitButton());
+
+    expect(screen.getByRole("alert")).toHaveTextContent("10/03 é Aniversário da Cidade. Marcar a reunião mesmo assim?");
+    expect(createMeeting).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Marcar mesmo assim" }));
+    await waitFor(() => expect(onMeetingAdded).toHaveBeenCalled());
+    expect(createMeeting).toHaveBeenCalledTimes(1);
+  });
+
+  it("“Voltar” fecha a pergunta e não salva", async () => {
+    renderWithHoliday(FULL_DAY, { initialTimeStart: "11:00", initialRoom: "CIEGES" });
+    await screen.findByText(/10\/03 é/);
+    typeTitle("Reunião");
+    fireEvent.click(submitButton());
+    fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
+    expect(screen.queryByText(/Marcar a reunião mesmo assim/)).toBeNull();
+    expect(submitButton()).toBeInTheDocument();
+    expect(createMeeting).not.toHaveBeenCalled();
+  });
+
+  it("meio expediente até 13h: às 14:00 salva direto, com o aviso de que fica fora", async () => {
+    vi.mocked(createMeeting).mockResolvedValue(meeting(21, "CIEGES", "14:00", "14:30"));
+    const { onMeetingAdded } = renderWithHoliday(HALF_DAY, { initialTimeStart: "14:00", initialRoom: "CIEGES" });
+    expect(await screen.findByText(/Este horário fica fora dele/)).toBeInTheDocument();
+    typeTitle("Reunião à tarde");
+    fireEvent.click(submitButton());
+    await waitFor(() => expect(onMeetingAdded).toHaveBeenCalled());
+  });
+
+  it("meio expediente até 13h: às 11:00 pergunta", async () => {
+    renderWithHoliday(HALF_DAY, { initialTimeStart: "11:00", initialRoom: "CIEGES" });
+    await screen.findByText(/10\/03 é/);
+    typeTitle("Reunião de manhã");
+    fireEvent.click(submitButton());
+    expect(screen.getByText(/Marcar a reunião mesmo assim/)).toBeInTheDocument();
+    expect(createMeeting).not.toHaveBeenCalled();
+  });
+
+  it("editar reunião que já estava nesse feriado: salva sem perguntar de novo", async () => {
+    const own = meeting(1, "APOIO", "09:00", "10:00", "Equipe do Apoio");
+    vi.mocked(updateMeeting).mockResolvedValue(own);
+    const { onMeetingAdded } = renderWithHoliday(FULL_DAY, { editMeeting: own, meetings: [own] });
+    await screen.findByText(/10\/03 é/);
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+    await waitFor(() => expect(onMeetingAdded).toHaveBeenCalled());
   });
 });

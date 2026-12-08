@@ -5,6 +5,8 @@ import { createMeeting, updateMeeting } from "@/services/meetingService";
 import { MeetingRequest, MeetingResponse } from "@/models/Meetings";
 import { ONLINE_ROOM, PHYSICAL_ROOMS, getRoomColor, isOnlineMeeting } from "@/utils/roomStyles";
 import { todayYmd } from "@/utils/dateUtils";
+import { useHolidays } from "@/hooks/useHolidays";
+import { affects, holidayKindText } from "@/utils/holidayLookup";
 import RoomDayTimeline, {
   TIMELINE_FIRST_MIN,
   TIMELINE_LAST_MIN,
@@ -72,6 +74,8 @@ export default function MeetingForm({
   const [fieldErrors, setFieldErrors] = useState<{ title?: string; date?: string; time?: string }>({});
   const [serverError, setServerError] = useState("");
   const [saving, setSaving] = useState(false);
+  // Data e início para os quais já se perguntou "marcar mesmo assim?" no feriado
+  const [holidayAskedFor, setHolidayAskedFor] = useState<string | null>(null);
 
   const isOnline = isOnlineMeeting(meetingRoom);
 
@@ -153,6 +157,21 @@ export default function MeetingForm({
   const endTimes = timeStart ? ALL_TIMES.filter((t) => t > timeStart) : ALL_TIMES.slice(1);
   const todayDate = todayYmd();
 
+  /**
+   * 🔹 Feriado (1.7.0): avisa assim que a data é escolhida e, ao salvar uma
+   * reunião que cai dentro dele, pergunta antes ("Marcar mesmo assim?"). O
+   * backend aceita: quem decide é a pessoa. Na edição de uma reunião que já
+   * estava nesse feriado, só o aviso, sem perguntar de novo.
+   */
+  const holidays = useHolidays(meetingDate ? [Number(meetingDate.slice(0, 4))] : []);
+  const holiday = meetingDate ? holidays.get(meetingDate) : undefined;
+  const onHoliday = !!holiday && (timeStart ? affects(holiday, timeStart) : holiday.until === null);
+  const alreadyOnHoliday =
+    !!editMeeting && editMeeting.meetingDate === meetingDate && affects(holiday, editMeeting.timeStart);
+  const holidayKey = `${meetingDate}|${timeStart}`;
+  const askingHoliday = onHoliday && !alreadyOnHoliday && holidayAskedFor === holidayKey;
+  const holidayDay = meetingDate.split("-").reverse().slice(0, 2).join("/");
+
   const clearErrors = () => {
     if (serverError) setServerError("");
   };
@@ -184,8 +203,13 @@ export default function MeetingForm({
     changeStart(start);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    submit(false);
+  };
+
+  /** Valida e salva. holidayConfirmed = a pessoa já respondeu "Marcar mesmo assim". */
+  const submit = async (holidayConfirmed: boolean) => {
     if (saving) return;
 
     if (!userId) {
@@ -200,6 +224,11 @@ export default function MeetingForm({
     else if (timeStart >= timeEnd) errors.time = "O término deve ser depois do início.";
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0 || conflict) return;
+
+    if (onHoliday && !alreadyOnHoliday && !holidayConfirmed) {
+      setHolidayAskedFor(holidayKey);
+      return;
+    }
 
     const meeting: MeetingRequest = {
       title: title.trim(),
@@ -327,6 +356,12 @@ export default function MeetingForm({
             {(fieldErrors.date || fieldErrors.time) && (
               <p className="meeting-form-error">⚠ {fieldErrors.date ?? fieldErrors.time}</p>
             )}
+            {holiday && (
+              <p className={`meeting-form-holiday${onHoliday ? "" : " is-outside"}`}>
+                {holidayDay} é <b>{holiday.title}</b> · {holidayKindText(holiday).toLowerCase()}.
+                {!onHoliday && timeStart && " Este horário fica fora dele."}
+              </p>
+            )}
           </div>
         </div>
 
@@ -419,7 +454,21 @@ export default function MeetingForm({
         </div>
       </div>
 
-      {!isBlocked && (
+      {!isBlocked && askingHoliday && holiday && (
+        <div className="meeting-form-footer meeting-form-footer--holiday" role="alert">
+          <p>
+            ⚠ {holidayDay} é {holiday.title}. Marcar a reunião mesmo assim?
+          </p>
+          <button type="button" className="btn-cancel" onClick={() => setHolidayAskedFor(null)}>
+            Voltar
+          </button>
+          <button type="button" className="btn-submit" onClick={() => submit(true)} disabled={saving}>
+            {saving ? "Salvando…" : "Marcar mesmo assim"}
+          </button>
+        </div>
+      )}
+
+      {!isBlocked && !askingHoliday && (
         <div className="meeting-form-footer">
           {onCancelEdit && (
             <button type="button" className="btn-cancel" onClick={onCancelEdit}>

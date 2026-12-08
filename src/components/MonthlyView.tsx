@@ -6,6 +6,8 @@ import { getRoomColor } from "@/utils/roomStyles";
 import { todayYmd, ymd } from "@/utils/dateUtils";
 import { DEFAULT_FIT_LINES, cellLayout, fitLinesFor } from "@/utils/monthCell";
 import MarqueeTitle from "./MarqueeTitle";
+import { useHolidays } from "@/hooks/useHolidays";
+import { affects, holidayKindText, holidayShortLabel, isOptional, meetingWarning } from "@/utils/holidayLookup";
 import "./styles/MonthlyView.css";
 
 const DAY_NAMES = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
@@ -22,6 +24,7 @@ type MonthlyCalendarProps = {
   selectedRoom?: string | null;            // Filtro de sala ativo (via legenda) — só afeta a lista de itens, não as bolinhas
   currentDate: Date;                       // Mês atualmente exibido — controlado pelo CenterPanel (nav mora na legenda)
   hideWeekend?: boolean;                   // "Seg–Sex" (engrenagem): esconde as colunas de sábado e domingo
+  holidayStyle?: "band" | "stripes";       // Feriados (engrenagem): fundo liso ou listrado
   // "+" no dia: abre o agendamento com a data. Só é passado com usuário
   // logado — sem ele, o "+" não aparece (em vez de mostrar e depois avisar).
   onAddMeeting?: (dateStr: string) => void;
@@ -34,6 +37,7 @@ export default function MonthlyView({
   selectedRoom = null,
   currentDate,
   hideWeekend = false,
+  holidayStyle = "stripes",
   onAddMeeting,
 }: MonthlyCalendarProps) {
   // 🔹 Estado interno para armazenar a data clicada (para destacar visualmente)
@@ -65,6 +69,9 @@ export default function MonthlyView({
   // 🔹 Extrai o ano e o mês atuais
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
+
+  // 🔹 Feriados do ano exibido (1.7.0): faixa com o nome no alto da célula
+  const holidays = useHolidays([year]);
 
   // 🔹 Define o primeiro e o último dia do mês
   const firstDay = new Date(year, month, 1);
@@ -137,6 +144,11 @@ export default function MonthlyView({
           let cellClass = "calendar-cell";
           if (isToday) cellClass += " today";
 
+          // 🔹 Feriado: faixa violeta com o nome (ponto facultativo em cinza)
+          const holiday = holidays.get(dateStr);
+          if (holiday) cellClass += isOptional(holiday) ? " holiday optional" : " holiday";
+          if (holiday && holidayStyle === "stripes") cellClass += " stripes";
+
           // 🟢 NOVO — aplica borda azul na célula selecionada
           const isSelected = localSelectedDate === dateStr;
           if (isSelected) cellClass += " selected";
@@ -161,7 +173,8 @@ export default function MonthlyView({
           // Quantas aparecem, quantas vão para o "+N", e se o título quebra
           // em linhas (regras e motivos em utils/monthCell.ts). O título
           // inteiro fica no title (dica ao passar o mouse) e no painel do dia.
-          const layout = cellLayout(sortedMeetings.length, fitLines);
+          // A faixa do feriado ocupa uma linha da célula
+          const layout = cellLayout(sortedMeetings.length, holiday ? Math.max(1, fitLines - 1) : fitLines);
           const visibleMeetings = sortedMeetings.slice(0, layout.visible);
           const hiddenCount = layout.hidden;
           const useWrapMode = layout.wrap;
@@ -208,14 +221,20 @@ export default function MonthlyView({
                 </span>
               </div>
 
+              {holiday && (
+                <div className="calendar-holiday-band" title={`${holiday.title} · ${holidayKindText(holiday)}`}>
+                  {holidayShortLabel(holiday)}
+                </div>
+              )}
+
               {/* Lista resumida das reuniões do dia */}
               <ul className="meeting-list">
                 {visibleMeetings.map((m) => (
                   <li
                     key={m.id}
-                    className={`meeting-item${useWrapMode ? " meeting-item--wrap" : ""}`}
+                    className={`meeting-item${useWrapMode ? " meeting-item--wrap" : ""}${affects(holiday, m.timeStart) ? " meeting-item--holiday" : ""}`}
                     style={{ backgroundColor: getRoomColor(m.meetingRoom) }}
-                    title={`${m.timeStart} · ${m.title}`}
+                    title={`${m.timeStart} · ${m.title}${holiday && affects(holiday, m.timeStart) ? ` — ⚠ ${meetingWarning(holiday)}` : ""}`}
                   >
                     <span className="meeting-time">{m.timeStart}</span>
                     {useWrapMode ? (

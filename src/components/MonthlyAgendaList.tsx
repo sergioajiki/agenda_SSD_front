@@ -3,6 +3,8 @@
 import { MeetingResponse } from "@/models/Meetings";
 import { getRoomColor, getRoomInitial } from "@/utils/roomStyles";
 import { todayYmd, ymd } from "@/utils/dateUtils";
+import { useHolidays } from "@/hooks/useHolidays";
+import { affects, holidayKindText, holidayShortLabel, isOptional } from "@/utils/holidayLookup";
 import "./styles/MonthlyAgendaList.css";
 
 const WEEKDAY_NAMES = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
@@ -33,6 +35,7 @@ export default function MonthlyAgendaList({
   const month = currentDate.getMonth();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const today = todayYmd();
+  const holidays = useHolidays([year]);
 
   const dayGroups = Array.from({ length: daysInMonth }, (_, i) => i + 1)
     .map((day) => {
@@ -45,9 +48,10 @@ export default function MonthlyAgendaList({
       const sorted = [...roomFiltered].sort((a, b) =>
         a.timeStart.localeCompare(b.timeStart)
       );
-      return { day, dateObj, dateStr, meetings: sorted };
+      return { day, dateObj, dateStr, meetings: sorted, holiday: holidays.get(dateStr) };
     })
-    .filter((group) => group.meetings.length > 0);
+    // Dias com reunião, e também os feriados (mesmo sem reunião)
+    .filter((group) => group.meetings.length > 0 || group.holiday);
 
   if (dayGroups.length === 0) {
     return <p className="agenda-empty">Nenhuma reunião neste mês.</p>;
@@ -55,7 +59,7 @@ export default function MonthlyAgendaList({
 
   return (
     <ul className="agenda-list">
-      {dayGroups.map(({ day, dateObj, dateStr, meetings: dayMeetings }) => {
+      {dayGroups.map(({ day, dateObj, dateStr, meetings: dayMeetings, holiday }) => {
         let groupClass = "agenda-day-group";
         if (dateStr === today) groupClass += " today";
         if (dateStr === selectedDate) groupClass += " selected";
@@ -68,11 +72,22 @@ export default function MonthlyAgendaList({
           >
             <p className="agenda-day-header">
               {WEEKDAY_NAMES[dateObj.getDay()]} {day}
+              {holiday && (
+                <span
+                  className={`agenda-day-holiday${isOptional(holiday) ? " optional" : ""}`}
+                  title={`${holiday.title} · ${holidayKindText(holiday)}`}
+                >
+                  {holidayShortLabel(holiday)}
+                </span>
+              )}
             </p>
             <ul className="agenda-row-list">
               {dayMeetings.map((m) => (
                 <li key={m.id} className="agenda-row">
-                  <span className="agenda-row-time">{m.timeStart}</span>
+                  <span className="agenda-row-time">
+                    {affects(holiday, m.timeStart) && <span aria-label="Cai no feriado">⚠ </span>}
+                    {m.timeStart}
+                  </span>
                   <span
                     className="agenda-row-room"
                     style={{ backgroundColor: getRoomColor(m.meetingRoom) }}
