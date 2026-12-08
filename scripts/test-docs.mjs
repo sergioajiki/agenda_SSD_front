@@ -26,6 +26,7 @@ const FILE_INFO = {
   "src/utils/holidayLookup.test.ts": ["Feriados", "Se uma reunião cai dentro do feriado (dia inteiro ou meio expediente), textos do tipo e do horário, nome curto para a agenda."],
   "src/hooks/useHolidays.test.tsx": ["Feriados", "Feriados da agenda buscados por ano, uma vez só, atualizados a cada 5 minutos; sem servidor, a agenda fica sem feriados e sem erro."],
   "src/components/MonthlyView.test.tsx": ["Agenda mensal", "Feriados no mês: faixa com o nome (violeta ou cinza), ⚠ nas reuniões dentro do feriado e a linha que a faixa ocupa na célula."],
+  "src/utils/displayRows.test.ts": ["TV da recepção", "Quais reuniões de hoje entram na lista da TV: salas primeiro, online embaixo ou na faixa, encerradas esmaecidas até precisarem da vaga, “+N mais tarde”."],
   "src/hooks/useMeetings.test.ts": ["Sincronização", "Contagem de reuniões novas, alteradas e excluídas mostrada pela bolinha (“N alterações”)."],
   "src/hooks/useSessionValue.test.ts": ["Agenda", "Visão, mês, semana e dia lembrados na aba, para a volta do monitoramento."],
   "src/hooks/useCalendarPrefs.test.ts": ["Agenda", "Preferências da engrenagem: Seg–Sex e intervalo de horas da semanal."],
@@ -41,6 +42,8 @@ const FILE_INFO = {
 
 /** "arquivo > grupo > teste" → defeito que o teste impede de voltar. */
 const REGRESSIONS = {
+  "src/utils/displayRows.test.ts > pickDisplayRows > online encerrada fica na lista (esmaecida na tela), embaixo das salas":
+    "08/12/2026 (1.7.0) — na TV, a reunião online sumia assim que terminava; agora fica esmaecida, como as das salas, até a vaga ser necessária.",
   "src/utils/holidayImport.test.ts > lista .txt de 2026–2027 enviada em 08/12 > colunas alinhadas com espaços (como veio colado)":
     "08/12/2026 (1.7.0, antes do deploy) — .txt com as colunas separadas por espaços não importava (“Não achei as colunas”).",
   "src/utils/holidayImport.test.ts > lista .txt de 2026–2027 enviada em 08/12 > separado por tab, salvo como “Unicode” (UTF-16) pelo Bloco de Notas":

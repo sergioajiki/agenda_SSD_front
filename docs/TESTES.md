@@ -2,7 +2,7 @@
 
 > **Gerado automaticamente** por `npm run test:docs` a partir dos nomes dos testes. Não edite à mão: mude o teste (ou as descrições em `scripts/test-docs.mjs`) e gere de novo. O CI roda `npm run test:docs:check` e reprova o commit se esta lista não bater com os testes.
 
-**228 testes em 22 arquivos.** Rodar: `npm test`. Como e por que os testes são feitos assim: `docs/DOCUMENTACAO_TECNICA.md`, seção 6.
+**234 testes em 23 arquivos.** Rodar: `npm test`. Como e por que os testes são feitos assim: `docs/DOCUMENTACAO_TECNICA.md`, seção 6.
 
 🐞 = o teste protege a correção de um defeito real (regra: toda correção vem com um teste).
 
@@ -26,18 +26,20 @@
 | [`utils/agendaReport.test.ts`](#srcutilsagendareporttestts) | Relatório Excel | 17 |
 | [`utils/authStorage.test.ts`](#srcutilsauthstoragetestts) | Sessão | 7 |
 | [`utils/dateUtils.test.ts`](#srcutilsdateutilstestts) | Datas | 16 |
+| [`utils/displayRows.test.ts`](#srcutilsdisplayrowstestts) | TV da recepção | 6 |
 | [`utils/holidayDiff.test.ts`](#srcutilsholidaydifftestts) | Feriados | 12 |
 | [`utils/holidayExport.test.ts`](#srcutilsholidayexporttestts) | Feriados | 9 |
 | [`utils/holidayImport.test.ts`](#srcutilsholidayimporttestts) | Feriados | 26 |
 | [`utils/holidayLookup.test.ts`](#srcutilsholidaylookuptestts) | Feriados | 9 |
 | [`utils/monthCell.test.ts`](#srcutilsmonthcelltestts) | Agenda mensal | 8 |
 | [`utils/roomStyles.test.ts`](#srcutilsroomstylestestts) | Salas | 5 |
-| **Total** | | **228** |
+| **Total** | | **234** |
 
 ## Defeitos corrigidos protegidos por teste
 
 | Teste | Defeito |
 |---|---|
+| `utils/displayRows.test.ts` › online encerrada fica na lista (esmaecida na tela), embaixo das salas | 08/12/2026 (1.7.0) — na TV, a reunião online sumia assim que terminava; agora fica esmaecida, como as das salas, até a vaga ser necessária. |
 | `utils/holidayImport.test.ts` › colunas alinhadas com espaços (como veio colado) | 08/12/2026 (1.7.0, antes do deploy) — .txt com as colunas separadas por espaços não importava (“Não achei as colunas”). |
 | `utils/holidayImport.test.ts` › separado por tab, salvo como “Unicode” (UTF-16) pelo Bloco de Notas | 08/12/2026 (1.7.0, antes do deploy) — .txt salvo como Unicode (UTF-16) era lido como “d a t a” e não importava. |
 | `utils/dateUtils.test.ts` › lê o mês guardado como AAAA-MM | 04/12/2026 — as setas da agenda mensal pararam de trocar o mês (a expressão regular perdeu as barras invertidas). |
@@ -371,6 +373,19 @@ Mês guardado da agenda, dias e semanas, “hoje” no fuso local, leitura e for
 14. normalizeDateString troca barras e pontos por hífen
 15. combineYmdAndHHmm junta data e hora no horário local
 16. generateHours lista as 48 meias horas, de 00:00 a 23:30
+
+## src/utils/displayRows.test.ts
+
+Quais reuniões de hoje entram na lista da TV: salas primeiro, online embaixo ou na faixa, encerradas esmaecidas até precisarem da vaga, “+N mais tarde”.
+
+**pickDisplayRows**
+
+1. online encerrada fica na lista (esmaecida na tela), embaixo das salas 🐞
+2. todas as online já terminaram: continuam na lista enquanto houver vaga
+3. encerrada só sai para dar lugar a uma que ainda vai acontecer (fica a mais recente)
+4. com vaga, a online encerrada mais recente fica no lugar de uma sala encerrada mais antiga
+5. online que ainda vão acontecer não cabem com as salas: vão todas para a faixa; encerrada não vai
+6. sem online: salas como antes (encerradas preenchem as vagas, +N quando não cabe)
 
 ## src/utils/holidayDiff.test.ts
 
