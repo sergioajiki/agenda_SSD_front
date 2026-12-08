@@ -2,7 +2,7 @@
 // (O ExcelJS gera e lê o .xlsx com as APIs do Node.)
 import { describe, expect, it } from "vitest";
 import type { Holiday } from "@/models/Holiday";
-import { buildHolidayWorkbook, describeHolidayLog, holidayFileName, needsUntilColumn } from "./holidayExport";
+import { buildHolidayWorkbook, describeHolidayLog, holidayFileName, isHolidayImportLog, needsUntilColumn } from "./holidayExport";
 import { diffHolidays } from "./holidayDiff";
 import { holidaysByYear, parseHolidayCsv, parseHolidayXlsx } from "./holidayImport";
 import { LIST_2027, toBytes } from "./holidayFixtures.test-data";
@@ -61,5 +61,23 @@ describe("Atividade: texto da importação", () => {
   it("texto fora do formato aparece como veio", () => {
     expect(describeHolidayLog("outra coisa")).toBe("outra coisa");
     expect(describeHolidayLog(null)).toBe("");
+  });
+});
+
+describe("Atividade: um dia só (incluir, alterar, excluir)", () => {
+  it("frases de cada operação; mudança de data diz de onde veio", () => {
+    expect(describeHolidayLog("{operacao=incluiu, data=20/03/2027, titulo=Ponto facultativo}")).toBe("Incluiu o feriado 20/03/2027 · Ponto facultativo");
+    expect(describeHolidayLog("{operacao=alterou, data=28/10/2027, de=13/10/2027, titulo=Dia do Servidor Público}"))
+      .toBe("Alterou o feriado de 13/10/2027 para 28/10/2027 · Dia do Servidor Público");
+    expect(describeHolidayLog("{operacao=excluiu, data=13/10/2027, titulo=Dia do Servidor Público}")).toBe("Excluiu o feriado 13/10/2027 · Dia do Servidor Público");
+  });
+
+  it("título com vírgula e sinal de igual chega inteiro", () => {
+    expect(describeHolidayLog("{operacao=incluiu, data=21/04/2027, titulo=Tiradentes, herói = mártir}")).toBe("Incluiu o feriado 21/04/2027 · Tiradentes, herói = mártir");
+  });
+
+  it("importação ou dia só", () => {
+    expect(isHolidayImportLog("{ano=2027, total=22, novos=0, alterados=0, removidos=0}")).toBe(true);
+    expect(isHolidayImportLog("{operacao=incluiu, data=20/03/2027, titulo=Ponto facultativo}")).toBe(false);
   });
 });

@@ -3,12 +3,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Holiday, HOLIDAY_TYPE_LABEL, HolidayYear } from "@/models/Holiday";
 import { MeetingResponse } from "@/models/Meetings";
-import { getHolidays, getHolidayYears, replaceHolidayYear } from "@/services/holidayService";
+import { addHoliday, deleteHoliday, getHolidays, getHolidayYears, replaceHolidayYear, updateHoliday } from "@/services/holidayService";
 import { getMeetings } from "@/services/meetingService";
 import { HolidayFile, HolidayRow, holidaysByYear, readHolidayFile } from "@/utils/holidayImport";
 import { diffHolidays, HolidayDiff, HolidayDiffRow, shortTitle } from "@/utils/holidayDiff";
 import { buildHolidayXlsx, holidayFileName } from "@/utils/holidayExport";
 import { saveBlob } from "@/utils/agendaReport";
+import HolidayDayForm from "./HolidayDayForm";
 import "./styles/HolidayPanel.css";
 
 const WEEKDAYS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
@@ -25,7 +26,9 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 const errorText = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
 
 type Status = { text: string; type: "success" | "error" } | null;
-type Pending = { file: HolidayFile; diff: HolidayDiff | null };
+/** storedCount: quantos feriados cada ano do arquivo tem gravados hoje (para o alerta de remoção em massa). */
+type Pending = { file: HolidayFile; diff: HolidayDiff | null; storedCount?: Map<number, number> };
+type DayForm = { editing: Holiday | null } | null;
 
 /**
  * 🔹 Seção Feriados do monitoramento (1.7.0), só ADMIN.
@@ -38,6 +41,10 @@ type Pending = { file: HolidayFile; diff: HolidayDiff | null };
  *
  * O arquivo não fica guardado no sistema — só os feriados. "Baixar a lista"
  * gera de volta a planilha de um ano no mesmo formato.
+ *
+ * Para um dia só (um ponto facultativo decretado de última hora, um nome a
+ * corrigir, um feriado que mudou de data) há "+ Incluir um dia" e, em cada
+ * linha do ano, Editar e Excluir — sem reimportar o ano inteiro.
  */
 export default function HolidayPanel() {
   const [years, setYears] = useState<HolidayYear[] | null>(null);
@@ -52,6 +59,11 @@ export default function HolidayPanel() {
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<Status>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+
+  // Um dia por vez
+  const [dayForm, setDayForm] = useState<DayForm>(null);
+  const [formMeetings, setFormMeetings] = useState<MeetingResponse[]>([]);
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
 
   const loadYears = useCallback(async () => {
     try {
@@ -105,7 +117,9 @@ export default function HolidayPanel() {
         Promise.all(fileYears.map((y) => getHolidays(`${y}-01-01`, `${y}-12-31`))).then((l) => l.flat()),
         getMeetings().catch((): MeetingResponse[] => []),
       ]);
-      setPending({ file: parsed, diff: diffHolidays(parsed.rows, stored, meetings) });
+      const storedCount = new Map<number, number>();
+      stored.forEach((h) => storedCount.set(Number(h.date.slice(0, 4)), (storedCount.get(Number(h.date.slice(0, 4))) ?? 0) + 1));
+      setPending({ file: parsed, diff: diffHolidays(parsed.rows, stored, meetings), storedCount });
     } catch (e) {
       setPending(null);
       setStatus({ text: `❌ ${errorText(e, "Falha ao preparar a prévia.")}`, type: "error" });
@@ -162,6 +176,47 @@ export default function HolidayPanel() {
     }
   };
 
+  // --------------------------------------------------------- um dia por vez
+  const openDayForm = (editing: Holiday | null) => {
+    setDayForm({ editing });
+    setConfirmDelete(null);
+    setStatus(null);
+    // Reuniões para o aviso "N reuniões marcadas neste dia" (sem elas, só não avisa)
+    getMeetings()
+      .then(setFormMeetings)
+      .catch(() => setFormMeetings([]));
+  };
+
+  const saveDay = async (item: Holiday) => {
+    const editing = dayForm?.editing ?? null;
+    if (editing) await updateHoliday(editing.date, item);
+    else await addHoliday(item);
+    const moved = editing && editing.date !== item.date ? ` (saiu de ${brDate(editing.date)})` : "";
+    setStatus({
+      text: `✅ Feriado ${brDate(item.date)} ${editing ? "alterado" : "incluído"}: ${item.title}${moved}.`,
+      type: "success",
+    });
+    setDayForm(null);
+    await loadYears();
+    await loadYear(Number(item.date.slice(0, 4)));
+  };
+
+  const removeDay = async (h: Holiday) => {
+    setSaving(true);
+    setStatus(null);
+    try {
+      await deleteHoliday(h.date);
+      setStatus({ text: `✅ Feriado ${brDate(h.date)} excluído: ${h.title}.`, type: "success" });
+      setConfirmDelete(null);
+      await loadYears();
+      await loadYear(Number(h.date.slice(0, 4)));
+    } catch (e) {
+      setStatus({ text: `❌ ${errorText(e, "Falha ao excluir o feriado.")}`, type: "error" });
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const clearYear = async () => {
     if (selectedYear === null) return;
     setSaving(true);
@@ -196,7 +251,26 @@ export default function HolidayPanel() {
 
       {/* ---------------------------------------------- anos gravados */}
       <section className="admin-card holiday-card" aria-labelledby="holiday-years-title">
-        <h3 id="holiday-years-title">Anos gravados</h3>
+        <h3 id="holiday-years-title">
+          Anos gravados
+          {!dayForm && (
+            <button type="button" className="admin-btn" onClick={() => openDayForm(null)}>
+              + Incluir um dia
+            </button>
+          )}
+        </h3>
+
+        {dayForm && (
+          <HolidayDayForm
+            key={dayForm.editing?.date ?? "new"}
+            editing={dayForm.editing}
+            existing={yearList ?? []}
+            meetings={formMeetings}
+            onSave={saveDay}
+            onCancel={() => setDayForm(null)}
+          />
+        )}
+
         {years === null ? (
           <p className="admin-muted small">{yearsFailed ? "❌ Falha ao carregar os anos do servidor." : "Carregando…"}</p>
         ) : years.length === 0 ? (
@@ -252,16 +326,44 @@ export default function HolidayPanel() {
                         <th>Nome</th>
                         <th>Tipo</th>
                         <th>Expediente</th>
+                        <th aria-label="Ações" />
                       </tr>
                     </thead>
                     <tbody>
                       {yearList.map((h) => (
-                        <tr key={h.date}>
+                        <tr key={h.date} className={dayForm?.editing?.date === h.date ? "row-editing" : ""}>
                           <td className="nowrap">{brDate(h.date)}</td>
                           <td>{weekday(h.date)}</td>
                           <td>{h.title}</td>
                           <td>{HOLIDAY_TYPE_LABEL[h.type]}</td>
                           <td>{h.until ? `até ${h.until}` : "—"}</td>
+                          <td className="nowrap holiday-row-actions">
+                            {confirmDelete === h.date ? (
+                              <span className="holiday-confirm" role="alert">
+                                Excluir?
+                                <button type="button" className="admin-btn holiday-danger" onClick={() => removeDay(h)} disabled={saving}>
+                                  Excluir
+                                </button>
+                                <button type="button" className="admin-btn" onClick={() => setConfirmDelete(null)} disabled={saving}>
+                                  Não
+                                </button>
+                              </span>
+                            ) : (
+                              <>
+                                <button type="button" className="admin-link" onClick={() => openDayForm(h)} aria-label={`Editar ${brDate(h.date)}`}>
+                                  Editar
+                                </button>
+                                <button
+                                  type="button"
+                                  className="admin-link holiday-link-danger"
+                                  onClick={() => setConfirmDelete(h.date)}
+                                  aria-label={`Excluir ${brDate(h.date)}`}
+                                >
+                                  Excluir
+                                </button>
+                              </>
+                            )}
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -279,7 +381,8 @@ export default function HolidayPanel() {
         <p className="admin-muted small">
           Primeira linha com os nomes das colunas: <code>data</code>, <code>titulo</code> e <code>tipo</code> (nacional,
           estadual, municipal ou facultativo). Meio expediente: escreva no título, como “até às 13h”, ou use uma coluna{" "}
-          <code>expediente</code>. Em .csv ou .txt, separe com ponto e vírgula, vírgula ou tab. Mantenha um arquivo completo por ano.
+          <code>expediente</code>. Em .csv ou .txt, separe com ponto e vírgula, vírgula ou tab. Mantenha um arquivo completo por ano:
+          a importação troca o ano inteiro. Para um dia só, use “+ Incluir um dia” ou “Editar” acima.
         </p>
         <div className="holiday-pick">
           <input
@@ -361,6 +464,17 @@ function Preview({ pending, showSame, onToggleSame, saving, onCancel, onImport }
   const sameCount = rows.filter(isSame).length;
   const shown = showSame ? rows : rows.filter((r) => !isSame(r));
 
+  // Alerta de remoção em massa: o arquivo tira mais da metade do que um ano
+  // tem gravado (ex.: só o dia novo, sem o resto do ano). A importação troca
+  // o ano inteiro — para um dia só, o caminho é "+ Incluir um dia".
+  const massRemoval = diff.years
+    .map((year) => {
+      const stored = pending.storedCount?.get(year) ?? 0;
+      const removed = diff.removed.filter((h) => h.date.startsWith(`${year}-`)).length;
+      return { year, stored, removed };
+    })
+    .filter((y) => y.removed >= 3 && y.removed * 2 > y.stored);
+
   return (
     <div className="holiday-preview">
       <div className="holiday-summary">
@@ -383,6 +497,14 @@ function Preview({ pending, showSame, onToggleSame, saving, onCancel, onImport }
           </b>
         )}
       </div>
+
+      {massRemoval.map((y) => (
+        <p key={y.year} className="holiday-status error holiday-mass-removal" role="alert">
+          ⚠ Este arquivo <b>remove {y.removed} dos {y.stored} feriados</b> gravados de {y.year}. A importação troca o
+          ano inteiro: o que não estiver no arquivo deixa de ser feriado. Para incluir ou alterar só um dia, cancele e
+          use “+ Incluir um dia” ou “Editar” em Anos gravados.
+        </p>
+      ))}
 
       <div className="admin-table-wrap holiday-table-wrap">
         <table className="monitoring-table holiday-table">

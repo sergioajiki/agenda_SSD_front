@@ -34,7 +34,8 @@ const FILE_INFO = {
   "src/components/AccountMenu.test.tsx": ["Conta", "Menu do nome: Entrar, Minha conta, Monitoramento (só ADMIN) e Sair."],
   "src/components/RoomFilter.test.tsx": ["Barra e filtro", "Filtro por sala do painel do dia e navegação do período (◀ Mês ▶ Hoje) na barra de cima."],
   "src/components/UserManagement.test.tsx": ["Monitoramento", "Usuários: confirmação ao trocar o perfil (M3) e a própria conta protegida."],
-  "src/components/HolidayPanel.test.tsx": ["Monitoramento", "Feriados: prévia da importação (novos, erros, movido, reuniões já marcadas), Importar, anos gravados e apagar um ano com confirmação (servidor simulado)."],
+  "src/components/HolidayPanel.test.tsx": ["Monitoramento", "Feriados: prévia da importação (novos, erros, movido, reuniões já marcadas), Importar, anos gravados, apagar um ano com confirmação, incluir/editar/excluir um dia e o alerta de remoção em massa (servidor simulado)."],
+  "src/components/HolidayDayForm.test.tsx": ["Monitoramento", "Feriados: incluir ou alterar um dia só — data já ocupada, sábado/domingo, reuniões já marcadas, mudança de data e erro do servidor."],
   "src/components/admin/ActivityLog.test.tsx": ["Monitoramento", "Atividade: filtros por pessoa e por ação, importação de feriados e falha na atualização automática."],
 };
 

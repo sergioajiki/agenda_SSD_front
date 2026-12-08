@@ -54,3 +54,38 @@ export const replaceHolidayYear = async (year: number, items: Holiday[]): Promis
         throw toError(error, `Erro desconhecido ao gravar os feriados de ${year}`);
     }
 };
+
+/**
+ * 🔹 Inclui um feriado, sem mexer nos outros do ano (somente ADMIN).
+ * Recusado se a data já tiver feriado.
+ */
+export const addHoliday = async (item: Holiday): Promise<Holiday> => {
+    try {
+        const response = await api.post<Holiday>("/api/holidays/day", item);
+        return response.data;
+    } catch (error: unknown) {
+        throw toError(error, "Erro desconhecido ao incluir o feriado");
+    }
+};
+
+/**
+ * 🔹 Altera o feriado da data `date` (aaaa-mm-dd). A data do item pode ser
+ * outra: o feriado muda de dia, se ela estiver livre (somente ADMIN).
+ */
+export const updateHoliday = async (date: string, item: Holiday): Promise<Holiday> => {
+    try {
+        const response = await api.put<Holiday>(`/api/holidays/day/${date}`, item);
+        return response.data;
+    } catch (error: unknown) {
+        throw toError(error, "Erro desconhecido ao alterar o feriado");
+    }
+};
+
+/** 🔹 Exclui o feriado da data (somente ADMIN). Não mexe em reuniões. */
+export const deleteHoliday = async (date: string): Promise<void> => {
+    try {
+        await api.delete(`/api/holidays/day/${date}`);
+    } catch (error: unknown) {
+        throw toError(error, "Erro desconhecido ao excluir o feriado");
+    }
+};

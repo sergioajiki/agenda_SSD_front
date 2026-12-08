@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { Holiday } from "@/models/Holiday";
 import type { MeetingResponse } from "@/models/Meetings";
-import { getHolidays, getHolidayYears, replaceHolidayYear } from "@/services/holidayService";
+import { addHoliday, deleteHoliday, getHolidays, getHolidayYears, replaceHolidayYear, updateHoliday } from "@/services/holidayService";
 import { getMeetings } from "@/services/meetingService";
 import { holidaysByYear, parseHolidayCsv } from "@/utils/holidayImport";
 import { LIST_2027, LIST_2027_MOVED, toBytes } from "@/utils/holidayFixtures.test-data";
@@ -12,6 +12,9 @@ vi.mock("@/services/holidayService", () => ({
   getHolidays: vi.fn(),
   getHolidayYears: vi.fn(),
   replaceHolidayYear: vi.fn(),
+  addHoliday: vi.fn(),
+  updateHoliday: vi.fn(),
+  deleteHoliday: vi.fn(),
 }));
 vi.mock("@/services/meetingService", () => ({ getMeetings: vi.fn() }));
 
@@ -141,5 +144,67 @@ describe("HolidayPanel — anos gravados", () => {
     fireEvent.click(screen.getByRole("button", { name: "Apagar" }));
     await waitFor(() => expect(replaceHolidayYear).toHaveBeenCalledWith(2027, []));
     expect(await screen.findByText("✅ Feriados de 2027 apagados.")).toBeInTheDocument();
+  });
+});
+
+// 1.7.0: um dia por vez, sem reimportar o ano.
+describe("HolidayPanel — um dia por vez", () => {
+  beforeEach(() => {
+    vi.mocked(getHolidayYears).mockResolvedValue([{ year: 2027, count: 22 }]);
+    vi.mocked(getHolidays).mockResolvedValue(STORED_2027);
+    vi.mocked(addHoliday).mockReset().mockImplementation(async (h) => h);
+    vi.mocked(updateHoliday).mockReset().mockImplementation(async (_d, h) => h);
+    vi.mocked(deleteHoliday).mockReset().mockResolvedValue(undefined);
+  });
+
+  it("“+ Incluir um dia” grava só aquele dia (não chama a troca do ano)", async () => {
+    render(<HolidayPanel />);
+    fireEvent.click(await screen.findByRole("button", { name: "+ Incluir um dia" }));
+    fireEvent.change(screen.getByLabelText("Data"), { target: { value: "2027-03-19" } });
+    fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "Ponto facultativo" } });
+    fireEvent.click(screen.getByRole("button", { name: "Incluir feriado" }));
+
+    await waitFor(() => expect(addHoliday).toHaveBeenCalledWith({ date: "2027-03-19", title: "Ponto facultativo", type: "FACULTATIVO", until: null }));
+    expect(replaceHolidayYear).not.toHaveBeenCalled();
+    expect(await screen.findByText("✅ Feriado 19/03/2027 incluído: Ponto facultativo.")).toBeInTheDocument();
+  });
+
+  it("Editar numa linha: muda o Dia do Servidor de 13/10 para 28/10", async () => {
+    render(<HolidayPanel />);
+    fireEvent.click(await screen.findByRole("button", { name: /2027 · 22/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Editar 13/10/2027" }));
+    fireEvent.change(screen.getByLabelText("Data"), { target: { value: "2027-10-28" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alteração" }));
+
+    await waitFor(() => expect(updateHoliday).toHaveBeenCalledWith("2027-10-13", expect.objectContaining({ date: "2027-10-28" })));
+    expect(await screen.findByText(/Feriado 28\/10\/2027 alterado: .* \(saiu de 13\/10\/2027\)\./)).toBeInTheDocument();
+  });
+
+  it("Excluir numa linha pede confirmação ali mesmo", async () => {
+    render(<HolidayPanel />);
+    fireEvent.click(await screen.findByRole("button", { name: /2027 · 22/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Excluir 21/04/2027" }));
+    fireEvent.click(screen.getByRole("button", { name: "Não" }));
+    expect(deleteHoliday).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Excluir 21/04/2027" }));
+    fireEvent.click(screen.getByRole("button", { name: "Excluir" }));
+    await waitFor(() => expect(deleteHoliday).toHaveBeenCalledWith("2027-04-21"));
+    expect(await screen.findByText("✅ Feriado 21/04/2027 excluído: Tiradentes.")).toBeInTheDocument();
+  });
+
+  it("importar um arquivo só com o dia novo: alerta que o ano inteiro seria trocado", async () => {
+    render(<HolidayPanel />);
+    chooseFile("data;titulo;tipo\n2027-03-19;Ponto facultativo;facultativo", "so-um-dia.csv");
+
+    expect(await screen.findByText(/remove 22 dos 22 feriados/)).toBeInTheDocument();
+    expect(screen.getByText(/remove 22 dos 22 feriados/).closest("p")).toHaveTextContent("use “+ Incluir um dia”");
+  });
+
+  it("a lista completa com uma linha a mais não mostra o alerta", async () => {
+    render(<HolidayPanel />);
+    chooseFile(LIST_2027 + "\n2027-03-19;Ponto facultativo;facultativo");
+    expect(await screen.findByText(/1 novo, 0 alterados, 0 removidos|1 novos?, 0 alterados, 0 removidos/)).toBeInTheDocument();
+    expect(screen.queryByText(/remove \d+ dos/)).toBeNull();
   });
 });

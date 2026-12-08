@@ -63,13 +63,27 @@ export async function buildHolidayXlsx(year: number, holidays: Holiday[]): Promi
   return new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
 }
 
+/** O registro é de uma importação (o ano inteiro), e não de um dia só. */
+export const isHolidayImportLog = (changedFields: string | null): boolean => !!changedFields && /\bano=\d/.test(changedFields);
+
+const DAY_VERB: Record<string, string> = { incluiu: "Incluiu", alterou: "Alterou", excluiu: "Excluiu" };
+
 /**
- * Texto do registro de importação na Atividade. O backend grava
- * "{ano=2027, total=22, novos=1, alterados=0, removidos=1}" (Map.toString()
- * do Java); aqui vira "2027: 22 feriados · 1 novo, 1 removido".
+ * Texto do registro de feriados na Atividade (Map.toString() do Java):
+ * - importação: "{ano=2027, total=22, novos=1, alterados=0, removidos=1}"
+ *   → "2027: 22 feriados · 1 novo, 1 removido";
+ * - um dia só: "{operacao=alterou, data=28/10/2027, de=13/10/2027, titulo=Dia do Servidor Público}"
+ *   → "Alterou o feriado de 13/10/2027 para 28/10/2027 · Dia do Servidor Público".
+ *   O título vem por último e pode ter vírgulas: é o resto da linha.
  */
 export function describeHolidayLog(changedFields: string | null): string {
   if (!changedFields) return "";
+  const day = changedFields.match(/^\{operacao=(\w+), data=([\d/]+)(?:, de=([\d/]+))?, titulo=([\s\S]*)\}$/);
+  if (day) {
+    const [, op, date, from, title] = day;
+    const verb = DAY_VERB[op] ?? op;
+    return from ? `${verb} o feriado de ${from} para ${date} · ${title}` : `${verb} o feriado ${date} · ${title}`;
+  }
   const fields = Object.fromEntries(
     [...changedFields.matchAll(/(\w+)=(\d+)/g)].map((m) => [m[1], Number(m[2])]),
   ) as Record<string, number>;

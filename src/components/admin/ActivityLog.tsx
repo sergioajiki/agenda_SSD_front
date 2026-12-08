@@ -14,7 +14,7 @@ const ACTIONS = [
   { key: "CREATE", label: "Criou" },
   { key: "UPDATE", label: "Editou" },
   { key: "DELETE", label: "Excluiu" },
-  { key: "HOLIDAYS", label: "Importou feriados" },
+  { key: "HOLIDAYS", label: "Feriados" },
 ];
 
 const timeLabel = (d: Date) => d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });

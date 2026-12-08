@@ -99,7 +99,7 @@ describe("ActivityLog", () => {
     expect(last).toHaveTextContent("—");
   });
 
-  it("importação de feriados: 'Importou feriados', local 'Feriados' e o resumo em frase", async () => {
+  it("feriados: filtro “Feriados”, local “Feriados” e o resumo em frase", async () => {
     const holidays: LogUpdateDto = {
       id: 6,
       meetingId: null,
@@ -111,9 +111,8 @@ describe("ActivityLog", () => {
     vi.mocked(getLogs).mockResolvedValue([...LOGS, holidays]);
     render(<ActivityLog />);
     await screen.findByText("6 registros");
-    fireEvent.click(actionChip("Importou feriados"));
+    fireEvent.click(actionChip("Feriados"));
     expect(screen.getByText("1 registro")).toBeInTheDocument();
-    expect(rows()[0]).toHaveTextContent("Importou feriados");
     expect(rows()[0]).toHaveTextContent("Feriados");
     expect(rows()[0]).toHaveTextContent("2027: 22 feriados · 1 novo, 1 removido");
   });

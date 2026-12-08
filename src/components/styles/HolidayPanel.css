@@ -242,3 +242,105 @@
 .admin-btn.holiday-primary:hover:not(:disabled) {
   background: #173d66;
 }
+
+/* ---------- um dia por vez ---------- */
+.holiday-card h3 .admin-btn {
+  font-size: 12.5px;
+}
+
+.holiday-day-form {
+  margin: 4px 0 14px;
+  padding: 14px;
+  border: 1px solid #ddd6fe;
+  border-left: 4px solid #6d28d9;
+  border-radius: 8px;
+  background: #faf8ff;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.holiday-day-form-title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #3b0764;
+}
+
+.holiday-day-form-title span {
+  font-weight: 400;
+  color: #6b7280;
+}
+
+.holiday-day-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+}
+
+.holiday-day-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #0f2a47;
+}
+
+.holiday-day-fields label.grow {
+  flex: 1 1 240px;
+}
+
+.holiday-day-fields input,
+.holiday-day-fields select {
+  padding: 6px 8px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 400;
+  background: #fff;
+}
+
+.holiday-day-msg {
+  margin: 0;
+  font-size: 12.5px;
+}
+
+.holiday-day-msg.err {
+  color: #b91c1c;
+}
+
+.holiday-day-msg.warn {
+  color: #92400e;
+}
+
+.holiday-day-msg.info {
+  color: #5b21b6;
+}
+
+.holiday-day-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.holiday-row-actions {
+  text-align: right;
+}
+
+.holiday-row-actions .admin-link + .admin-link {
+  margin-left: 12px;
+}
+
+.admin-link.holiday-link-danger {
+  color: #b91c1c;
+}
+
+.holiday-table .row-editing td {
+  background: #f5f3ff;
+}
+
+.holiday-mass-removal {
+  border: 1px solid #fecaca;
+}

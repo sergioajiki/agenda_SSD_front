@@ -2,7 +2,7 @@
 
 > **Gerado automaticamente** por `npm run test:docs` a partir dos nomes dos testes. Não edite à mão: mude o teste (ou as descrições em `scripts/test-docs.mjs`) e gere de novo. O CI roda `npm run test:docs:check` e reprova o commit se esta lista não bater com os testes.
 
-**212 testes em 21 arquivos.** Rodar: `npm test`. Como e por que os testes são feitos assim: `docs/DOCUMENTACAO_TECNICA.md`, seção 6.
+**227 testes em 22 arquivos.** Rodar: `npm test`. Como e por que os testes são feitos assim: `docs/DOCUMENTACAO_TECNICA.md`, seção 6.
 
 🐞 = o teste protege a correção de um defeito real (regra: toda correção vem com um teste).
 
@@ -11,7 +11,8 @@
 | Arquivo | Área | Testes |
 |---|---|---:|
 | [`components/AccountMenu.test.tsx`](#srccomponentsaccountmenutesttsx) | Conta | 8 |
-| [`components/HolidayPanel.test.tsx`](#srccomponentsholidaypaneltesttsx) | Monitoramento | 7 |
+| [`components/HolidayDayForm.test.tsx`](#srccomponentsholidaydayformtesttsx) | Monitoramento | 7 |
+| [`components/HolidayPanel.test.tsx`](#srccomponentsholidaypaneltesttsx) | Monitoramento | 12 |
 | [`components/MeetingForm.test.tsx`](#srccomponentsmeetingformtesttsx) | Agendamento | 27 |
 | [`components/MeetingRow.test.tsx`](#srccomponentsmeetingrowtesttsx) | Painel do dia | 12 |
 | [`components/MonthlyView.test.tsx`](#srccomponentsmonthlyviewtesttsx) | Agenda mensal | 4 |
@@ -26,12 +27,12 @@
 | [`utils/authStorage.test.ts`](#srcutilsauthstoragetestts) | Sessão | 7 |
 | [`utils/dateUtils.test.ts`](#srcutilsdateutilstestts) | Datas | 16 |
 | [`utils/holidayDiff.test.ts`](#srcutilsholidaydifftestts) | Feriados | 12 |
-| [`utils/holidayExport.test.ts`](#srcutilsholidayexporttestts) | Feriados | 6 |
+| [`utils/holidayExport.test.ts`](#srcutilsholidayexporttestts) | Feriados | 9 |
 | [`utils/holidayImport.test.ts`](#srcutilsholidayimporttestts) | Feriados | 26 |
 | [`utils/holidayLookup.test.ts`](#srcutilsholidaylookuptestts) | Feriados | 9 |
 | [`utils/monthCell.test.ts`](#srcutilsmonthcelltestts) | Agenda mensal | 8 |
 | [`utils/roomStyles.test.ts`](#srcutilsroomstylestestts) | Salas | 5 |
-| **Total** | | **212** |
+| **Total** | | **227** |
 
 ## Defeitos corrigidos protegidos por teste
 
@@ -61,9 +62,23 @@ Menu do nome: Entrar, Minha conta, Monitoramento (só ADMIN) e Sair.
 7. Sair desloga e avisa
 8. nome de uma palavra só: uma inicial
 
+## src/components/HolidayDayForm.test.tsx
+
+Feriados: incluir ou alterar um dia só — data já ocupada, sábado/domingo, reuniões já marcadas, mudança de data e erro do servidor.
+
+**HolidayDayForm**
+
+1. incluir: envia data, nome sem espaços sobrando, tipo e dia inteiro
+2. meio expediente: “Até 13:00” vai como until
+3. data que já tem feriado: avisa qual é e não deixa enviar
+4. sem nome ou sem data, não deixa enviar
+5. avisa sábado/domingo e as reuniões já marcadas no dia (sem bloquear)
+6. alterar: começa preenchido; mudar a data explica que o dia antigo volta a ser comum
+7. erro do servidor aparece no formulário, que continua preenchido
+
 ## src/components/HolidayPanel.test.tsx
 
-Feriados: prévia da importação (novos, erros, movido, reuniões já marcadas), Importar, anos gravados e apagar um ano com confirmação (servidor simulado).
+Feriados: prévia da importação (novos, erros, movido, reuniões já marcadas), Importar, anos gravados, apagar um ano com confirmação, incluir/editar/excluir um dia e o alerta de remoção em massa (servidor simulado).
 
 **HolidayPanel — importar**
 
@@ -77,6 +92,14 @@ Feriados: prévia da importação (novos, erros, movido, reuniões já marcadas)
 
 6. mostra os anos com a quantidade; clicar lista os feriados do ano
 7. apagar o ano pede confirmação na tela; cancelar não apaga, confirmar envia a lista vazia
+
+**HolidayPanel — um dia por vez**
+
+8. “+ Incluir um dia” grava só aquele dia (não chama a troca do ano)
+9. Editar numa linha: muda o Dia do Servidor de 13/10 para 28/10
+10. Excluir numa linha pede confirmação ali mesmo
+11. importar um arquivo só com o dia novo: alerta que o ano inteiro seria trocado
+12. a lista completa com uma linha a mais não mostra o alerta
 
 ## src/components/MeetingForm.test.tsx
 
@@ -195,7 +218,7 @@ Atividade: filtros por pessoa e por ação, importação de feriados e falha na 
 5. filtros sem resultado avisam
 6. filtrar não chama o servidor de novo
 7. sem autor e sem reunião: 'Desconhecido' e '—'
-8. importação de feriados: 'Importou feriados', local 'Feriados' e o resumo em frase
+8. feriados: filtro “Feriados”, local “Feriados” e o resumo em frase
 9. falha na primeira carga: mensagem de erro
 10. falha numa atualização: a lista anterior fica, com aviso 🐞
 11. com o espaço do topo fixo, os filtros vão para lá
@@ -385,6 +408,12 @@ Prévia da importação: novos, alterados, removidos, feriado movido de dia e re
 
 5. resume o que o backend registrou
 6. texto fora do formato aparece como veio
+
+**Atividade: um dia só (incluir, alterar, excluir)**
+
+7. frases de cada operação; mudança de data diz de onde veio
+8. título com vírgula e sinal de igual chega inteiro
+9. importação ou dia só
 
 ## src/utils/holidayImport.test.ts
 
