@@ -51,19 +51,21 @@ export default function LoginForm({ onLogin, showMessage }: LoginFormProps) {
       <h2 className="form-title">Login</h2>
 
       <form onSubmit={handleSubmit} className="login-form-vertical">
-        <label htmlFor="loginEmail">Email:</label>
+        <label htmlFor="loginEmail">E-mail</label>
         <input
           id="loginEmail"
           type="email"
           name="email"
-          placeholder="Digite seu email"
+          placeholder="Digite seu e-mail"
           value={formData.email}
           onChange={handleChange}
           required
           autoComplete="username"
+          // Abre pronto para digitar: o formulário só aparece quando a pessoa clica em "Entrar"
+          autoFocus
         />
 
-        <label htmlFor="loginPassword">Senha:</label>
+        <label htmlFor="loginPassword">Senha</label>
         <input
           id="loginPassword"
           type="password"

@@ -28,7 +28,11 @@ function initials(name: string): string {
  * botões que ocupavam a barra inteira):
  * - logado: nome com menu (Minha conta e, para ADMIN, Monitoramento) e o
  *   botão Sair à vista;
- * - sem login: botão "Entrar", que abre o formulário só quando preciso.
+ * - sem login: botão "Login", que abre o formulário só quando preciso.
+ *   Desde 1.7.0 ele é discreto (contorno, ícone e ▾, "pressionado" quando
+ *   aberto) e se chama "Login" — antes era "Entrar", igual ao botão do
+ *   formulário, e com os dois na tela não ficava claro qual clicar. Entrar,
+ *   agora, é só o botão forte do formulário.
  *
  * O TopBar monta este componente com `key` pelo usuário, então o menu
  * começa fechado a cada login ou saída.
@@ -60,15 +64,17 @@ export default function AccountMenu({ user, login, logout, showMessage }: Accoun
       <div className="account-menu" ref={rootRef}>
         <button
           type="button"
-          className="account-login-btn"
+          className={`account-login-btn${open ? " is-open" : ""}`}
           onClick={() => setOpen((current) => !current)}
           aria-expanded={open}
           aria-haspopup="dialog"
         >
-          Entrar
+          <span className="account-login-icon" aria-hidden="true">👤</span>
+          Login
+          <span className="account-login-caret" aria-hidden="true">{open ? "▴" : "▾"}</span>
         </button>
         {open && (
-          <div className="account-menu-pop account-menu-pop--login" role="dialog" aria-label="Entrar">
+          <div className="account-menu-pop account-menu-pop--login" role="dialog" aria-label="Login">
             <LoginForm onLogin={login} showMessage={showMessage} />
           </div>
         )}

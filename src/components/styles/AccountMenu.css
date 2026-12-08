@@ -70,12 +70,19 @@
   background: #fdf0f0;
 }
 
+/* "Entrar" da barra (1.7.0): discreto — contorno azul, ícone e ▾, como o
+   menu do nome depois do login. Antes era azul cheio, igual ao "Entrar" do
+   formulário, e com os dois na tela não ficava claro qual clicar: o botão
+   forte agora é só o do formulário. Aberto, fica "pressionado". */
 .account-login-btn {
-  padding: 7px 16px;
-  border: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1.5px solid #0066cc;
   border-radius: 6px;
-  background: #0066cc;
-  color: #fff;
+  background: #fff;
+  color: #0066cc;
   font-family: inherit;
   font-size: 13px;
   font-weight: bold;
@@ -83,7 +90,24 @@
 }
 
 .account-login-btn:hover {
-  background: #004a99;
+  background: #eef5ff;
+}
+
+.account-login-btn.is-open {
+  background: #dbeafe;
+  border-color: #004a99;
+  color: #004a99;
+  box-shadow: inset 0 1px 3px rgba(0, 40, 100, 0.18);
+}
+
+.account-login-icon {
+  font-size: 13px;
+  line-height: 1;
+}
+
+.account-login-caret {
+  font-size: 10px;
+  line-height: 1;
 }
 
 /* Menu / formulário suspenso */
@@ -106,6 +130,26 @@
 .account-menu-pop--login {
   width: 280px;
   padding: 0;
+}
+
+/* Setinha ligando o formulário ao botão "Entrar" da barra */
+.account-menu-pop--login::before {
+  content: "";
+  position: absolute;
+  top: -7px;
+  right: 22px;
+  width: 12px;
+  height: 12px;
+  background: #fff;
+  border-left: 1px solid #ddd;
+  border-top: 1px solid #ddd;
+  transform: rotate(45deg);
+}
+
+/* No formulário suspenso, o botão "Entrar" é a ação principal: largura toda */
+.account-menu-pop--login .login-form-vertical button[type="submit"] {
+  width: 100%;
+  padding: 9px 12px;
 }
 
 .account-menu-pop--login .login-form-container-vertical {

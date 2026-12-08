@@ -24,13 +24,30 @@ const openMenu = () => fireEvent.click(screen.getByRole("button", { name: /Ana/ 
 // Menu do nome na barra de cima (1.5.0): Minha conta e, para ADMIN,
 // Monitoramento na mesma janela (1.6.0).
 describe("AccountMenu", () => {
-  it("sem login: só o botão Entrar, que abre o formulário", () => {
+  it("sem login: só o botão Login, que abre o formulário", () => {
     renderMenu(null);
-    const entrar = screen.getByRole("button", { name: "Entrar" });
+    const entrar = screen.getByRole("button", { name: "Login" });
     expect(screen.queryByRole("dialog")).toBeNull();
     fireEvent.click(entrar);
-    expect(screen.getByRole("dialog", { name: "Entrar" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Login" })).toBeInTheDocument();
     expect(entrar).toHaveAttribute("aria-expanded", "true");
+  });
+
+  // 1.7.0: os dois "Entrar" (barra e formulário) eram iguais e confundiam.
+  // A barra passou a dizer "Login"; "Entrar" ficou só no formulário.
+  it("sem login: “Login” na barra fica “pressionado” ao abrir e “Entrar” do formulário é o que entra", () => {
+    renderMenu(null);
+    const bar = screen.getByRole("button", { name: "Login" });
+    expect(screen.queryByRole("button", { name: "Entrar" })).toBeNull();
+    expect(bar).not.toHaveClass("is-open");
+    fireEvent.click(bar);
+    expect(bar).toHaveClass("is-open");
+    const dialog = screen.getByRole("dialog", { name: "Login" });
+    expect(screen.getByRole("heading", { name: "Login" })).toBeInTheDocument();
+    expect(dialog.querySelector("button[type=submit]")).toHaveTextContent("Entrar");
+    expect(screen.getByLabelText("E-mail")).toHaveFocus();
+    fireEvent.click(bar);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("logado: iniciais, primeiro nome e Sair à vista; menu fechado", () => {

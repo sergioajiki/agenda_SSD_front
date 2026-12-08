@@ -2,7 +2,7 @@
 
 > **Gerado automaticamente** por `npm run test:docs` a partir dos nomes dos testes. Não edite à mão: mude o teste (ou as descrições em `scripts/test-docs.mjs`) e gere de novo. O CI roda `npm run test:docs:check` e reprova o commit se esta lista não bater com os testes.
 
-**227 testes em 22 arquivos.** Rodar: `npm test`. Como e por que os testes são feitos assim: `docs/DOCUMENTACAO_TECNICA.md`, seção 6.
+**228 testes em 22 arquivos.** Rodar: `npm test`. Como e por que os testes são feitos assim: `docs/DOCUMENTACAO_TECNICA.md`, seção 6.
 
 🐞 = o teste protege a correção de um defeito real (regra: toda correção vem com um teste).
 
@@ -10,7 +10,7 @@
 
 | Arquivo | Área | Testes |
 |---|---|---:|
-| [`components/AccountMenu.test.tsx`](#srccomponentsaccountmenutesttsx) | Conta | 8 |
+| [`components/AccountMenu.test.tsx`](#srccomponentsaccountmenutesttsx) | Conta | 9 |
 | [`components/HolidayDayForm.test.tsx`](#srccomponentsholidaydayformtesttsx) | Monitoramento | 7 |
 | [`components/HolidayPanel.test.tsx`](#srccomponentsholidaypaneltesttsx) | Monitoramento | 12 |
 | [`components/MeetingForm.test.tsx`](#srccomponentsmeetingformtesttsx) | Agendamento | 27 |
@@ -32,7 +32,7 @@
 | [`utils/holidayLookup.test.ts`](#srcutilsholidaylookuptestts) | Feriados | 9 |
 | [`utils/monthCell.test.ts`](#srcutilsmonthcelltestts) | Agenda mensal | 8 |
 | [`utils/roomStyles.test.ts`](#srcutilsroomstylestestts) | Salas | 5 |
-| **Total** | | **227** |
+| **Total** | | **228** |
 
 ## Defeitos corrigidos protegidos por teste
 
@@ -53,14 +53,15 @@ Menu do nome: Entrar, Minha conta, Monitoramento (só ADMIN) e Sair.
 
 **AccountMenu**
 
-1. sem login: só o botão Entrar, que abre o formulário
-2. logado: iniciais, primeiro nome e Sair à vista; menu fechado
-3. USER: o menu tem Minha conta, sem Monitoramento
-4. ADMIN: Monitoramento é um link na mesma janela
-5. fecha com Esc e com clique fora
-6. clique dentro do menu não fecha
-7. Sair desloga e avisa
-8. nome de uma palavra só: uma inicial
+1. sem login: só o botão Login, que abre o formulário
+2. sem login: “Login” na barra fica “pressionado” ao abrir e “Entrar” do formulário é o que entra
+3. logado: iniciais, primeiro nome e Sair à vista; menu fechado
+4. USER: o menu tem Minha conta, sem Monitoramento
+5. ADMIN: Monitoramento é um link na mesma janela
+6. fecha com Esc e com clique fora
+7. clique dentro do menu não fecha
+8. Sair desloga e avisa
+9. nome de uma palavra só: uma inicial
 
 ## src/components/HolidayDayForm.test.tsx
 
