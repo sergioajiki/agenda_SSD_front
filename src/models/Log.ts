@@ -2,7 +2,7 @@
 export type LogUpdateDto = {
   id: number;
   meetingId: number | null;
-  action: string; // CREATE | UPDATE | DELETE
+  action: string; // CREATE | UPDATE | DELETE | HOLIDAYS (importação de feriados, 1.7.0)
   changedFields: string | null;
   logDateTime: string;
   // Quem fez a ação. Desde a 1.6.0, na edição e na exclusão é quem alterou;

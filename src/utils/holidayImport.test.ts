@@ -125,13 +125,22 @@ describe("arquivo que não dá para importar", () => {
     expect(csv(lines.join("\n")).fatal).toContain("o limite é 100");
   });
 
-  it("extensão que não é .xlsx nem .csv", async () => {
+  it("extensão que não é .xlsx, .csv nem .txt", async () => {
     const file = new File([toBytes(LIST_2027)], "feriados.pdf");
     expect((await readHolidayFile(file)).fatal).toContain(".xlsx");
   });
 });
 
 describe("formatos do CSV", () => {
+  it("a mesma lista salva como .txt é lida igual ao .csv (também separada por tab)", async () => {
+    const asTxt = await readHolidayFile(new File([toBytes(LIST_2027)], "feriados-2027.txt"));
+    expect(rowsOf(asTxt)).toHaveLength(22);
+    expect(rowsOf(asTxt).filter((r) => r.errors.length)).toEqual([]);
+    const tabs = await readHolidayFile(new File([toBytes(LIST_2027.replace(/;/g, "\t"))], "feriados.TXT"));
+    expect(rowsOf(tabs)[3]).toMatchObject({ date: "2027-02-10", until: "13:00" });
+  });
+
+
   it("separador vírgula ou tab, e aspas com separador dentro", () => {
     expect(splitCsv('data,titulo,tipo\n2027-04-21,"Tiradentes, herói",nacional')[1]).toEqual(["2027-04-21", "Tiradentes, herói", "nacional"]);
     expect(splitCsv("data\ttitulo\ttipo\n2027-04-21\tTiradentes\tnacional")[1]).toEqual(["2027-04-21", "Tiradentes", "nacional"]);

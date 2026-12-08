@@ -1,5 +1,6 @@
 /**
- * Leitura da planilha de feriados (.xlsx ou .csv) importada no monitoramento.
+ * Leitura da planilha de feriados (.xlsx, ou texto separado em .csv ou .txt)
+ * importada no monitoramento.
  *
  * Só lê e valida: não fala com o backend nem compara com o que já está
  * gravado (isso é o holidayDiff.ts). Funções puras, para testar com a lista
@@ -15,7 +16,7 @@
  * - Tipo: nacional, estadual, municipal, facultativo / ponto facultativo; vazio = feriado.
  * - Meio expediente: coluna "expediente" (13:00, 13h); sem ela, lido do título
  *   ("até às 13h"). Tem de cair no horário da agenda, 07:00 a 18:00.
- * - CSV com ; , ou tab; UTF-8, ou windows-1252 (o CSV que o Excel em português salva).
+ * - .csv ou .txt (o mesmo conteúdo, só muda a extensão) com ; , ou tab; UTF-8, ou windows-1252 (o CSV que o Excel em português salva).
  */
 import type { Holiday, HolidayType } from "@/models/Holiday";
 
@@ -322,13 +323,13 @@ export async function parseHolidayXlsx(buffer: ArrayBuffer, fileName: string): P
   return parseHolidayRows(rows, fileName);
 }
 
-/** Lê o arquivo escolhido pelo ADMIN (.xlsx ou .csv). Nunca lança: um problema de leitura volta como fatal. */
+/** Lê o arquivo escolhido pelo ADMIN (.xlsx, .csv ou .txt). Nunca lança: um problema de leitura volta como fatal. */
 export async function readHolidayFile(file: File): Promise<HolidayFile> {
   try {
     const buffer = await file.arrayBuffer();
     if (/\.xlsx$/i.test(file.name)) return await parseHolidayXlsx(buffer, file.name);
     if (/\.(csv|txt)$/i.test(file.name)) return parseHolidayCsv(buffer, file.name);
-    return { fileName: file.name, fatal: "Escolha um arquivo .xlsx (Excel) ou .csv." };
+    return { fileName: file.name, fatal: "Escolha um arquivo .xlsx (Excel), .csv ou .txt." };
   } catch (e) {
     return { fileName: file.name, fatal: `Não consegui ler o arquivo: ${e instanceof Error ? e.message : String(e)}` };
   }

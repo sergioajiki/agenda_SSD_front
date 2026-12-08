@@ -2,7 +2,7 @@
 
 > **Gerado automaticamente** por `npm run test:docs` a partir dos nomes dos testes. Não edite à mão: mude o teste (ou as descrições em `scripts/test-docs.mjs`) e gere de novo. O CI roda `npm run test:docs:check` e reprova o commit se esta lista não bater com os testes.
 
-**163 testes em 16 arquivos.** Rodar: `npm test`. Como e por que os testes são feitos assim: `docs/DOCUMENTACAO_TECNICA.md`, seção 6.
+**178 testes em 18 arquivos.** Rodar: `npm test`. Como e por que os testes são feitos assim: `docs/DOCUMENTACAO_TECNICA.md`, seção 6.
 
 🐞 = o teste protege a correção de um defeito real (regra: toda correção vem com um teste).
 
@@ -11,11 +11,12 @@
 | Arquivo | Área | Testes |
 |---|---|---:|
 | [`components/AccountMenu.test.tsx`](#srccomponentsaccountmenutesttsx) | Conta | 8 |
+| [`components/HolidayPanel.test.tsx`](#srccomponentsholidaypaneltesttsx) | Monitoramento | 7 |
 | [`components/MeetingForm.test.tsx`](#srccomponentsmeetingformtesttsx) | Agendamento | 21 |
 | [`components/MeetingRow.test.tsx`](#srccomponentsmeetingrowtesttsx) | Painel do dia | 12 |
 | [`components/RoomFilter.test.tsx`](#srccomponentsroomfiltertesttsx) | Barra e filtro | 8 |
 | [`components/UserManagement.test.tsx`](#srccomponentsusermanagementtesttsx) | Monitoramento | 6 |
-| [`components/admin/ActivityLog.test.tsx`](#srccomponentsadminactivitylogtesttsx) | Monitoramento | 10 |
+| [`components/admin/ActivityLog.test.tsx`](#srccomponentsadminactivitylogtesttsx) | Monitoramento | 11 |
 | [`hooks/useCalendarPrefs.test.ts`](#srchooksusecalendarprefstestts) | Agenda | 5 |
 | [`hooks/useMeetings.test.ts`](#srchooksusemeetingstestts) | Sincronização | 5 |
 | [`hooks/useSessionValue.test.ts`](#srchooksusesessionvaluetestts) | Agenda | 6 |
@@ -23,10 +24,11 @@
 | [`utils/authStorage.test.ts`](#srcutilsauthstoragetestts) | Sessão | 7 |
 | [`utils/dateUtils.test.ts`](#srcutilsdateutilstestts) | Datas | 16 |
 | [`utils/holidayDiff.test.ts`](#srcutilsholidaydifftestts) | Feriados | 12 |
-| [`utils/holidayImport.test.ts`](#srcutilsholidayimporttestts) | Feriados | 22 |
+| [`utils/holidayExport.test.ts`](#srcutilsholidayexporttestts) | Feriados | 6 |
+| [`utils/holidayImport.test.ts`](#srcutilsholidayimporttestts) | Feriados | 23 |
 | [`utils/monthCell.test.ts`](#srcutilsmonthcelltestts) | Agenda mensal | 8 |
 | [`utils/roomStyles.test.ts`](#srcutilsroomstylestestts) | Salas | 5 |
-| **Total** | | **163** |
+| **Total** | | **178** |
 
 ## Defeitos corrigidos protegidos por teste
 
@@ -53,6 +55,23 @@ Menu do nome: Entrar, Minha conta, Monitoramento (só ADMIN) e Sair.
 6. clique dentro do menu não fecha
 7. Sair desloga e avisa
 8. nome de uma palavra só: uma inicial
+
+## src/components/HolidayPanel.test.tsx
+
+Feriados: prévia da importação (novos, erros, movido, reuniões já marcadas), Importar, anos gravados e apagar um ano com confirmação (servidor simulado).
+
+**HolidayPanel — importar**
+
+1. primeira importação da lista de 2027: prévia com 22 novos e 3 avisos; Importar envia o ano inteiro
+2. arquivo com erro: linha em vermelho com o motivo e Importar desabilitado
+3. arquivo que não dá para ler: mensagem, sem tabela nem Importar
+4. Dia do Servidor movido para 28/10: MOVIDO, reuniões já marcadas e as linhas iguais recolhidas
+5. falha do servidor ao gravar: mensagem do backend e a prévia continua para tentar de novo
+
+**HolidayPanel — anos gravados**
+
+6. mostra os anos com a quantidade; clicar lista os feriados do ano
+7. apagar o ano pede confirmação na tela; cancelar não apaga, confirmar envia a lista vazia
 
 ## src/components/MeetingForm.test.tsx
 
@@ -140,7 +159,7 @@ Usuários: confirmação ao trocar o perfil (M3) e a própria conta protegida.
 
 ## src/components/admin/ActivityLog.test.tsx
 
-Atividade: filtros por pessoa e por ação e falha na atualização automática.
+Atividade: filtros por pessoa e por ação, importação de feriados e falha na atualização automática.
 
 **ActivityLog**
 
@@ -151,9 +170,10 @@ Atividade: filtros por pessoa e por ação e falha na atualização automática.
 5. filtros sem resultado avisam
 6. filtrar não chama o servidor de novo
 7. sem autor e sem reunião: 'Desconhecido' e '—'
-8. falha na primeira carga: mensagem de erro
-9. falha numa atualização: a lista anterior fica, com aviso 🐞
-10. com o espaço do topo fixo, os filtros vão para lá
+8. importação de feriados: 'Importou feriados', local 'Feriados' e o resumo em frase
+9. falha na primeira carga: mensagem de erro
+10. falha numa atualização: a lista anterior fica, com aviso 🐞
+11. com o espaço do topo fixo, os filtros vão para lá
 
 ## src/hooks/useCalendarPrefs.test.ts
 
@@ -303,6 +323,22 @@ Prévia da importação: novos, alterados, removidos, feriado movido de dia e re
 11. shortTitle tira os parênteses e mantém os acentos
 12. meetingsInside: dia inteiro conta todas as reuniões da data
 
+## src/utils/holidayExport.test.ts
+
+“Baixar a lista atual”: a planilha gerada volta igual ao importar, colunas no formato da equipe; texto da importação na Atividade.
+
+**Baixar a lista atual (.xlsx)**
+
+1. importar de volta a lista baixada não muda nada (22 iguais)
+2. colunas data · titulo · tipo, como a lista da equipe; sem coluna de expediente quando o título já diz o horário
+3. horário que o título não diz ganha a coluna expediente, e volta igual
+4. nome do arquivo
+
+**Atividade: texto da importação**
+
+5. resume o que o backend registrou
+6. texto fora do formato aparece como veio
+
 ## src/utils/holidayImport.test.ts
 
 Leitura da planilha de feriados (.xlsx e .csv): a lista real de 2027, erros e avisos por linha, formatos de data e horário, “até às 13h” no título, acentos do Excel.
@@ -326,26 +362,27 @@ Leitura da planilha de feriados (.xlsx e .csv): a lista real de 2027, erros e av
 
 10. vazio, só com cabeçalho ou sem as colunas de data e título
 11. mais de 100 feriados num ano
-12. extensão que não é .xlsx nem .csv
+12. extensão que não é .xlsx, .csv nem .txt
 
 **formatos do CSV**
 
-13. separador vírgula ou tab, e aspas com separador dentro
-14. CSV salvo pelo Excel em português (windows-1252) mantém os acentos
-15. BOM no início e linhas em branco são ignorados
-16. tipo vazio vira FERIADO; cabeçalho com Nome e Descrição também serve
+13. a mesma lista salva como .txt é lida igual ao .csv (também separada por tab)
+14. separador vírgula ou tab, e aspas com separador dentro
+15. CSV salvo pelo Excel em português (windows-1252) mantém os acentos
+16. BOM no início e linhas em branco são ignorados
+17. tipo vazio vira FERIADO; cabeçalho com Nome e Descrição também serve
 
 **células**
 
-17. datas: Date do Excel (UTC), número de série, dd/mm/aaaa, aaaa-mm-dd
-18. horários: 13:00, 13h, 13h30, fração do dia do Excel; 25:00 é inválido
-19. horário no título: “até às 13h”, “até 13h30”, “até as 13:30”; “até 2027” não é horário
+18. datas: Date do Excel (UTC), número de série, dd/mm/aaaa, aaaa-mm-dd
+19. horários: 13:00, 13h, 13h30, fração do dia do Excel; 25:00 é inválido
+20. horário no título: “até às 13h”, “até 13h30”, “até as 13:30”; “até 2027” não é horário
 
 **planilha .xlsx**
 
-20. lê datas e horários do Excel, texto formatado e a primeira aba
-21. arquivo que não é planilha de verdade volta como problema de leitura, sem quebrar a tela
-22. parseHolidayRows aceita as células do ExcelJS (fórmula e link viram o resultado/texto)
+21. lê datas e horários do Excel, texto formatado e a primeira aba
+22. arquivo que não é planilha de verdade volta como problema de leitura, sem quebrar a tela
+23. parseHolidayRows aceita as células do ExcelJS (fórmula e link viram o resultado/texto)
 
 ## src/utils/monthCell.test.ts
 

@@ -99,6 +99,25 @@ describe("ActivityLog", () => {
     expect(last).toHaveTextContent("—");
   });
 
+  it("importação de feriados: 'Importou feriados', local 'Feriados' e o resumo em frase", async () => {
+    const holidays: LogUpdateDto = {
+      id: 6,
+      meetingId: null,
+      action: "HOLIDAYS",
+      changedFields: "{ano=2027, total=22, novos=1, alterados=0, removidos=1}",
+      logDateTime: "2026-12-07T17:00:00",
+      updatedBy: { id: 1, name: "Administrador" },
+    };
+    vi.mocked(getLogs).mockResolvedValue([...LOGS, holidays]);
+    render(<ActivityLog />);
+    await screen.findByText("6 registros");
+    fireEvent.click(actionChip("Importou feriados"));
+    expect(screen.getByText("1 registro")).toBeInTheDocument();
+    expect(rows()[0]).toHaveTextContent("Importou feriados");
+    expect(rows()[0]).toHaveTextContent("Feriados");
+    expect(rows()[0]).toHaveTextContent("2027: 22 feriados · 1 novo, 1 removido");
+  });
+
   it("falha na primeira carga: mensagem de erro", async () => {
     vi.mocked(getLogs).mockRejectedValue(new Error("offline"));
     render(<ActivityLog />);

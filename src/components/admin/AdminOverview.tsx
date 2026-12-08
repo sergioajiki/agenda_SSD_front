@@ -11,6 +11,7 @@ import { DisplaySettingsResponse } from "@/models/DisplaySettings";
 import { APP_VERSION } from "@/utils/appInfo";
 import { addDays, startOfWeek, ymd } from "@/utils/dateUtils";
 import { PHYSICAL_ROOMS, getRoomColor, getRoomInitial, getRoomLabel, isOnlineMeeting } from "@/utils/roomStyles";
+import { describeHolidayLog } from "@/utils/holidayExport";
 import type { AdminSection } from "@/app/monitoring/sections";
 
 // Mesmo ritmo da aba Sobre: os números do dia andam devagar
@@ -218,7 +219,15 @@ export default function AdminOverview({ about, aboutFailed, backupLate, onNaviga
                     <span className="admin-avatar">{name.trim().charAt(0).toUpperCase()}</span>
                     <div>
                       <p>
-                        <b>{name}</b> {ACTION_VERB[l.action] ?? l.action} a reunião nº {l.meetingId ?? "—"}
+                        {l.action === "HOLIDAYS" ? (
+                          <>
+                            <b>{name}</b> importou feriados · {describeHolidayLog(l.changedFields)}
+                          </>
+                        ) : (
+                          <>
+                            <b>{name}</b> {ACTION_VERB[l.action] ?? l.action} a reunião nº {l.meetingId ?? "—"}
+                          </>
+                        )}
                       </p>
                     </div>
                     <time>

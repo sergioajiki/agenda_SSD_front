@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { getLogs } from "@/services/logService";
 import { LogUpdateDto } from "@/models/Log";
+import { describeHolidayLog } from "@/utils/holidayExport";
 
 // Atualização automática da lista
 const REFRESH_INTERVAL_MS = 30000;
@@ -13,6 +14,7 @@ const ACTIONS = [
   { key: "CREATE", label: "Criou" },
   { key: "UPDATE", label: "Editou" },
   { key: "DELETE", label: "Excluiu" },
+  { key: "HOLIDAYS", label: "Importou feriados" },
 ];
 
 const timeLabel = (d: Date) => d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
@@ -133,8 +135,10 @@ export default function ActivityLog({ toolbarSlot }: ActivityLogProps) {
                   </td>
                   <td>{log.updatedBy?.name ?? "Desconhecido"}</td>
                   <td>{ACTIONS.find((a) => a.key === log.action)?.label ?? log.action}</td>
-                  <td>{log.meetingId != null ? `nº ${log.meetingId}` : "—"}</td>
-                  <td className="admin-changes">{log.changedFields ?? ""}</td>
+                  <td>{log.action === "HOLIDAYS" ? "Feriados" : log.meetingId != null ? `nº ${log.meetingId}` : "—"}</td>
+                  <td className="admin-changes">
+                    {log.action === "HOLIDAYS" ? describeHolidayLog(log.changedFields) : log.changedFields ?? ""}
+                  </td>
                 </tr>
               ))}
             </tbody>

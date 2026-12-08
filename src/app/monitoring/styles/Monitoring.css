@@ -574,6 +574,10 @@
   background: #fef2f2;
 }
 
+.action-holidays td {
+  background: #f5f3ff;
+}
+
 /* =======================================================
    🔹 Telas estreitas: o menu vira uma faixa no topo, com as seções numa
    linha que rola para o lado

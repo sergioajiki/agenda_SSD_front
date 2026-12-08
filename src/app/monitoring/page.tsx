@@ -7,6 +7,7 @@ import UserManagement from "@/components/UserManagement";
 import DisplaySettingsPanel from "@/components/DisplaySettingsPanel";
 import BackupPanel from "@/components/BackupPanel";
 import ReportPanel from "@/components/ReportPanel";
+import HolidayPanel from "@/components/HolidayPanel";
 import AboutPanel from "@/components/AboutPanel";
 import ActivityLog from "@/components/admin/ActivityLog";
 import AdminOverview from "@/components/admin/AdminOverview";
@@ -227,6 +228,8 @@ export default function Monitoring() {
             <ActivityLog toolbarSlot={toolbarSlot} />
           ) : section.key === "users" ? (
             <UserManagement toolbarSlot={toolbarSlot} />
+          ) : section.key === "holidays" ? (
+            <HolidayPanel />
           ) : section.key === "display" ? (
             <DisplaySettingsPanel />
           ) : section.key === "backup" ? (

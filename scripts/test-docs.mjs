@@ -22,6 +22,7 @@ const FILE_INFO = {
   "src/utils/agendaReport.test.ts": ["Relatório Excel", "Gera o .xlsx de verdade e lê de volta: abas, período, fórmulas, ocupação por sala e opções."],
   "src/utils/holidayImport.test.ts": ["Feriados", "Leitura da planilha de feriados (.xlsx e .csv): a lista real de 2027, erros e avisos por linha, formatos de data e horário, “até às 13h” no título, acentos do Excel."],
   "src/utils/holidayDiff.test.ts": ["Feriados", "Prévia da importação: novos, alterados, removidos, feriado movido de dia e reuniões já marcadas nos dias que viram feriado."],
+  "src/utils/holidayExport.test.ts": ["Feriados", "“Baixar a lista atual”: a planilha gerada volta igual ao importar, colunas no formato da equipe; texto da importação na Atividade."],
   "src/hooks/useMeetings.test.ts": ["Sincronização", "Contagem de reuniões novas, alteradas e excluídas mostrada pela bolinha (“N alterações”)."],
   "src/hooks/useSessionValue.test.ts": ["Agenda", "Visão, mês, semana e dia lembrados na aba, para a volta do monitoramento."],
   "src/hooks/useCalendarPrefs.test.ts": ["Agenda", "Preferências da engrenagem: Seg–Sex e intervalo de horas da semanal."],
@@ -30,7 +31,8 @@ const FILE_INFO = {
   "src/components/AccountMenu.test.tsx": ["Conta", "Menu do nome: Entrar, Minha conta, Monitoramento (só ADMIN) e Sair."],
   "src/components/RoomFilter.test.tsx": ["Barra e filtro", "Filtro por sala do painel do dia e navegação do período (◀ Mês ▶ Hoje) na barra de cima."],
   "src/components/UserManagement.test.tsx": ["Monitoramento", "Usuários: confirmação ao trocar o perfil (M3) e a própria conta protegida."],
-  "src/components/admin/ActivityLog.test.tsx": ["Monitoramento", "Atividade: filtros por pessoa e por ação e falha na atualização automática."],
+  "src/components/HolidayPanel.test.tsx": ["Monitoramento", "Feriados: prévia da importação (novos, erros, movido, reuniões já marcadas), Importar, anos gravados e apagar um ano com confirmação (servidor simulado)."],
+  "src/components/admin/ActivityLog.test.tsx": ["Monitoramento", "Atividade: filtros por pessoa e por ação, importação de feriados e falha na atualização automática."],
 };
 
 /** "arquivo > grupo > teste" → defeito que o teste impede de voltar. */
